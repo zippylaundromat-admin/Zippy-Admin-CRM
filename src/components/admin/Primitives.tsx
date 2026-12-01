@@ -1,0 +1,239 @@
+import type { ReactNode, ComponentPropsWithoutRef } from 'react'
+import { Icon, type IconName } from '@/components/ui/Icon'
+import { classNames } from '@/utils/classNames'
+export function PageHeading({
+  eyebrow,
+  title,
+  description,
+  actions,
+}: {
+  eyebrow: string
+  title: string
+  description: string
+  actions?: ReactNode
+}) {
+  return (
+    <header className="admin-page-heading">
+      <div>
+        <p className="admin-eyebrow">{eyebrow}</p>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      {actions && <div className="admin-heading-actions">{actions}</div>}
+    </header>
+  )
+}
+export function Panel({
+  title,
+  description,
+  action,
+  children,
+  className,
+}: {
+  title: string
+  description?: string
+  action?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <section className={classNames('admin-panel', className)}>
+      <header className="admin-panel-heading">
+        <div>
+          <h2>{title}</h2>
+          {description && <p>{description}</p>}
+        </div>
+        {action}
+      </header>
+      {children}
+    </section>
+  )
+}
+export function Badge({
+  children,
+  tone = 'blue',
+}: {
+  children: ReactNode
+  tone?: 'blue' | 'pink' | 'green' | 'amber' | 'red' | 'neutral'
+}) {
+  return <span className={`admin-badge tone-${tone}`}>{children}</span>
+}
+export function StatusBadge({ status }: { status: string }) {
+  const tone = [
+    'Active',
+    'Delivered',
+    'Paid',
+    'Succeeded',
+    'Completed',
+    'Available', 'Approved', 'Present', 'Resolved', 'Responded', 'Earned', 'Acknowledged',
+  ].includes(status)
+    ? 'green'
+    : ['Paused', 'Inactive', 'Cancelled', 'Draft', 'Void', 'Off duty'].includes(
+          status,
+        )
+      ? 'neutral'
+      : ['Failed', 'Rejected', 'Absent', 'Declined'].includes(status)
+        ? 'red'
+        : ['Pending', 'Unpaid', 'Partially paid', 'Open', 'Unread', 'Requested'].includes(status)
+          ? 'amber'
+          : status === 'Ready' || status === 'VIP'
+            ? 'pink'
+            : 'blue'
+  return <Badge tone={tone}>{status}</Badge>
+}
+export function Avatar({
+  name,
+  size = 'normal',
+}: {
+  name: string
+  size?: 'normal' | 'large'
+}) {
+  return (
+    <span
+      className={`admin-avatar ${size === 'large' ? 'avatar-large' : ''}`}
+      aria-hidden="true"
+    >
+      {name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase()}
+    </span>
+  )
+}
+export function SearchBox({
+  value,
+  onChange,
+  placeholder = 'Search records…',
+  label = 'Search records',
+}: {
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  label?: string
+}) {
+  return (
+    <label className="admin-search">
+      <Icon name="search" size={18} />
+      <span className="sr-only">{label}</span>
+      <input
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+      />
+    </label>
+  )
+}
+export function Field({
+  label,
+  children,
+  error,
+}: {
+  label: string
+  children: ReactNode
+  error?: string
+}) {
+  return (
+    <label className="admin-field">
+      <span>{label}</span>
+      {children}
+      {error && <small className="admin-error">{error}</small>}
+    </label>
+  )
+}
+export function EmptyState({
+  title = 'Nothing here just yet.',
+  description = 'Try changing your search or filters.',
+  action,
+  as: Heading = 'h3',
+}: {
+  title?: string
+  description?: string
+  action?: ReactNode
+  as?: 'h1' | 'h3'
+}) {
+  return (
+    <div className="admin-empty">
+      <Icon name="search" size={28} />
+      <Heading>{title}</Heading>
+      <p>{description}</p>
+      {action}
+    </div>
+  )
+}
+export function MetricCard({
+  label,
+  value,
+  note,
+  icon,
+  tone = 'blue',
+  onClick,
+  active = false,
+}: {
+  label: string
+  value: ReactNode
+  note: string
+  icon: IconName
+  tone?: 'blue' | 'pink' | 'green' | 'amber'
+  onClick?: () => void
+  active?: boolean
+}) {
+  const content = (
+    <>
+      <span className={`metric-icon tone-${tone}`}>
+        <Icon name={icon} size={21} />
+      </span>
+      <span className="metric-label">{label}</span>
+      <strong>{value}</strong>
+      <small>{note}</small>
+      {onClick && <span className="metric-hint">View queue</span>}
+    </>
+  )
+  return onClick ? (
+    <button
+      type="button"
+      className={`admin-metric ${active ? 'metric-active' : ''}`}
+      onClick={onClick}
+      aria-pressed={active}
+    >
+      {content}
+    </button>
+  ) : (
+    <div className="admin-metric">{content}</div>
+  )
+}
+export function IconButton({
+  label,
+  icon,
+  ...props
+}: Omit<ComponentPropsWithoutRef<'button'>, 'children'> & {
+  label: string
+  icon: IconName
+}) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={classNames('admin-icon-button', props.className)}
+      aria-label={label}
+      title={label}
+    >
+      <Icon name={icon} size={18} />
+    </button>
+  )
+}
+export function DetailList({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="admin-details">
+      {items.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}

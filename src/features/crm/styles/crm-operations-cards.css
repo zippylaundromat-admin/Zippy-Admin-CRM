@@ -1,0 +1,26 @@
+.crm-ops-toolbar { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.crm-ops-toolbar strong { color:#20354b; font-size:13px; }
+.crm-ops-toolbar small,.crm-ops-muted { color:#64758b; font-size:11px; }
+.crm-address-book { min-width:0; }
+.crm-address-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.crm-address-cards > article { min-width:0; padding:14px; border:1px solid #dce7f2; border-radius:11px; background:#fbfcfe; }
+.crm-address-cards p { margin:7px 0; font-size:12px; line-height:1.7; color:#52677d; overflow-wrap:anywhere; }
+.crm-address-cards summary { cursor:pointer; color:#007cad; font-size:12px; padding-block:6px; }
+.crm-ops-status,.crm-ops-default { display:inline-flex; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:700; }
+.crm-ops-status.is-pending { color:#856000; background:#fff4c7; }
+.crm-ops-status.is-paid { color:#175bb2; background:#e8f1ff; }
+.crm-ops-status.is-reconciled { color:#157047; background:#e3f6eb; }
+.crm-ops-default { background:#eef2f6; color:#52677d; }
+.crm-financial-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:14px; }
+.crm-financial-cards > div { min-width:0; padding:12px; border:1px solid #dce7f2; border-radius:10px; background:#f8fafc; }
+.crm-financial-cards span,.crm-financial-cards small { display:block; font-size:11px; color:#64758b; }
+.crm-financial-cards strong { display:block; margin-top:5px; color:#20354b; font-size:17px; overflow-wrap:anywhere; }
+.crm-reconciliation { padding-top:16px; border-top:1px solid #e5ebf3; margin-top:16px; }
+.crm-reconciliation details { margin-top:12px; }
+.crm-reconciliation summary { cursor:pointer; color:#007cad; font-size:12px; }
+.crm-rider-receipt { padding-block:12px; border-bottom:1px solid #e5ebf3; }
+.crm-rider-receipt p { margin:5px 0; }
+.crm-proof-preview { margin:12px 0; padding:10px; border:1px solid #dce7f2; background:#f8fafc; border-radius:10px; }
+.crm-proof-preview img { display:block; width:100%; max-height:240px; object-fit:contain; border-radius:7px; }
+.crm-proof-preview figcaption { margin-top:8px; font-size:11px; line-height:1.7; color:#64758b; overflow-wrap:anywhere; }
+@media(max-width:719px) { .crm-address-cards { grid-template-columns:1fr; }.crm-financial-cards { gap:5px; }.crm-financial-cards > div { padding:9px; }.crm-financial-cards strong { font-size:15px; } }

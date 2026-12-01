@@ -1,0 +1,744 @@
+/* Part 2 uses the established admin tokens and shared controls. */
+.ops-primary-button,
+.ops-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 11px 16px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: center;
+  transition:
+    background 160ms,
+    box-shadow 160ms;
+}
+.ops-primary-button {
+  background: #e83e83;
+  color: #230914;
+  box-shadow: 0 5px 16px #e83e8314;
+}
+.ops-primary-button:hover {
+  background: #b51c60;
+  color: #fff;
+}
+.ops-secondary-button {
+  background: #eaf7fd;
+  color: #006b9e;
+  border-color: #bfe5f7;
+}
+.ops-secondary-button:hover {
+  background: #d9effb;
+}
+.ops-create-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.ops-order-summary {
+  position: sticky;
+  top: calc(var(--admin-topbar-height, 78px) + 18px);
+}
+.ops-order-summary .admin-panel-heading {
+  background: linear-gradient(105deg, #eaf7fd, #fff5f9);
+  border-bottom: 1px solid #dceaf4;
+  margin-bottom: 20px;
+}
+.ops-form-panel {
+  padding: 0 23px 23px;
+}
+.ops-order-summary .ops-form-panel {
+  display: grid;
+  gap: 19px;
+}
+.ops-order-summary .admin-form-grid {
+  gap: 12px;
+}
+.ops-full-button {
+  width: 100%;
+}
+.ops-service-lines {
+  display: grid;
+  gap: 17px;
+  padding: 0 23px 23px;
+}
+.ops-service-lines > button {
+  justify-self: start;
+  font-size: 0.75rem;
+}
+.ops-service-line {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2fr) minmax(80px, 0.8fr) minmax(65px, 0.8fr)
+    30px;
+  gap: 12px;
+  align-items: end;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e7eff6;
+}
+.ops-service-line .admin-field > span {
+  font-size: 0.6875rem;
+}
+.ops-service-line select {
+  padding-inline: 10px;
+}
+.ops-service-line > button {
+  margin-bottom: 5px;
+}
+.ops-line-total {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 11px;
+  text-align: right;
+}
+.ops-line-total small {
+  font-size: 0.6875rem;
+  color: #607688;
+}
+.ops-line-total strong {
+  font-size: 0.8125rem;
+  color: #006b9e;
+  overflow-wrap: anywhere;
+}
+.ops-schedule-note {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding-top: 26px;
+  font-size: 0.6875rem;
+  color: #607688;
+  line-height: 1.8;
+}
+.ops-schedule-note svg {
+  flex-shrink: 0;
+  color: #008acb;
+}
+.ops-summary-lines {
+  display: grid;
+  gap: 13px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e3edf5;
+}
+.ops-summary-lines > div {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.75rem;
+  color: #365a70;
+}
+.ops-summary-lines small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.625rem;
+  color: #607688;
+}
+.ops-summary-lines strong {
+  flex-shrink: 0;
+  color: #244c65;
+}
+.ops-totals {
+  display: grid;
+  gap: 13px;
+  font-size: 0.8125rem;
+  color: #526b7a;
+}
+.ops-totals > div {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.ops-totals dd {
+  color: #244c65;
+  text-align: right;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.ops-totals .ops-grand-total {
+  padding-top: 16px;
+  border-top: 1px solid #dfeaf3;
+  color: #006b9e;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.ops-grand-total dd {
+  color: #006b9e;
+}
+.ops-small-note {
+  color: #607688;
+  font-size: 0.6875rem;
+  line-height: 1.8;
+}
+.ops-padded {
+  padding: 21px 23px;
+}
+.ops-muted {
+  color: #607688;
+  font-size: 0.8125rem;
+  line-height: 1.9;
+}
+.ops-status-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 22px;
+  padding: 24px;
+  margin-bottom: 24px;
+  background: linear-gradient(110deg, #eaf7fd, #fff 70%, #fff0f6);
+  border: 1px solid #cde5f3;
+  border-radius: 15px;
+}
+.ops-status-strip > span {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.ops-status-strip small {
+  font-size: 0.6875rem;
+  color: #607688;
+}
+.ops-status-strip strong {
+  color: #244c65;
+  font-size: 1.125rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.ops-status-strip .admin-badge {
+  justify-self: start;
+}
+.admin-table.ops-line-table {
+  min-width: 500px;
+}
+.ops-table-subtext {
+  display: block;
+  margin-top: 4px;
+  color: #607688;
+  font-size: 0.625rem;
+}
+.ops-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 23px 23px;
+}
+.ops-inline-actions button {
+  font-size: 0.75rem;
+}
+.ops-cancel-callout {
+  margin-inline: 0;
+  color: #8e284e;
+  border-color: #f2c3d6;
+  background: #fff0f6;
+}
+.ops-timeline {
+  list-style: none;
+  display: grid;
+  padding: 0 24px 24px;
+}
+.ops-timeline li {
+  position: relative;
+  display: flex;
+  align-items: start;
+  gap: 13px;
+  padding: 6px 0 24px;
+}
+.ops-timeline li:last-child {
+  padding-bottom: 4px;
+}
+.ops-timeline li::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 20px;
+  bottom: 0;
+  width: 1px;
+  background: #dceaf4;
+}
+.ops-timeline li:last-child::before {
+  display: none;
+}
+.ops-timeline li > span {
+  position: relative;
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #008acb;
+  box-shadow: 0 0 0 4px #eaf7fd;
+}
+.ops-timeline li:first-child > span {
+  background: #e83e83;
+  box-shadow: 0 0 0 4px #fff0f6;
+}
+.ops-timeline strong {
+  font-size: 0.8125rem;
+  color: #244c65;
+  font-weight: 800;
+}
+.ops-timeline p {
+  color: #526b7a;
+  font-size: 0.75rem;
+  margin-top: 5px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.ops-timeline small {
+  display: block;
+  color: #607688;
+  font-size: 0.625rem;
+  margin-top: 6px;
+}
+.ops-assignment-list {
+  display: grid;
+  padding: 0 23px 23px;
+}
+.ops-assignment-list > a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding-block: 14px;
+  border-bottom: 1px solid #e3edf5;
+}
+.ops-assignment-list strong {
+  color: #244c65;
+  font-size: 0.8125rem;
+}
+.ops-assignment-list small {
+  display: block;
+  color: #607688;
+  font-size: 0.6875rem;
+  margin-top: 4px;
+}
+.ops-invoice {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto 26px;
+  border: 1px solid #dce8f2;
+  border-radius: 20px;
+  padding: 36px;
+  background: #fff;
+  box-shadow: 0 5px 24px #102a3a04;
+}
+.ops-invoice-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid #e2ecf4;
+}
+.ops-invoice-header > div:last-child {
+  text-align: right;
+}
+.ops-invoice-header p {
+  color: #607688;
+  font-size: 0.75rem;
+  line-height: 1.8;
+  margin-top: 18px;
+}
+.ops-invoice-header h2 {
+  margin-block: 12px;
+  color: #244c65;
+  font-weight: 800;
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+.ops-invoice-kicker {
+  color: #b51c60;
+  font-size: 0.5625rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.ops-invoice-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+  padding-block: 30px;
+}
+.ops-invoice-meta small {
+  display: block;
+  color: #607688;
+  font-size: 0.5625rem;
+  letter-spacing: 1px;
+}
+.ops-invoice-meta strong {
+  display: block;
+  margin-top: 12px;
+  color: #244c65;
+  font-size: 0.875rem;
+}
+.ops-invoice-meta p {
+  color: #607688;
+  line-height: 1.9;
+  font-size: 0.75rem;
+  margin-top: 9px;
+}
+.admin-table.ops-invoice-table {
+  min-width: 480px;
+}
+.admin-table.ops-invoice-table th {
+  background: #e83e83;
+  color: #230914;
+}
+.ops-invoice-table td {
+  padding-block: 20px;
+}
+.ops-invoice-totals {
+  width: min(440px, 100%);
+  margin: 26px 0 30px auto;
+}
+.ops-balance-total {
+  padding-block: 16px;
+  border-block: 1px solid #e2ecf4;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #b51c60;
+}
+.ops-balance-total dd {
+  color: #b51c60;
+}
+.ops-invoice-footer {
+  padding-top: 22px;
+  border-top: 1px solid #e2ecf4;
+  color: #607688;
+  font-size: 0.6875rem;
+  line-height: 1.9;
+}
+.ops-payment-list {
+  padding: 0 23px 23px;
+}
+.ops-payment-list > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block: 17px;
+  border-bottom: 1px solid #e3edf5;
+}
+.ops-payment-list > div > div {
+  flex: 1;
+  min-width: min(200px, 100%);
+}
+.ops-payment-list strong {
+  color: #244c65;
+  font-size: 0.8125rem;
+}
+.ops-payment-list small {
+  display: block;
+  color: #607688;
+  font-size: 0.6875rem;
+  margin-top: 5px;
+}
+.ops-credit {
+  color: #116e58 !important;
+}
+.ops-acknowledgement {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
+  background: #fff5e8;
+  border-radius: 12px;
+  color: #785720;
+  font-size: 0.8125rem;
+  line-height: 1.8;
+}
+.ops-acknowledgement input {
+  margin-top: 5px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #b51c60;
+}
+.ops-rider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  padding: 0 23px 23px;
+}
+.ops-rider-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border: 1px solid #e1eaf3;
+  border-radius: 13px;
+  background: #fbfdff;
+}
+.ops-rider-card > div {
+  flex: 1;
+}
+.ops-rider-card strong {
+  display: block;
+  font-size: 0.8125rem;
+  color: #244c65;
+}
+.ops-rider-card small {
+  display: block;
+  font-size: 0.6875rem;
+  color: #607688;
+  margin-top: 4px;
+}
+.ops-rider-card > div > span {
+  display: block;
+  margin-top: 9px;
+  font-size: 0.6875rem;
+  color: #006b9e;
+  font-weight: 700;
+}
+.ops-tag-sheet {
+  padding: 26px;
+  border: 1px solid #dce8f2;
+  border-radius: 18px;
+  background: #fff;
+}
+.ops-tag-sheet > header {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #dce8f2;
+}
+.ops-tag-sheet h2 {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #244c65;
+}
+.ops-tag-sheet header p {
+  font-size: 0.8125rem;
+  color: #607688;
+  margin-top: 8px;
+}
+.ops-tag-sheet h3 {
+  font-weight: 800;
+  color: #244c65;
+  font-size: 0.9375rem;
+  margin-block: 26px 16px;
+}
+.ops-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.ops-tag {
+  padding: 18px;
+  border: 1px dashed #8ca8bb;
+  border-radius: 10px;
+  break-inside: avoid;
+  background: #fcfeff;
+}
+.ops-tag strong {
+  display: block;
+  color: #006b9e;
+  font-size: 0.75rem;
+}
+.ops-tag code {
+  display: block;
+  font-size: 0.6875rem;
+  color: #163448;
+  font-weight: 700;
+  margin-top: 13px;
+  overflow-wrap: anywhere;
+}
+.ops-tag p {
+  color: #365a70;
+  font-size: 0.75rem;
+  margin-top: 11px;
+}
+.ops-tag small,
+.ops-tag > span {
+  display: block;
+  color: #607688;
+  font-size: 0.625rem;
+  margin-top: 7px;
+}
+@container admin-content (max-width: 1000px) {
+  .ops-create-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 18px;
+  }
+  .ops-service-line {
+    grid-template-columns: minmax(0, 1fr) minmax(85px, 0.65fr) 28px;
+  }
+  .ops-service-line > .admin-field:first-child {
+    grid-column: 1 / -1;
+  }
+  .ops-line-total {
+    text-align: left;
+  }
+  .ops-rider-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container admin-content (max-width: 760px) {
+  .ops-create-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ops-order-summary {
+    position: static;
+  }
+  .ops-service-line {
+    grid-template-columns: minmax(0, 2fr) minmax(80px, 1fr) 28px;
+  }
+  .ops-status-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ops-tag-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container admin-content (max-width: 480px) {
+  .ops-rider-grid,
+  .ops-tag-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ops-status-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 20px;
+    gap: 20px;
+  }
+  .ops-status-strip strong {
+    font-size: 1rem;
+  }
+  .ops-invoice {
+    padding: 22px 17px;
+  }
+  .ops-invoice-header > div:last-child {
+    text-align: left;
+  }
+  .ops-invoice-meta {
+    gap: 18px;
+  }
+  .ops-invoice-meta strong {
+    font-size: 0.8125rem;
+  }
+  .ops-tag-sheet {
+    padding: 18px;
+  }
+}
+@media (max-width: 719px) {
+  .ops-form-panel,
+  .ops-service-lines {
+    padding-inline: 17px;
+  }
+  .ops-inline-actions {
+    padding-inline: 17px;
+  }
+  .ops-padded {
+    padding-inline: 17px;
+  }
+  .ops-timeline {
+    padding-inline: 18px;
+  }
+  .ops-payment-list,
+  .ops-rider-grid,
+  .ops-assignment-list {
+    padding-inline: 17px;
+  }
+  .ops-primary-button,
+  .ops-secondary-button {
+    min-height: 40px;
+    font-size: 0.6875rem;
+  }
+  .admin-table.ops-invoice-table {
+    min-width: 440px;
+  }
+  .ops-payment-list > div {
+    gap: 10px;
+  }
+  .ops-payment-list > div > div {
+    flex-basis: 100%;
+  }
+  .ops-totals {
+    font-size: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-primary-button,
+  .ops-secondary-button {
+    transition: none;
+  }
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body,
+  #root,
+  .admin-shell {
+    background: #fff !important;
+  }
+  .admin-shell > :not(.admin-main),
+  .admin-main > :not(.admin-content),
+  .admin-content > :not(.ops-print-sheet),
+  .no-print {
+    display: none !important;
+  }
+  .admin-main {
+    margin: 0 !important;
+  }
+  .admin-content {
+    container-type: normal;
+    padding: 0 !important;
+    max-width: none;
+    width: 100%;
+  }
+  .ops-print-sheet {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: #102a3a;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .admin-table.ops-invoice-table {
+    min-width: 0;
+  }
+  .ops-print-sheet .admin-table-scroll {
+    overflow: visible;
+  }
+  .ops-invoice-table th,
+  .ops-invoice-table td {
+    padding: 12px 8px;
+  }
+  .ops-tag-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops-tag {
+    break-inside: avoid;
+  }
+  .ops-invoice-header,
+  .ops-invoice-meta,
+  .ops-invoice-totals,
+  .ops-invoice-footer {
+    break-inside: avoid;
+  }
+  .ops-print-sheet :focus {
+    outline: none;
+  }
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .admin-shell,
+  .admin-main,
+  .admin-content {
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  .ops-invoice-table thead {
+    display: table-header-group;
+  }
+}

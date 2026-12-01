@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@import './components.css';
+
+@layer base {
+  :root {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    color-scheme: light;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    --page-gutter: clamp(1rem, 3vw, 3rem);
+    --content-width: 90rem;
+  }
+  html { scroll-padding-top: 1.5rem; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-width: 0; min-height: 100svh; }
+  #root { min-height: 100svh; isolation: isolate; }
+  h1, h2, h3, h4, p, a { overflow-wrap: anywhere; }
+  img, svg, video { max-width: 100%; }
+  img, video { height: auto; }
+  button, input, select, textarea { font: inherit; }
+  button:not(:disabled), [role='button']:not([aria-disabled='true']) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-primary-dark); outline-offset: 4px; }
+  ::selection { background: var(--color-primary-soft); color: var(--color-ink); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .app-container { width: 100%; max-width: var(--content-width); margin-inline: auto; padding-inline: var(--page-gutter); }
+  .skip-link { position: fixed; z-index: 100; top: 0.75rem; left: 1rem; padding: 0.75rem 1rem; border-radius: var(--radius-control); background: var(--color-primary-dark); color: #fff; transform: translateY(-200%); font-weight: 700; }
+  .skip-link:focus { transform: translateY(0); }
+  /* Apply around future dense tables instead of clipping the entire page. */
+  .scroll-region { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+}

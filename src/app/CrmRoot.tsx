@@ -1,0 +1,13 @@
+import { CrmAccessProvider } from '@/features/crm/access/CrmAccessProvider'
+import { CrmManagementGuard } from '@/features/crm/access/CrmManagementGuard'
+import { ManagementProvider } from '@/features/management/context/ManagementProvider'
+import { AdminProvider } from '@/features/admin/context/AdminProvider'
+import { CrmProvider } from '@/features/crm/context/CrmProvider'
+import { CrmLayout } from '@/features/crm/components/CrmLayout'
+import { CrmOperationsProvider } from '@/features/crm/operations/context/CrmOperationsProvider'
+import { CrmRiderProvider } from '@/features/crm/delivery/CrmRiderProvider'
+import '@/features/crm/styles/crm.css'
+import '@/features/crm/styles/crm-operations.css'
+import '@/features/crm/styles/crm-business.css'
+import '@/features/crm/styles/crm-sidebar.css'
+export function CrmRoot() { return <AdminProvider><CrmAccessProvider><CrmOperationsProvider><CrmRiderProvider><ManagementProvider><CrmManagementGuard><CrmProvider><CrmLayout /></CrmProvider></CrmManagementGuard></ManagementProvider></CrmRiderProvider></CrmOperationsProvider></CrmAccessProvider></AdminProvider> }

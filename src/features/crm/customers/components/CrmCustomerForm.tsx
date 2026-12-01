@@ -1,0 +1,20 @@
+import { useState, type FormEvent } from 'react'
+import { Dialog } from '@/components/ui/Dialog'
+import { useAdmin } from '@/features/admin/context/AdminContext'
+import type { AdminCustomer } from '@/types/admin'
+import { dayKey, makeId } from '@/utils/date'
+export function CrmCustomerForm({ customer, onClose, onSaved }: { customer: AdminCustomer | null; onClose: () => void; onSaved: (id: string, customer: AdminCustomer) => void }) {
+  const admin = useAdmin(), [draft, setDraft] = useState<AdminCustomer>(() => customer ? { ...customer } : { id: makeId('CRM-CU'), name: '', email: '', phone: '', branchId: admin.state.branches.find(branch => branch.id === admin.branchId && branch.status === 'Active')?.id ?? admin.state.branches.find(branch => branch.status === 'Active')?.id ?? '', address: '', segment: 'Regular', status: 'Active', joinedOn: dayKey(), notes: '', wallet: 0 }), [error, setError] = useState('')
+  function update<K extends keyof AdminCustomer>(key: K, value: AdminCustomer[K]) { setDraft(current => ({ ...current, [key]: value })); setError('') }
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const value = { ...draft, name: draft.name.trim(), email: draft.email.trim().toLowerCase(), phone: draft.phone.trim(), address: draft.address.trim(), notes: draft.notes.trim() }
+    if (value.name.length < 2 || value.name.length > 80 || value.address.length < 8 || !/^[6-9]\d{9}$/.test(value.phone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) { setError('Enter a full name, valid email, Indian 10-digit mobile and complete address.'); return }
+    if (!admin.state.branches.some(branch => branch.id === value.branchId && (branch.status === 'Active' || customer?.branchId === branch.id))) { setError('Choose an active branch.'); return }
+    const result = admin.saveCustomer(value); if (result) setError(result); else onSaved(value.id, value)
+  }
+  return <Dialog title={customer ? 'Edit customer connection' : 'A new customer connection'} className="crm-dialog" onClose={onClose}><form className="crm-form" onSubmit={submit}><p>Contact details support booking and follow-ups. Existing orders keep their original customer snapshots.</p><div className="crm-form-grid">
+    <label>Full name<input autoFocus required minLength={2} maxLength={80} value={draft.name} onChange={event => update('name', event.target.value)} /></label><label>Mobile<input required inputMode="tel" pattern="[6-9][0-9]{9}" maxLength={10} value={draft.phone} onChange={event => update('phone', event.target.value)} /></label><label>Email<input required type="email" maxLength={254} value={draft.email} onChange={event => update('email', event.target.value)} /></label><label>Home branch<select required value={draft.branchId} onChange={event => update('branchId', event.target.value)}>{admin.state.branches.filter(branch => branch.status === 'Active' || branch.id === customer?.branchId).map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label><label>Customer type<select value={draft.segment} onChange={event => update('segment', event.target.value as AdminCustomer['segment'])}><option>Regular</option><option>VIP</option><option>Corporate</option></select></label><label>Status<select value={draft.status} onChange={event => update('status', event.target.value as AdminCustomer['status'])}><option>Active</option><option>Inactive</option></select></label></div>
+    <label>Full address<textarea required minLength={8} maxLength={300} value={draft.address} onChange={event => update('address', event.target.value)} /></label><label>Relationship notes<textarea maxLength={500} value={draft.notes} onChange={event => update('notes', event.target.value)} /></label>{error && <p className="crm-error" role="alert">{error}</p>}<div className="crm-dialog-actions"><button type="button" className="crm-button crm-button-light" onClick={onClose}>Cancel</button><button type="submit" className="crm-button">Save customer</button></div>
+  </form></Dialog>
+}

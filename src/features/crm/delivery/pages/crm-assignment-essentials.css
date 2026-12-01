@@ -1,0 +1,38 @@
+.crm-main .crm-assignments-detail.crm-assignment-essentials { padding:16px 20px; }
+.crm-assignment-essentials .crm-assignments-detail-grid { gap:20px; }
+.crm-assignment-essentials.without-handover .crm-assignments-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.crm-main .crm-assignment-essentials h3 { display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:13px; font-weight:750; }
+.crm-assignment-essentials h3 .crm-field-icon { width:27px; height:27px; border-radius:7px; }
+.crm-assignment-essentials dl { gap:9px; }
+.crm-main .crm-assignments-detail.crm-assignment-essentials dd { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; color:#20354b; font-size:13px; font-weight:700; line-height:1.6; }
+.crm-main .crm-assignments-detail.crm-assignment-essentials dd small { flex-basis:100%; font-weight:600; }
+.crm-assignment-essentials .crm-essential-contact { display:block; flex-basis:100%; width:fit-content; font-size:12px; font-weight:650; }
+.crm-essential-notice { margin-top:12px; border-left:3px solid #2467ae; border-radius:6px; background:#edf5ff; padding:9px 11px; color:#2467ae; }
+.crm-essential-notice.is-rejected { border-color:#b33245; background:#fdebee; color:#b33245; }
+.crm-essential-notice.is-rescheduled { border-color:#a46513; background:#fff2df; color:#8a660d; }
+.crm-essential-notice strong { font-size:12px; font-weight:750; }
+.crm-main .crm-assignment-essentials .crm-essential-notice p { margin-top:4px; font-size:12px; font-weight:650; }
+.crm-assignment-essentials .crm-essential-disclosure { margin-top:12px; }
+.crm-assignment-essentials .crm-essential-disclosure > summary,.crm-essential-more > details > summary { display:flex; align-items:center; gap:7px; min-height:36px; color:#007cad; font-size:12px; font-weight:650; cursor:pointer; list-style:none; }
+.crm-essential-more { display:flex; flex-wrap:wrap; align-items:flex-start; gap:4px 20px; padding-top:12px; margin-top:14px; border-top:1px solid #e5ebf3; }
+.crm-essential-more > details { min-width:0; }
+.crm-essential-more > details[open] { flex-basis:100%; order:1; }
+.crm-essential-more ul,.crm-essential-more ol { display:grid; gap:9px; margin:8px 0 0; padding-left:18px; color:#365269; font-size:12px; }
+.crm-essential-more ul > li > span,.crm-essential-more small { display:block; color:#64758b; font-size:11px; }
+.crm-essential-more p { margin-top:5px; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.crm-assignment-essentials .crm-reconciliation.is-compact { margin-top:14px; padding-top:14px; }
+.crm-assignment-essentials .crm-reconciliation.is-compact .crm-financial-cards { margin-bottom:8px; }
+.crm-assignment-essentials .crm-reconciliation.is-compact .crm-financial-cards > div { padding:10px 12px; }
+.crm-assignment-essentials .crm-reconciliation.is-compact .crm-financial-cards > div:nth-child(1) { background:#edf5ff; }
+.crm-assignment-essentials .crm-reconciliation.is-compact .crm-financial-cards > div:nth-child(2) { background:#fff8e8; }
+.crm-assignment-essentials .crm-reconciliation.is-compact .crm-financial-cards > div:nth-child(3) { background:#edf8f1; }
+.crm-assignment-essentials .crm-reconciliation.is-compact .crm-financial-cards strong { font-weight:750; }
+.crm-assignment-essentials .crm-assignments-actions { padding-top:12px; }
+@media(max-width:1200px) { .crm-assignment-essentials .crm-assignments-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:719px) {
+  .crm-main .crm-assignments-detail.crm-assignment-essentials { padding:14px 16px; }
+  .crm-assignment-essentials .crm-assignments-detail-grid,.crm-assignment-essentials.without-handover .crm-assignments-detail-grid { grid-template-columns:1fr; gap:18px; }
+  .crm-assignment-essentials dl > div { grid-template-columns:95px minmax(0,1fr); gap:8px; }
+  .crm-assignment-essentials .crm-reconciliation.is-compact .crm-financial-cards > div { padding:8px; }
+  .crm-assignment-essentials .crm-financial-cards strong { font-size:15px; }
+}
