@@ -85,4 +85,4 @@ export const router = createBrowserRouter([
       { path: '*', element: <StarterPage notFound /> },
     ],
   },
-])
+], { basename: import.meta.env.BASE_URL })

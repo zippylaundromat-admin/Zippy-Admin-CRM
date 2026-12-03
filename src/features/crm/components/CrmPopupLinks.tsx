@@ -30,7 +30,9 @@ export function CrmPopupLinks({ children }: { children: ReactNode }) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !(event.target instanceof Element)) return
     const link = event.target.closest<HTMLAnchorElement>('a[href]')
     if (!link || link.target === '_blank' || link.hasAttribute('download')) return
-    const href = link.getAttribute('href') ?? ''
+    const rawHref = link.getAttribute('href') ?? ''
+    const basename = import.meta.env.BASE_URL.replace(/\/$/, '')
+    const href = basename && rawHref.startsWith(`${basename}/`) ? rawHref.slice(basename.length) : rawHref
     const detail = /^\/crm\/(orders|tracking|billing|customers)\/[^/?#]+$/.test(href) && href !== '/crm/orders/new'
     const viewAll = /^view all$/i.test(link.textContent?.trim() ?? '') && ['/crm/orders', '/crm/collections', '/crm/delivery', '/crm/tracking'].includes(href)
     const inPopup = !!link.closest('.crm-route-popup')

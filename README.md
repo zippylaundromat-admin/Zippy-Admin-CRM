@@ -17,6 +17,19 @@ Only this repository targets the existing project `nriywprdmcgqxkukrkla`.
 
 The check initializes that same client, reads Auth settings to verify key acceptance, and sends an OPTIONS request to verify Data API reachability. This project's Data API OpenAPI document requires a secret key, so the check leaves that restriction intact. It reports HTTP status only and exits nonzero on missing configuration, invalid credentials, or connection failure. It does not read table rows, authenticate demo users, mutate data, run migrations, or change schema, policies, storage, or other projects. Success verifies API reachability and key acceptance, not table permissions or module readiness.
 
+## GitHub Pages static deployment
+
+The app is configured for **`/Zippy-Admin-CRM/`**, including the exact capitalization. Vite assets and React Router use the same base path. Local development is at `http://localhost:5174/Zippy-Admin-CRM/`; production preview is at `http://localhost:4174/Zippy-Admin-CRM/`.
+
+1. Run `npm ci` and `npm run build`. Publish **`dist`**, not the source directory.
+2. In GitHub repository **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**.
+3. The existing `.github/workflows/deploy.yml` builds and deploys on pushes to `main`, or through **Run workflow**.
+4. Open `https://<owner>.github.io/Zippy-Admin-CRM/login`. Check a direct Admin URL such as `/Zippy-Admin-CRM/orders` and a CRM URL such as `/Zippy-Admin-CRM/crm/orders`, including refreshes. Admin routes retain the existing sign-in requirement.
+
+The build generates `404.html` from the compiled app entry, so Pages can load direct routes with their original path, query and hash intact. GitHub returns HTTP 404 for these fallback document requests even though React renders the route. All scripts, styles, fonts, favicon and the imported login image use repository-prefixed URLs. `.nojekyll` is also generated. Keep both files in the published artifact.
+
+This is ready for **static/demo hosting**: existing sample credentials and browser-side data remain unchanged. It does not provide production authentication, server storage or cross-user synchronization. Supabase is not required for these screens and is not invoked by this deployment. New browser uploads remain local to the existing workspace behavior.
+
 ## Local development
 
 From this directory:
@@ -26,7 +39,7 @@ npm install
 npm run dev
 ```
 
-Development URL: `http://localhost:5174`. The port is fixed so this project does not silently use the customer website’s port. If it is occupied, stop the admin server you own or supply an explicit alternative with `npm run dev -- --port 5175`. Production preview is configured for port 4174.
+Development URL: `http://localhost:5174/Zippy-Admin-CRM/`. The port is fixed so this project does not silently use the customer website’s port. If it is occupied, stop the admin server you own or supply an explicit alternative with `npm run dev -- --port 5175`. Production preview is configured for port 4174.
 
 Available commands:
 
