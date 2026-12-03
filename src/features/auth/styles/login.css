@@ -781,3 +781,88 @@
 .login-crm-demo > button { min-height:44px; padding:8px 12px; border-radius:9px; background:#fff0f6; color:#b51c60; font-size:12px; font-weight:750; flex-shrink:0; }
 .login-crm-demo > button:hover { background:#fce0ed; }
 .login-crm-demo > button:disabled { opacity:.5; cursor:not-allowed; }
+
+/* Login page only: fit the viewport through spacing, without clipping controls. */
+@media screen {
+  .login-layout.login-layout {
+    min-height:100dvh;
+    padding:16px;
+    gap:16px;
+    align-items:stretch;
+  }
+  .login-layout .login-hero { min-height:0; padding:clamp(24px,3vw,44px); }
+  .login-layout .login-hero-copy { padding-top:32px; }
+  .login-layout .login-hero-note { margin-top:32px; }
+  .login-layout .login-hero-bottom { margin-top:24px; }
+  .login-layout .login-panel { min-height:0; padding:10px clamp(20px,3vw,48px); }
+  .login-layout .login-main { padding-block:12px; max-width:420px; }
+  .login-layout .login-heading h1 { margin-top:8px; font-size:clamp(30px,2.6vw,38px); line-height:1.2; }
+  .login-layout .login-heading > p:last-child { margin-top:6px; line-height:1.6; }
+  .login-layout .login-form { gap:12px; margin-top:18px; }
+  .login-layout .login-form .form-field { gap:6px; }
+  .login-layout .login-form .form-field-control { min-height:46px; border-radius:9px; }
+  .login-layout .login-form .form-field-input { min-height:44px; padding-block:10px; }
+  .login-layout .login-form .form-field-trailing > button { height:40px; width:40px; }
+  .login-layout .login-submit { min-height:46px; padding-block:10px; }
+  .login-layout .login-remember-note { margin-top:0; line-height:1.5; }
+  .login-layout .login-demo-card { margin-top:16px; padding:12px; }
+  .login-layout .login-demo-credentials { margin-top:8px; padding-top:8px; }
+  .login-layout .login-crm-demo { margin-top:8px; padding-top:8px; gap:10px; }
+  .login-layout .login-crm-demo > button { min-height:36px; padding-block:6px; }
+  .login-layout .login-access { margin-top:8px; }
+  .login-layout .login-mode { margin-top:10px; }
+  .login-layout .login-footer { padding-top:6px; }
+  .login-layout .login-form-alert { padding:10px 12px; }
+  .login-layout .login-form-alert p { line-height:1.5; }
+  .login-layout .login-success { margin-top:18px; padding:20px; gap:14px; }
+
+  @media (max-height:800px) {
+    .login-layout.login-layout { padding:12px; gap:12px; }
+    .login-layout .login-hero-note { display:none; }
+    .login-layout .login-hero-copy h2 { font-size:clamp(30px,3.2vw,48px); }
+    .login-layout .login-hero-copy > p { margin-top:14px; }
+    .login-layout .login-hero-tags { margin-top:16px; }
+    .login-layout .login-main { padding-block:8px; }
+    .login-layout .login-heading > .login-eyebrow { font-size:10px; }
+    .login-layout .login-form { margin-top:14px; gap:10px; }
+    .login-layout .login-demo-card { margin-top:12px; }
+    .login-layout .login-demo-top :is(.login-demo-icon,div) { display:none; }
+    .login-layout .login-demo-top > button { min-height:28px; padding:2px 0; }
+    .login-layout .login-demo-credentials { margin-top:4px; padding-top:4px; }
+    .login-layout .login-crm-demo { margin-top:6px; padding-top:6px; }
+    .login-layout .login-mode { margin-top:6px; }
+  }
+  @media (max-width:959px) and (min-width:768px) {
+    .login-layout .login-panel { padding-inline:20px; }
+    .login-layout .login-hero { padding:24px; }
+    .login-layout .login-hero-copy h2 { font-size:32px; }
+    .login-layout .login-demo-credentials { flex-direction:column; gap:2px; }
+  }
+  @media (max-width:767px) {
+    .login-layout.login-layout { display:flex; flex-direction:column; padding:8px; gap:8px; }
+    .login-layout .login-hero { flex:0 0 auto; min-height:0; padding:14px 18px; border-radius:14px; }
+    .login-layout .login-hero-top { align-items:center; flex-direction:row; }
+    .login-layout :is(.login-hero-copy,.login-hero-note,.login-hero-bottom) { display:none; }
+    .login-layout .login-panel { flex:1 0 auto; padding:8px 16px; border-radius:14px; }
+    .login-layout .login-topbar { display:none; }
+    .login-layout .login-main { padding-block:8px 12px; }
+    .login-layout .login-heading h1 { font-size:30px; letter-spacing:-.8px; }
+    .login-layout .login-form .form-field-input { font-size:16px; }
+    .login-layout .login-footer { gap:8px; }
+  }
+  @media (max-width:767px) and (max-height:760px) {
+    .login-layout .login-hero { padding-block:8px; }
+    .login-layout .login-hero .brand-lockup-mark { width:32px; height:32px; }
+    .login-layout .login-heading > p { display:none; }
+    .login-layout .login-heading h1 { margin-top:0; font-size:28px; }
+    .login-layout .login-main { padding-block:6px; }
+    .login-layout .login-remember-note { display:none; }
+    .login-layout .login-demo-card { padding:8px 12px; margin-top:10px; }
+  }
+  @media (min-width:768px) and (max-height:700px) {
+    .login-layout .login-heading > p { display:none; }
+    .login-layout .login-heading h1 { font-size:30px; margin-top:0; }
+    .login-layout .login-main { padding-block:6px; }
+    .login-layout .login-hero-tags { display:none; }
+  }
+}
