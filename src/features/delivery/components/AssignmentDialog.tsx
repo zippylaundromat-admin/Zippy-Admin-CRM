@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { DeliveryTask } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 import { dayKey, shiftDay, makeId } from '@/utils/date'
@@ -194,7 +194,7 @@ export function AssignmentDialog({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">Save demo assignment</Button>
+          <Button type="submit">Save assignment</Button>
         </div>
       </form>
     </Dialog>

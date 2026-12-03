@@ -19,6 +19,6 @@ export function CrmCustomersPage() {
     { key: 'branch', label: 'Home branch', render: customer => admin.state.branches.find(branch => branch.id === customer.branchId)?.name },
     { key: 'due', label: 'Outstanding', render: customer => <strong className="crm-amount has-due">{money(admin.state.orders.filter(order => order.customerId === customer.id).reduce((sum, order) => sum + orderDue(order), 0))}</strong> },
     { key: 'status', label: 'Status', render: customer => <CrmBadge status={customer.status} /> },
-    { key: 'action', label: 'Next step', render: customer => <Link className="crm-text-button" to={`/crm/customers/${customer.id}`}>View profile ↗</Link> },
+    { key: 'action', label: 'Next step', render: customer => <Link className="crm-text-button" to={`/crm/customers/${customer.id}`}>View profile</Link> },
   ]} /></CrmPanel>{add && <CrmCustomerForm customer={null} onClose={() => setAdd(false)} onSaved={id => { crm.setSearch(''); navigate(`/crm/customers/${id}`) }} />}</>
 }

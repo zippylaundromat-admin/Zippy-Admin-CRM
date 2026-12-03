@@ -1,0 +1,47 @@
+/* Only the Delivery page's Rider Availability section and its own dialog. */
+.admin-shell .admin-rider-availability .adr-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:0 20px 18px; }
+.admin-shell .admin-rider-availability .adr-card { display:flex; flex-direction:column; gap:16px; min-width:0; width:100%; padding:16px; border:1px solid #dce7ee; border-radius:11px; background:#fff; color:#26485c; text-align:left; cursor:pointer; transition:background .15s,border-color .15s,box-shadow .15s; }
+.admin-shell .admin-rider-availability .adr-card:hover { background:#f8fcfe; border-color:#9fcfe3; box-shadow:0 3px 12px #173e5307; }
+.admin-shell .admin-rider-availability .adr-card:focus-visible { outline:2px solid #008acb; outline-offset:3px; }
+.admin-shell .admin-rider-availability .adr-card-heading { display:flex; align-items:center; gap:10px; min-width:0; }
+.admin-shell .admin-rider-availability .adr-card-heading > .admin-avatar { flex-shrink:0; }
+.admin-shell .admin-rider-availability .adr-identity { flex:1; min-width:0; }
+.admin-shell .admin-rider-availability .adr-identity strong { display:block; color:#173e53; font-size:14px; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+.admin-shell .admin-rider-availability .adr-identity small { display:block; margin-top:4px; color:#60798a; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.admin-shell .admin-rider-availability .adr-view { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; gap:5px; min-height:32px; padding:6px 7px; border-radius:7px; background:#eef8fd; color:#0078ad; font-size:12px; font-weight:650; }
+.admin-shell .admin-rider-availability .adr-card-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:12px; border-top:1px solid #e8eff3; }
+.admin-shell .admin-rider-availability .adr-workload { display:inline-flex; align-items:center; gap:7px; color:#60798a; font-size:12px; line-height:1.5; }
+.admin-shell .admin-rider-availability .adr-workload svg { color:#008acb; flex-shrink:0; }
+.admin-shell .admin-rider-availability .adr-workload strong { font-size:13px; font-weight:700; color:#31546a; font-variant-numeric:tabular-nums; }
+.admin-shell .admin-rider-availability .adr-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:12px 20px; border-top:1px solid #e3ecf2; color:#60798a; font-size:12px; font-variant-numeric:tabular-nums; }
+.admin-shell .admin-rider-availability .adr-pagination > div { display:flex; align-items:center; gap:12px; }
+.admin-shell .admin-rider-availability .adr-pagination button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:7px 10px; border:1px solid #d6e4ec; border-radius:8px; background:#fff; color:#315a70; font:inherit; font-size:13px; font-weight:650; }
+.admin-shell .admin-rider-availability .adr-pagination button:hover:not(:disabled) { background:#eef8fd; border-color:#a5cfe2; }
+.admin-shell .admin-rider-availability .adr-pagination button:disabled { opacity:.4; cursor:default; }
+.admin-shell .admin-rider-availability .adr-previous { transform:rotate(180deg); }
+.admin-shell .admin-rider-availability .adr-empty { padding:16px 20px 26px; margin:0; color:#60798a; font-size:14px; }
+.admin-dialog.adr-details-dialog { width:min(520px,calc(100vw - 24px)); }
+.admin-dialog.adr-details-dialog .adr-profile { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:18px; border-bottom:1px solid #e1eaf0; }
+.admin-dialog.adr-details-dialog .adr-profile > div { flex:1; min-width:0; }
+.admin-dialog.adr-details-dialog .adr-profile h3 { margin:0; color:#173e53; font-size:18px; font-weight:750; overflow-wrap:anywhere; }
+.admin-dialog.adr-details-dialog .adr-profile small { display:block; margin-top:4px; color:#60798a; font-size:12px; }
+.admin-dialog.adr-details-dialog .adr-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px; margin:18px 0; }
+.admin-dialog.adr-details-dialog .adr-details > div { min-width:0; }
+.admin-dialog.adr-details-dialog .adr-details dt { color:#60798a; font-size:12px; margin-bottom:5px; }
+.admin-dialog.adr-details-dialog .adr-details dd { margin:0; color:#26485c; font-size:14px; font-weight:650; overflow-wrap:anywhere; }
+.admin-dialog.adr-details-dialog .adr-details a { color:#0078ad; }
+@media(max-width:1199px) {
+  .admin-shell .admin-rider-availability .adr-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:719px) {
+  .admin-shell .admin-rider-availability .adr-grid { grid-template-columns:minmax(0,1fr); padding:0 14px 14px; gap:10px; }
+  .admin-shell .admin-rider-availability .adr-card { padding:14px; gap:12px; }
+  .admin-shell .admin-rider-availability .adr-pagination { padding:12px 14px; gap:10px; }
+  .admin-shell .admin-rider-availability .adr-pagination > div { width:100%; justify-content:space-between; gap:8px; }
+  .admin-shell .admin-rider-availability .adr-pagination button { min-height:40px; }
+}
+@media(max-width:359px) {
+  .admin-dialog.adr-details-dialog .adr-details { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .admin-shell .admin-rider-availability .adr-view > span { display:none; }
+}
+@media(prefers-reduced-motion:reduce) { .admin-shell .admin-rider-availability .adr-card { transition:none; } }

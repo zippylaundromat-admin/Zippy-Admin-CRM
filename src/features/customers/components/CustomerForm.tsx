@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { AdminCustomer } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 import { dayKey, makeId } from '@/utils/date'
@@ -62,14 +62,11 @@ export function CustomerForm({
   }
   return (
     <Dialog
-      title={initial ? 'Edit customer' : 'Make a new connection.'}
+      title={initial ? 'Edit customer' : 'Add customer'}
       onClose={onClose}
       className="admin-dialog admin-dialog-wide"
     >
       <form className="admin-dialog-body" onSubmit={submit}>
-        <p className="admin-form-intro">
-          A thoughtful customer record makes every interaction easier.
-        </p>
         <div className="admin-form-grid">
           <Field label="Full name">
             <input
@@ -173,14 +170,14 @@ export function CustomerForm({
           </p>
         )}
         <p className="admin-callout">
-          This adds a demo record only. No invitation, SMS or email is sent.
+          This adds a record only. No invitation, SMS or email is sent.
         </p>
         <div className="admin-form-actions">
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit">
-            {initial ? 'Save customer changes' : 'Add demo customer'}
+            {initial ? 'Save customer changes' : 'Add customer'}
           </Button>
         </div>
       </form>

@@ -20,7 +20,7 @@ export function RevenueChart({
   for (const order of orders) {
     if (order.status === 'Cancelled' || !order.invoiceIssued) continue
     const issuedAt =
-      order.history.find((entry) => entry.title === 'Demo invoice issued')
+      order.history.find((entry) => entry.title === 'invoice issued')
         ?.at ?? order.createdAt
     const created = dayKey(new Date(issuedAt))
     billedByDay.set(created, (billedByDay.get(created) ?? 0) + order.total)
@@ -58,7 +58,6 @@ export function RevenueChart({
   return (
     <Panel
       title="Collections & billing"
-      description="A clearer picture of your daily business."
       action={
         <div className="chart-legend">
           <span>
@@ -231,7 +230,7 @@ export function ServiceMix({
   let offset = 0
   return (
     <Panel
-      title="Care, by category"
+      title="Service mix"
       description={`Order mix · last ${days} days`}
     >
       <div className="admin-donut">

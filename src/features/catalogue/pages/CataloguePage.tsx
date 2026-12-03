@@ -1,3 +1,6 @@
+import { catalogueCategories } from '../data/categories'
+import { getProductImage } from '../data/productImage'
+import { RecordActions } from '@/components/admin/RecordActions'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { CatalogueItem } from '@/types/admin'
@@ -20,7 +23,7 @@ import { exportCsv } from '@/utils/exportCsv'
 export function CataloguePage() {
   const admin = useAdmin()
   const [query, setQuery] = useState(''),
-    [category, setCategory] = useState('All'),
+    [category, setCategory] = useState(''),
     [unit, setUnit] = useState('All'),
     [status, setStatus] = useState('All')
   const [editing, setEditing] = useState<CatalogueItem | null | undefined>(
@@ -31,7 +34,7 @@ export function CataloguePage() {
       `${row.name} ${row.code} ${row.description}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
-      (category === 'All' || row.category === category) &&
+      (category === '' || row.category === category) &&
       (unit === 'All' || row.unit === unit) &&
       (status === 'All' || row.status === status),
   )
@@ -45,10 +48,10 @@ export function CataloguePage() {
           <span
             className={`catalogue-item-icon ${row.category === 'Premium care' || row.category === 'Dry cleaning' ? 'catalogue-icon-pink' : ''}`}
           >
-            <Icon
+            {getProductImage(row) ? <img className="admin-product-thumbnail" src={getProductImage(row)!.dataUrl} alt="" /> : <Icon
               name={row.category === 'Premium care' ? 'sparkle' : 'shirt'}
               size={21}
-            />
+            />}
           </span>
           <span>
             <strong>{row.name}</strong>
@@ -108,21 +111,7 @@ export function CataloguePage() {
             icon="edit"
             onClick={() => setEditing(row)}
           />
-          <button
-            type="button"
-            className={`admin-toggle ${row.status === 'Active' ? 'is-on' : ''}`}
-            role="switch"
-            aria-checked={row.status === 'Active'}
-            aria-label={`${row.status === 'Active' ? 'Deactivate' : 'Activate'} ${row.name}`}
-            onClick={() =>
-              admin.saveItem({
-                ...row,
-                status: row.status === 'Active' ? 'Inactive' : 'Active',
-              })
-            }
-          >
-            <span />
-          </button>
+          <RecordActions kind="product" id={row.id} />
         </div>
       ),
     },
@@ -131,8 +120,8 @@ export function CataloguePage() {
     <>
       <PageHeading
         eyebrow="THOUGHTFUL CARE, CLEARLY DEFINED"
-        title="A catalogue made for every fabric."
-        description="Manage services, garment items, rates and turnaround with a little more clarity."
+        title="Products"
+        description="Manage services, products, pricing and availability."
         actions={
           <>
             <Button
@@ -168,24 +157,11 @@ export function CataloguePage() {
             </Button>
             <Button onClick={() => setEditing(null)}>
               <Icon name="plus" size={18} />
-              Add service / item
+              Add product
             </Button>
           </>
         }
       />
-      <div className="catalogue-banner">
-        <span>
-          <Icon name="layers" size={27} />
-        </span>
-        <div>
-          <strong>One catalogue. Consistent care.</strong>
-          <p>
-            These services and base rates are shared across all branches. Branch
-            selection does not restrict this catalogue.
-          </p>
-        </div>
-        <Badge tone="blue">Global catalogue</Badge>
-      </div>
       <div className="admin-metrics four-metrics">
         <MetricCard
           label="Active services"
@@ -193,7 +169,7 @@ export function CataloguePage() {
             admin.state.catalogue.filter((row) => row.status === 'Active')
               .length
           }
-          note="Available in the demo catalogue"
+          note="Available in the catalogue"
           icon="checkCircle"
           tone="green"
         />
@@ -224,7 +200,7 @@ export function CataloguePage() {
         />
       </div>
       <Panel
-        title="Services & garment items"
+        title="Products"
         description={`${rows.length} matching catalogue entries · Rates shown before any taxes.`}
       >
         <div className="admin-toolbar">
@@ -239,11 +215,8 @@ export function CataloguePage() {
             value={category}
             onChange={(event) => setCategory(event.target.value)}
           >
-            <option value="All">All categories</option>
-            <option>Laundry</option>
-            <option>Dry cleaning</option>
-            <option>Ironing</option>
-            <option>Premium care</option>
+            <option value="">All categories</option>
+            {catalogueCategories(admin.state.catalogue).map(name => <option key={name} value={name}>{name}</option>)}
           </select>
           <select
             aria-label="Filter pricing unit"
@@ -265,7 +238,7 @@ export function CataloguePage() {
             <option>Inactive</option>
           </select>
           {(query ||
-            category !== 'All' ||
+            category !== '' ||
             unit !== 'All' ||
             status !== 'All') && (
             <button
@@ -273,7 +246,7 @@ export function CataloguePage() {
               className="admin-text-button"
               onClick={() => {
                 setQuery('')
-                setCategory('All')
+                setCategory('')
                 setUnit('All')
                 setStatus('All')
               }}

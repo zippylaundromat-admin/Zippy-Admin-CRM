@@ -1,3 +1,4 @@
+import { KycVerification } from '../components/KycVerification'
 import { useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
@@ -34,12 +35,12 @@ export function ServiceDeskPage() {
       <MetricCard label="Staff requests" value={scoped.filter(row => ['kyc', 'advances'].includes(row.queue) && pending(row)).length} note="KYC and advance decisions" icon="shield" tone="pink" />
     </div>
     <nav className="desk-queues" aria-label="Service desk queues">{(Object.keys(queues) as Queue[]).map(key => <NavLink key={key} to={`/service-desk/${key}`} onClick={() => { setQuery(''); setStatus('all') }} className={queue === key ? 'is-active' : ''}>{queues[key].title}<span>{scoped.filter(row => row.queue === key && pending(row)).length}</span></NavLink>)}</nav>
-    <Panel title={config.title} description={config.description}>
+    {queue === 'kyc' ? <KycVerification selectedId={id} onOpen={recordId => navigate(`/service-desk/kyc/${recordId}`)} onClose={() => navigate('/service-desk/kyc')} /> : <Panel title={config.title} description={config.description}>
       <div className="desk-filters"><SearchBox label={`Search ${config.title}`} value={query} onChange={setQuery} placeholder="Search name, order or request…" /><label>Status<select value={effectiveStatus} onChange={event => setStatus(event.target.value)}><option value="all">All statuses</option>{config.states.map(value => <option key={value}>{value}</option>)}</select></label></div>
       <DataTable<DeskRecord> key={queue} rows={rows} columns={columns} label={config.title} />
       {id && !selected && <p role="status" className="admin-callout">This request is unavailable in the selected branch. <Link to={`/service-desk/${queue}`}>Return to the queue</Link> or change the branch selector.</p>}
-    </Panel>
-    {selected && <RequestDialog key={selected.id} record={selected} onClose={() => navigate(`/service-desk/${queue}`)} />}
+    </Panel>}
+    {queue !== 'kyc' && selected && <RequestDialog key={selected.id} record={selected} onClose={() => navigate(`/service-desk/${queue}`)} />}
     {create && <CreateIssueDialog onClose={() => setCreate(false)} />}
   </>
 }

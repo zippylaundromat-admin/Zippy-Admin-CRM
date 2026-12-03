@@ -9,11 +9,11 @@ export function CrmAccessProvider({ children }: { children: ReactNode }) {
   const raw = useAdmin(), [profile, updateProfile] = useState<ProfileKey>(readCrmProfile)
   const setProfile = (next: ProfileKey) => { if (!Object.hasOwn(demoProfiles, next)) return; saveCrmProfile(next); updateProfile(next) }
   const config = demoProfiles[profile], canBranch = (id: string) => (config.branches as readonly string[]).includes(id), can = (module: string, action: 'view' | 'manage' | 'approve' = 'view') => (config[action] as readonly string[]).includes(module)
-  const denied = 'Your demo role or assigned branches do not allow this action.'
+  const denied = 'Your workspace role or assigned branches do not allow this action.'
   const customers = raw.state.customers.filter(row => canBranch(row.branchId))
   const state = { ...raw.state, branches: raw.state.branches.filter(row => canBranch(row.id)), customers: customers.map(row => ({ ...row, wallet: raw.state.ledger.filter(entry => entry.customerId === row.id && canBranch(entry.branchId)).reduce((sum, entry) => sum + entry.amount, 0) })), orders: raw.state.orders.filter(row => canBranch(row.branchId)), payments: raw.state.payments.filter(row => canBranch(row.branchId)), refunds: raw.state.refunds.filter(row => canBranch(row.branchId)), ledger: raw.state.ledger.filter(row => canBranch(row.branchId) && customers.some(customer => customer.id === row.customerId)), agents: raw.state.agents.filter(row => canBranch(row.branchId)), deliveries: raw.state.deliveries.filter(row => canBranch(row.branchId)), notices: raw.state.notices.filter(row => canBranch(row.branchId)), tasks: raw.state.tasks.filter(row => canBranch(row.branchId)) }
   const guarded: AdminStore = { ...raw, state, branchId: raw.branchId === 'all' || canBranch(raw.branchId) ? raw.branchId : 'all', setBranchId: id => { if (id === 'all' || canBranch(id)) raw.setBranchId(id); else raw.notify(denied) },
-    saveBranch: () => denied, saveItem: () => denied, saveProfile: () => raw.notify(denied), resetDemo: () => raw.notify('Reload this CRM demo to reset its local data.'),
+    saveBranch: () => denied, saveItem: () => denied, saveProfile: () => raw.notify(denied), resetDemo: () => raw.notify('Reload the workspace to reset local changes.'),
     saveCustomer: input => can('customers', 'manage') && canBranch(input.branchId) && (!raw.state.customers.some(row => row.id === input.id) || state.customers.some(row => row.id === input.id)) ? raw.saveCustomer(input) : denied,
     advanceOrder: id => { if (can('orders', 'manage') && state.orders.some(row => row.id === id)) raw.advanceOrder(id); else raw.notify(denied) },
     collectPayment: id => { if (can('payments', 'manage') && state.orders.some(row => row.id === id)) raw.collectPayment(id); else raw.notify(denied) },
@@ -40,6 +40,6 @@ export function CrmAccessProvider({ children }: { children: ReactNode }) {
 }
 export function CrmRouteGuard({ children }: { children: ReactNode }) {
   const access = useCrmAccess(), location = useLocation(), parts = location.pathname.split('/').filter(Boolean), module = parts[1] ?? 'dashboard'
-  if (!access.can(module) || (module === 'orders' && parts[2] === 'new' && !access.can('orders', 'manage'))) return <section className="crm-access-denied"><h2>This view is outside your demo role.</h2><p>Choose an authorised demo profile from the workspace profile menu, or return to the overview.</p><Link className="crm-button" to="/crm/dashboard">Back to CRM overview</Link></section>
+  if (!access.can(module) || (module === 'orders' && parts[2] === 'new' && !access.can('orders', 'manage'))) return <section className="crm-access-denied"><h2>This view is outside your workspace role.</h2><p>Choose an authorised workspace profile from the workspace profile menu, or return to the overview.</p><Link className="crm-button" to="/crm/dashboard">Back to CRM overview</Link></section>
   return children
 }

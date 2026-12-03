@@ -34,7 +34,7 @@ export interface CatalogueItem {
   id: string
   code: string
   name: string
-  category: 'Laundry' | 'Dry cleaning' | 'Ironing' | 'Premium care'
+  category: string
   unit: 'kg' | 'piece' | 'item'
   rate: number
   turnaround: number

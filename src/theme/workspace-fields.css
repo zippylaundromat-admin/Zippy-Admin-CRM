@@ -1,0 +1,99 @@
+/* Field-only corrections for Admin and CRM. Auth and print layouts are excluded.
+   Scoped !important rules settle competing field styles in lazy-loaded modules. */
+@media screen {
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm) {
+    --workspace-field-height:44px;
+    --workspace-field-border:#bdcdd8;
+    --workspace-field-focus:var(--color-primary,#008acb);
+    --workspace-field-error:var(--color-danger,#ba354b);
+  }
+
+  /* Native controls own one border unless enclosed by a compound control below. */
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=tel],input[type=url],input[type=password],input[type=number],input[type=date],input[type=datetime-local],input[type=time],input[type=month],input[type=week],select,textarea) {
+    box-sizing:border-box;
+    min-width:0;
+    max-width:100%;
+    height:var(--workspace-field-height) !important;
+    min-height:var(--workspace-field-height) !important;
+    padding:9px 12px;
+    border:1px solid var(--workspace-field-border) !important;
+    border-radius:8px;
+    outline:none !important;
+    outline-offset:0 !important;
+    box-shadow:none !important;
+    background-color:#fff;
+    line-height:1.4;
+  }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm) select { padding-right:32px; }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(textarea,select[multiple],select[size]:not([size='1'])) {
+    height:auto !important;
+    min-height:96px !important;
+  }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=tel],input[type=url],input[type=password],input[type=number],input[type=date],input[type=datetime-local],input[type=time],input[type=month],input[type=week],select,textarea):is(:focus,:focus-visible) {
+    border-color:var(--workspace-field-focus) !important;
+    outline:none !important;
+    box-shadow:none !important;
+  }
+
+  /* Search, date, branch and password wrappers own the complete visible border. */
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-search,.bf-search,.admin-branch-select,.crm-search,.crm-date,.crm-branch,.form-field-control,.accounts-password-input) {
+    display:flex;
+    align-items:center;
+    box-sizing:border-box;
+    min-width:0;
+    max-width:100%;
+    height:var(--workspace-field-height) !important;
+    min-height:var(--workspace-field-height) !important;
+    gap:10px;
+    padding:0 12px;
+    border:1px solid var(--workspace-field-border) !important;
+    border-radius:8px;
+    background-color:#fff;
+    outline:none !important;
+    outline-offset:0 !important;
+    box-shadow:none !important;
+  }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-search,.bf-search,.admin-branch-select,.crm-search,.crm-date,.crm-branch,.form-field-control,.accounts-password-input):has(:is(input,select,textarea):focus) {
+    border-color:var(--workspace-field-focus) !important;
+  }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-search,.bf-search,.admin-branch-select,.crm-search,.crm-date,.crm-branch,.form-field-control,.accounts-password-input)
+    :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {
+    flex:1 1 auto;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    height:100% !important;
+    min-height:0 !important;
+    padding:0;
+    border:0 !important;
+    border-radius:0;
+    outline:none !important;
+    outline-offset:0 !important;
+    box-shadow:none !important;
+    background-color:transparent;
+  }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-search,.bf-search,.admin-branch-select,.crm-search,.crm-date,.crm-branch,.form-field-control,.accounts-password-input) select { padding-right:24px; }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    .form-field-control > :is(.form-field-leading,.form-field-trailing) { padding:0; }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog) .accounts-password-input { padding-right:1px; }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog) .accounts-password-input > button { width:40px; height:40px; }
+
+  /* Retain validation and disabled states without adding a second focus ring. */
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(input,select,textarea)[aria-invalid=true],
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-search,.bf-search,.admin-branch-select,.crm-search,.crm-date,.crm-branch,.form-field-control,.accounts-password-input):has([aria-invalid=true]),
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    .form-field-invalid .form-field-control {
+    border-color:var(--workspace-field-error) !important;
+  }
+  :is(.admin-shell.admin-redesigned,.admin-dialog.admin-dialog,.crm-shell.crm-shell,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea):disabled { cursor:not-allowed; }
+}

@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom'
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
+import { useParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import { PageHeading, EmptyState } from '@/components/admin/Primitives'
 import { Button } from '@/components/ui/Button'
@@ -11,7 +12,7 @@ export function OrderTagsPage() {
       <EmptyState
         as="h1"
         title="This order isn’t here."
-        action={<Link to="/orders">Back to orders</Link>}
+        action={<AdminBackButton to="/orders">Back to orders</AdminBackButton>}
       />
     )
   const tags = order.lines.flatMap((line, lineIndex) =>
@@ -30,13 +31,13 @@ export function OrderTagsPage() {
   )
   return (
     <>
-      <Link to={`/orders/${order.id}`} className="admin-back-link">
+      <AdminBackButton to={`/orders/${order.id}`}>
         Back to order
-      </Link>
+      </AdminBackButton>
       <PageHeading
         eyebrow="A PLACE FOR EVERY PIECE"
         title="Bag & item tags."
-        description="Human-readable demo identifiers, ready for a standard printer. No barcode scanning integration."
+        description="Human-readable identifiers, ready for a standard printer. No barcode scanning integration."
         actions={
           <Button
             onClick={() => window.print()}
@@ -85,7 +86,7 @@ export function OrderTagsPage() {
               <small>
                 {order.snapshot.customer} · Due {order.dueDate}
               </small>
-              <span>Demo identifier · {order.status}</span>
+              <span>identifier · {order.status}</span>
             </article>
           ))}
         </div>

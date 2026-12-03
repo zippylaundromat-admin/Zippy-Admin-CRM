@@ -1,3 +1,4 @@
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { orderQuantityLabel } from '@/features/orders/utils/orderPricing'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -27,11 +28,11 @@ export function CustomerDetailPage() {
     return (
       <EmptyState
         as="h1"
-        title="This customer isn’t in the demo workspace."
+        title="This customer isn’t in the workspace."
         action={
-          <Link to="/customers" className="admin-text-button">
+          <AdminBackButton to="/customers">
             Back to customers
-          </Link>
+          </AdminBackButton>
         }
       />
     )
@@ -93,9 +94,9 @@ export function CustomerDetailPage() {
   ]
   return (
     <>
-      <Link to="/customers" className="admin-back-link">
+      <AdminBackButton to="/customers">
         Back to customers
-      </Link>
+      </AdminBackButton>
       <PageHeading
         eyebrow={`CUSTOMER PROFILE · ${customer.id}`}
         title={customer.name}
@@ -138,7 +139,7 @@ export function CustomerDetailPage() {
           value={
             <Link to={`/wallet/${customer.id}`}>{money(customer.wallet)}</Link>
           }
-          note="Live local demo balance"
+          note="Live local balance"
           icon="wallet"
           tone="pink"
         />
@@ -194,14 +195,14 @@ export function CustomerDetailPage() {
             </p>
           </div>
           <p className="admin-callout">
-            Internal demo notes are visible only in this workspace. No customer
+            Internal notes are visible only in this workspace. No customer
             message is sent.
           </p>
         </Panel>
       </div>
       <Panel
         title="Order history"
-        description="Open an order to review progress or record a demo collection."
+        description="Open an order to review progress or record a collection."
       >
         <DataTable
           rows={orders}

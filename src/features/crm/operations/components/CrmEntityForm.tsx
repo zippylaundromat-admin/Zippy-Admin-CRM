@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/features/crm/components/CrmDialog'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import { useManagement } from '@/features/management/context/ManagementContext'
 import { text, type RecordRow, type ModuleDefinition } from '@/features/management/types'

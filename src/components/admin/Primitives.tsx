@@ -1,3 +1,5 @@
+import { adminDescription, adminEyebrow, adminHeading } from './adminCopy'
+import { adminContent, adminText } from './adminText'
 import type { ReactNode, ComponentPropsWithoutRef } from 'react'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { classNames } from '@/utils/classNames'
@@ -15,9 +17,9 @@ export function PageHeading({
   return (
     <header className="admin-page-heading">
       <div>
-        <p className="admin-eyebrow">{eyebrow}</p>
-        <h1>{title}</h1>
-        <p>{description}</p>
+        <p className="admin-eyebrow">{adminText(adminEyebrow(eyebrow))}</p>
+        <h1>{adminText(adminHeading(title))}</h1>
+        {adminDescription(description) && <p>{adminText(adminDescription(description))}</p>}
       </div>
       {actions && <div className="admin-heading-actions">{actions}</div>}
     </header>
@@ -40,12 +42,12 @@ export function Panel({
     <section className={classNames('admin-panel', className)}>
       <header className="admin-panel-heading">
         <div>
-          <h2>{title}</h2>
-          {description && <p>{description}</p>}
+          <h2>{adminText(adminHeading(title))}</h2>
+          {description && adminDescription(description) && <p>{adminText(adminDescription(description))}</p>}
         </div>
         {action}
       </header>
-      {children}
+      {adminContent(children)}
     </section>
   )
 }
@@ -56,7 +58,7 @@ export function Badge({
   children: ReactNode
   tone?: 'blue' | 'pink' | 'green' | 'amber' | 'red' | 'neutral'
 }) {
-  return <span className={`admin-badge tone-${tone}`}>{children}</span>
+  return <span className={`admin-badge tone-${tone}`}>{adminContent(children)}</span>
 }
 export function StatusBadge({ status }: { status: string }) {
   const tone = [
@@ -68,13 +70,13 @@ export function StatusBadge({ status }: { status: string }) {
     'Available', 'Approved', 'Present', 'Resolved', 'Responded', 'Earned', 'Acknowledged',
   ].includes(status)
     ? 'green'
-    : ['Paused', 'Inactive', 'Cancelled', 'Draft', 'Void', 'Off duty'].includes(
+    : ['Paused', 'Inactive', 'Draft', 'Off duty', 'Expired', 'Exhausted'].includes(
           status,
         )
       ? 'neutral'
-      : ['Failed', 'Rejected', 'Absent', 'Declined'].includes(status)
+      : ['Failed', 'Rejected', 'Absent', 'Declined', 'Cancelled', 'Void', 'Overdue'].includes(status)
         ? 'red'
-        : ['Pending', 'Unpaid', 'Partially paid', 'Open', 'Unread', 'Requested'].includes(status)
+        : ['Pending', 'Unpaid', 'Partially paid', 'Open', 'Unread', 'Requested', 'Submitted', 'Rescheduled', 'Low stock', 'Half day', 'To reconcile'].includes(status)
           ? 'amber'
           : status === 'Ready' || status === 'VIP'
             ? 'pink'
@@ -138,8 +140,8 @@ export function Field({
 }) {
   return (
     <label className="admin-field">
-      <span>{label}</span>
-      {children}
+      <span>{adminText(label)}</span>
+      {adminContent(children)}
       {error && <small className="admin-error">{error}</small>}
     </label>
   )
@@ -158,8 +160,8 @@ export function EmptyState({
   return (
     <div className="admin-empty">
       <Icon name="search" size={28} />
-      <Heading>{title}</Heading>
-      <p>{description}</p>
+      <Heading>{adminText(title)}</Heading>
+      <p>{adminText(description)}</p>
       {action}
     </div>
   )
@@ -186,9 +188,9 @@ export function MetricCard({
       <span className={`metric-icon tone-${tone}`}>
         <Icon name={icon} size={21} />
       </span>
-      <span className="metric-label">{label}</span>
+      <span className="metric-label">{adminText(label)}</span>
       <strong>{value}</strong>
-      <small>{note}</small>
+      <small>{adminText(note)}</small>
       {onClick && <span className="metric-hint">View queue</span>}
     </>
   )
@@ -231,7 +233,7 @@ export function DetailList({ items }: { items: [string, ReactNode][] }) {
       {items.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd>{value}</dd>
+          <dd>{adminContent(value)}</dd>
         </div>
       ))}
     </dl>

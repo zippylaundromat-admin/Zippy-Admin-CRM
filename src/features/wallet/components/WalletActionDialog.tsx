@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { PaymentMethod, PaymentOutcome } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 import { makeId, money } from '@/utils/date'
@@ -109,7 +109,7 @@ export function WalletActionDialog({
               </select>
             </Field>
             {method !== 'Cash' && (
-              <Field label="Demo result">
+              <Field label="result">
                 <select
                   value={outcome}
                   onChange={(event) =>
@@ -152,7 +152,7 @@ export function WalletActionDialog({
         </Field>
         <p className="admin-callout">
           {kind === 'topup'
-            ? 'Only a successful demo top-up credits this wallet and records cash inflow. No real payment is taken.'
+            ? 'Only a successful top-up credits this wallet and records cash inflow. No real payment is taken.'
             : 'Adjustments are administrative ledger entries, not new cash collections. Debits cannot overdraw the wallet.'}
         </p>
         {error && (
@@ -165,7 +165,7 @@ export function WalletActionDialog({
             Cancel
           </Button>
           <Button type="submit">
-            {kind === 'topup' ? 'Record demo top-up' : 'Record adjustment'}
+            {kind === 'topup' ? 'Record top-up' : 'Record adjustment'}
           </Button>
         </div>
       </form>

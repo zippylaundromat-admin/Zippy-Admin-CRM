@@ -7,8 +7,13 @@ import { seedManagement } from '../data/seedManagement'
 import type { ManagementState, ModuleKey, RecordRow, AuditEntry, Attendance, Leave, Payroll, WorkspaceSettings } from '../types'
 import { number, text } from '../types'
 import { leaveDeduction, offerDiscount, policyModules, royaltyBase } from '../rules'
-export function ManagementProvider({ children }: { children: ReactNode }) {
-  const admin = useAdmin(), [state, update] = useState(seedManagement), ref = useRef(state)
+export function ManagementProvider({ children, cleanLabels = false }: { children: ReactNode; cleanLabels?: boolean }) {
+  function initialState() {
+    const seed = seedManagement()
+    if (!cleanLabels) return seed
+    return { ...seed, settings: { ...seed.settings, email: seed.settings.email.replace(/\.demo$/i, '.example') }, records: { ...seed.records, staff: seed.records.staff.map(row => ({ ...row, email: text(row, 'email').replace(/\.demo$/i, '.example') })) } }
+  }
+  const admin = useAdmin(), [state, update] = useState(initialState), ref = useRef(state)
   const fail = (error: string) => ({ error, id: '' })
   function commit(next: ManagementState, module: string, action: string, id: string, before: unknown, after: unknown, branchId = 'all') {
     const entry: AuditEntry = { id: makeId('AU'), at: new Date().toISOString(), actor: admin.state.profileName, module, action, entityId: id, branchId, before: JSON.stringify(before, null, 2), after: JSON.stringify(after, null, 2) }
@@ -18,7 +23,7 @@ export function ManagementProvider({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     const receive = (event: Event) => { const entry = (event as CustomEvent<AuditEntry>).detail; if (!entry?.id) return; const next = { ...ref.current, audit: [entry, ...ref.current.audit] }; ref.current = next; update(next) }
-    const reset = () => { const next = seedManagement(); ref.current = next; update(next) }
+    const reset = () => { const next = initialState(); ref.current = next; update(next) }
     window.addEventListener('zippy:admin-audit', receive); window.addEventListener('zippy:management-reset', reset)
     return () => { window.removeEventListener('zippy:admin-audit', receive); window.removeEventListener('zippy:management-reset', reset) }
   }, [])

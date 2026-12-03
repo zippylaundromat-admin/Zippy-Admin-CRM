@@ -1,10 +1,10 @@
+import { orderOrigin, useOperationsRevision } from '@/features/admin/operations/store'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import {
   PageHeading,
   Panel,
-  MetricCard,
   SearchBox,
 } from '@/components/admin/Primitives'
 import { Icon } from '@/components/ui/Icon'
@@ -12,11 +12,25 @@ import { OrderTable } from '../components/OrderTable'
 import { orderDue } from '../utils/orderPricing'
 import { money, dayKey } from '@/utils/date'
 import { exportCsv } from '@/utils/exportCsv'
+import './orders.css'
+const statuses = ['All', 'Pending', 'In progress', 'Ready', 'Out for delivery', 'Delivered', 'Cancelled'] as const
 export function OrdersPage() {
+  useOperationsRevision()
+  const [source, setSource] = useState('All'), [confirmation, setConfirmation] = useState('All')
   const admin = useAdmin(),
     [query, setQuery] = useState(''),
-    [status, setStatus] = useState('All'),
     [mode, setMode] = useState('All')
+  const [params, setParams] = useSearchParams()
+  const status = params.get('status') ?? 'All'
+  const queue = params.get('queue') ?? 'all'
+  const setFilter = (key: string, value: string) => {
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value === 'all' || value === 'All') next.delete(key)
+      else next.set(key, value)
+      return next
+    }, { replace: true })
+  }
   const scoped = admin.state.orders.filter(
     (row) => admin.branchId === 'all' || row.branchId === admin.branchId,
   )
@@ -26,14 +40,19 @@ export function OrdersPage() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
       (status === 'All' || row.status === status) &&
-      (mode === 'All' || row.mode === mode),
+      (mode === 'All' || row.mode === mode) &&
+      (source === 'All' || orderOrigin(row.id, admin.state.orders.indexOf(row), row.status).source === source) &&
+      (confirmation === 'All' || orderOrigin(row.id, admin.state.orders.indexOf(row), row.status).confirmation === confirmation) &&
+      (queue !== 'today' || dayKey(new Date(row.createdAt)) === dayKey()) &&
+      (queue !== 'due' || (row.dueDate === dayKey() && !['Delivered', 'Cancelled'].includes(row.status))) &&
+      (queue !== 'bills' || orderDue(row) > 0),
   )
   return (
-    <>
+    <div className="admin-orders">
       <PageHeading
-        eyebrow="EVERY ORDER, THOUGHTFULLY CONNECTED"
-        title="Fresh starts, from intake to delivery."
-        description="Create orders, follow the care journey, and keep every garment accounted for."
+        eyebrow=""
+        title="Orders"
+        description={admin.state.branches.find((branch) => branch.id === admin.branchId)?.name ?? 'All branches'}
         actions={
           <>
             <button
@@ -73,49 +92,37 @@ export function OrdersPage() {
           </>
         }
       />
-      <div className="admin-metrics four-metrics">
-        <MetricCard
-          label="Orders in view"
-          value={scoped.length}
-          note="Across the selected branch scope"
-          icon="receipt"
-        />
-        <MetricCard
-          label="In the care journey"
-          value={
-            scoped.filter(
-              (row) => !['Delivered', 'Cancelled'].includes(row.status),
-            ).length
-          }
-          note="Pending through out for delivery"
-          icon="shirt"
-          tone="pink"
-        />
-        <MetricCard
-          label="Due today"
-          value={
-            scoped.filter(
-              (row) =>
-                row.dueDate === dayKey() &&
-                !['Delivered', 'Cancelled'].includes(row.status),
-            ).length
-          }
-          note="Keep these on schedule"
-          icon="calendar"
-        />
-        <MetricCard
-          label="Balance to collect"
-          value={money(scoped.reduce((sum, row) => sum + orderDue(row), 0))}
-          note="Cancelled orders are excluded"
-          icon="wallet"
-          tone="amber"
-        />
+      <div className="orders-metrics">
+        {[
+          ['Orders', scoped.length],
+          ['Active', scoped.filter((row) => !['Delivered', 'Cancelled'].includes(row.status)).length],
+          ['Due today', scoped.filter((row) => row.dueDate === dayKey() && !['Delivered', 'Cancelled'].includes(row.status)).length],
+          ['Balance due', money(scoped.reduce((sum, row) => sum + orderDue(row), 0))],
+        ].map(([label, value]) => (
+          <div className="orders-metric" key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
       </div>
       <Panel
-        title="Your order book"
-        description={`${rows.length} matching orders · Sample data only`}
+        title="Order list"
+        description={`${rows.length} orders`}
       >
-        <div className="admin-toolbar">
+        <div className="orders-status-tabs" role="group" aria-label="Filter order status">
+          {statuses.map((value) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={status === value}
+              onClick={() => setFilter('status', value)}
+            >
+              {value}
+              <span>{value === 'All' ? scoped.length : scoped.filter((row) => row.status === value).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="admin-toolbar orders-filters">
           <SearchBox
             value={query}
             onChange={setQuery}
@@ -123,21 +130,14 @@ export function OrdersPage() {
             placeholder="Order, customer, service or mobile…"
           />
           <select
-            aria-label="Filter order status"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
+            aria-label="Filter order queue"
+            value={queue}
+            onChange={(event) => setFilter('queue', event.target.value)}
           >
-            {[
-              'All',
-              'Pending',
-              'In progress',
-              'Ready',
-              'Out for delivery',
-              'Delivered',
-              'Cancelled',
-            ].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
+            <option value="all">All dates &amp; balances</option>
+            <option value="today">Today’s orders</option>
+            <option value="due">Due today</option>
+            <option value="bills">Pending bills</option>
           </select>
           <select
             aria-label="Filter handover mode"
@@ -148,13 +148,17 @@ export function OrdersPage() {
             <option>Pickup &amp; delivery</option>
             <option>Branch drop-off</option>
           </select>
+          <select aria-label="Filter order source" value={source} onChange={event => setSource(event.target.value)}><option value="All">All sources</option>{['Customer App', 'Partner App', 'Counter'].map(value => <option key={value}>{value}</option>)}</select>
+          <select aria-label="Filter confirmation" value={confirmation} onChange={event => setConfirmation(event.target.value)}><option value="All">All confirmations</option><option>Unconfirmed</option><option>Confirmed</option></select>
           <button
             type="button"
             className="admin-text-button"
             onClick={() => {
               setQuery('')
-              setStatus('All')
+              setParams({}, { replace: true })
               setMode('All')
+              setSource('All')
+              setConfirmation('All')
             }}
           >
             Reset filters
@@ -162,6 +166,6 @@ export function OrdersPage() {
         </div>
         <OrderTable orders={rows} />
       </Panel>
-    </>
+    </div>
   )
 }

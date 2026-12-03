@@ -1,6 +1,8 @@
+import { orderOrigin, useOperationsRevision } from '@/features/admin/operations/store'
 import { Link } from 'react-router-dom'
 import type { AdminOrder } from '@/types/admin'
 import { DataTable, type Column } from '@/components/admin/DataTable'
+import { useAdmin } from '@/features/admin/context/AdminContext'
 import { StatusBadge } from '@/components/admin/Primitives'
 import { displayDate, money } from '@/utils/date'
 import {
@@ -15,6 +17,8 @@ export function OrderTable({
   orders: AdminOrder[]
   label?: string
 }) {
+  useOperationsRevision()
+  const admin = useAdmin()
   const columns: Column<AdminOrder>[] = [
     {
       key: 'id',
@@ -35,16 +39,15 @@ export function OrderTable({
           <Link to={`/customers/${row.customerId}`}>
             <strong>{row.snapshot.customer}</strong>
           </Link>
-          <small>
-            {row.serviceName} · {orderQuantityLabel(row)}
-          </small>
+          <small>{row.serviceName} · {orderQuantityLabel(row)}</small>
+          <small>{row.mode}</small>
         </span>
       ),
     },
     {
       key: 'status',
       label: 'Status',
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (row) => { const origin = orderOrigin(row.id, admin.state.orders.indexOf(row), row.status); return <span className="admin-cell-stack"><StatusBadge status={row.status} /><small>{origin.source} · {origin.confirmation}</small>{origin.partner && <small>{origin.partner}</small>}</span> },
     },
     {
       key: 'date',
@@ -78,9 +81,14 @@ export function OrderTable({
       key: 'actions',
       label: 'Details',
       render: (row) => (
-        <Link className="admin-text-button" to={`/orders/${row.id}`}>
-          Open order
-        </Link>
+        <span className="orders-row-actions">
+          <button type="button" className="admin-text-button" onClick={() => admin.openOrder(row.id)}>
+            Quick view
+          </button>
+          <Link className="admin-text-button" to={`/orders/${row.id}`}>
+            Open order
+          </Link>
+        </span>
       ),
     },
   ]

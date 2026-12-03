@@ -1,0 +1,778 @@
+/* Admin-only layout contract. Shared CRM and login styles are intentionally untouched. */
+.admin-shell {
+  --admin-control-height: 44px;
+  --admin-control-radius: 9px;
+  font-size: 1rem;
+}
+.admin-shell .admin-content {
+  padding: 22px clamp(16px, 2.2vw, 32px) 12px;
+}
+.admin-shell .admin-page-heading {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+}
+.admin-shell .admin-page-heading > div:first-child {
+  flex: 1 1 280px;
+}
+.admin-shell .admin-page-heading h1 {
+  font-size: clamp(1.5rem, 2vw, 1.875rem);
+  letter-spacing: -0.04em;
+}
+.admin-shell .admin-heading-actions {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  max-width: 100%;
+}
+.admin-shell .admin-eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.admin-shell .admin-eyebrow:empty {
+  display: none;
+}
+.admin-shell .admin-page-heading > div > p:not(.admin-eyebrow),
+.admin-shell .admin-panel-heading p {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.admin-shell .admin-panel {
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+.admin-shell .admin-panel-heading {
+  padding: 16px 20px;
+  align-items: center;
+}
+.admin-shell .admin-panel-heading h2 {
+  font-size: 1rem;
+}
+.admin-shell .admin-metrics {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.admin-shell .admin-metric {
+  min-height: 118px;
+  padding: 16px;
+  border-radius: 12px;
+}
+.admin-shell .admin-metric .metric-label {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.admin-shell .admin-metric > strong {
+  margin-top: 12px;
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+}
+.admin-shell .admin-metric > small {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.admin-shell .admin-toolbar {
+  gap: 10px;
+  padding: 0 20px 16px;
+  align-items: flex-end;
+}
+.admin-shell
+  .admin-toolbar
+  > :is(select, input, .admin-field, .m3-inline-label) {
+  flex: 1 1 140px;
+}
+.admin-shell .admin-toolbar > .admin-search {
+  flex: 2 1 240px;
+  max-width: none;
+}
+.admin-shell .admin-toolbar > .admin-text-button {
+  min-height: var(--admin-control-height);
+}
+.admin-shell .admin-search {
+  height: var(--admin-control-height);
+  min-height: var(--admin-control-height);
+  border-radius: var(--admin-control-radius);
+}
+.admin-shell .admin-search input {
+  min-height: 0;
+  height: 100%;
+  font-size: 0.875rem;
+  padding: 0;
+}
+:is(.admin-shell, .admin-dialog)
+  :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not(
+        [type='file']
+      ),
+    select,
+    textarea
+  ) {
+  min-width: 0;
+  max-width: 100%;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+:is(.admin-shell, .admin-dialog)
+  :is(
+    .admin-field,
+    .admin-toolbar,
+    .m3-inline-label,
+    .admin-panel-heading,
+    .accounts-filters,
+    .desk-filters
+  )
+  :is(input:not([type='checkbox']):not([type='radio']), select),
+:is(.admin-shell, .admin-dialog) .m3-policy select {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #afc2d1;
+  border-radius: 9px;
+  background-color: #fff;
+  color: #24475f;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+:is(.admin-shell, .admin-dialog) select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23526b7a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+:is(.admin-shell, .admin-dialog)
+  :is(
+    .admin-field,
+    .admin-toolbar,
+    .m3-inline-label,
+    .admin-panel-heading,
+    .accounts-filters,
+    .desk-filters
+  )
+  select,
+:is(.admin-shell, .admin-dialog) .m3-policy select {
+  padding-right: 36px;
+}
+:is(.admin-shell, .admin-dialog) .admin-field {
+  align-content: start;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+:is(.admin-shell, .admin-dialog) .admin-field > span {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+:is(.admin-shell, .admin-dialog) .admin-field textarea {
+  padding: 10px 12px;
+  min-height: 88px;
+  max-height: 220px;
+  resize: vertical;
+}
+:is(.admin-shell, .admin-dialog) .admin-form-grid {
+  align-items: start;
+  gap: 16px;
+}
+:is(.admin-shell, .admin-dialog) .admin-form-grid > .admin-field {
+  grid-template-rows: auto 1fr;
+}
+:is(.admin-shell, .admin-dialog)
+  :is(.ops-primary-button, .ops-secondary-button) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: center;
+}
+:is(.admin-shell, .admin-dialog) :is(button, a):focus-visible {
+  outline: 3px solid #007bad;
+  outline-offset: 3px;
+}
+:is(.admin-shell, .admin-dialog) :is(input, select, textarea):focus-visible {
+  outline: 3px solid #008acb33;
+  outline-offset: 1px;
+  border-color: #007bad;
+}
+:is(.admin-shell, .admin-dialog) :is(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.admin-shell .admin-table {
+  font-size: 0.875rem;
+}
+.admin-shell .admin-table :is(th, td) {
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.admin-shell .admin-table th {
+  font-size: 0.8125rem;
+}
+.admin-shell
+  .admin-table
+  :is(.admin-person-cell, .admin-record-link, .admin-cell-stack)
+  strong {
+  font-size: 0.875rem;
+}
+.admin-shell
+  .admin-table
+  :is(.admin-person-cell, .admin-record-link, .admin-cell-stack)
+  small {
+  font-size: 0.75rem;
+}
+.admin-shell .admin-table-wrap,
+.admin-shell .admin-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-shell .admin-table-scroll {
+  scrollbar-width: thin;
+}
+.admin-shell .admin-row-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.admin-shell .admin-text-button {
+  font-size: 0.875rem;
+  min-height: 40px;
+}
+.admin-shell .admin-pagination {
+  padding: 12px 16px;
+  font-size: 0.8125rem;
+}
+.admin-shell .admin-pagination :is(select, button) {
+  min-height: 40px;
+}
+.admin-shell .admin-pagination select {
+  padding-right: 32px;
+}
+.admin-shell .admin-badge {
+  font-size: 0.75rem;
+}
+.admin-shell .admin-details {
+  padding: 0 20px 16px;
+}
+.admin-shell .admin-details > div {
+  gap: 10px 20px;
+  padding-block: 10px;
+}
+.admin-shell .admin-details dt {
+  font-size: 0.8125rem;
+}
+.admin-shell .admin-details dd {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.admin-shell .admin-callout {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  padding: 12px 14px;
+  margin: 0 20px 16px;
+}
+.admin-shell .admin-sidebar-inner {
+  padding: 18px 12px 12px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.admin-shell .admin-sidebar-nav {
+  margin-top: 8px;
+}
+.admin-shell .admin-sidebar-edition {
+  font-size: 0.75rem;
+  margin: 14px 12px 0;
+}
+.admin-shell .admin-sidebar-group {
+  font-size: 0.6875rem;
+  padding: 10px 12px 4px;
+  letter-spacing: 0.05em;
+}
+.admin-shell .admin-nav-link {
+  min-height: 40px;
+  margin-bottom: 2px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  gap: 10px;
+}
+.admin-shell .admin-sidebar-bottom {
+  padding-top: 12px;
+}
+.admin-shell .admin-sidebar-utility {
+  min-height: 40px;
+  font-size: 0.8125rem;
+}
+.admin-shell .admin-topbar {
+  min-height: 68px;
+  padding: 10px 24px;
+  gap: 12px;
+}
+.admin-shell .admin-topbar-actions {
+  gap: 12px;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+.admin-shell .admin-breadcrumb {
+  flex: 1 1 160px;
+}
+.admin-shell .admin-breadcrumb ol {
+  font-size: 0.8125rem;
+}
+.admin-shell .admin-breadcrumb li {
+  overflow-wrap: anywhere;
+}
+.admin-shell .admin-branch-select {
+  min-height: 44px;
+}
+.admin-shell .admin-branch-select select {
+  height: 42px;
+  padding: 8px 28px 8px 0;
+  background-position: right 4px center;
+  font-size: 0.875rem;
+}
+.admin-shell .admin-profile-caption strong {
+  font-size: 0.8125rem;
+}
+.admin-shell .admin-profile-caption small {
+  font-size: 0.75rem;
+}
+.admin-shell .admin-popover-content {
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.admin-shell .admin-notices :is(strong, small) {
+  overflow-wrap: anywhere;
+}
+.admin-shell .admin-workspace-footer {
+  gap: 8px 16px;
+  padding: 12px 24px 18px;
+  font-size: 0.75rem;
+  flex-wrap: wrap;
+}
+.admin-shell .admin-workspace-footer > span:last-child {
+  color: #526b7a;
+}
+.admin-dialog {
+  --admin-control-height: 44px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 24px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  font-size: 1rem;
+}
+.admin-dialog,
+.admin-dialog *,
+.admin-dialog *::before,
+.admin-dialog *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.admin-dialog .ui-dialog-heading {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.admin-dialog .ui-dialog-heading h2 {
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+.admin-dialog .admin-dialog-body {
+  gap: 16px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.admin-dialog :is(p, dd, pre, code) {
+  overflow-wrap: anywhere;
+}
+.admin-dialog .admin-dialog-body .admin-callout {
+  margin: 0;
+}
+.admin-dialog .admin-form-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+}
+.admin-dialog .admin-form-actions > * {
+  max-width: 100%;
+}
+:is(.admin-shell, .admin-dialog) .admin-danger-text {
+  color: #b4233d;
+}
+:is(.admin-shell, .admin-dialog) .admin-danger-button {
+  color: #fff;
+  background: #b4233d;
+  border-color: #b4233d;
+}
+:is(.admin-shell, .admin-dialog) .admin-danger-button:hover {
+  background: #921b31;
+}
+.admin-shell .branch-card-grid {
+  gap: 14px;
+  padding: 0 20px 20px;
+}
+.admin-shell .branch-network-card {
+  padding: 16px;
+}
+.admin-shell .branch-network-card .admin-record-actions {
+  margin-top: 12px;
+}
+.admin-shell .m3-report-links {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.admin-shell .m3-report-links > a {
+  padding: 12px 14px;
+}
+.admin-shell .m3-report-links strong {
+  font-size: 0.875rem;
+}
+.admin-shell .m3-report-links small {
+  font-size: 0.75rem;
+  margin-top: 3px;
+}
+.admin-shell .m3-chart > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, auto);
+}
+.admin-shell .ops-inline-actions {
+  flex-wrap: wrap;
+}
+.admin-shell .ops-line-table {
+  max-width: 100%;
+}
+@container admin-content (max-width: 1000px) {
+  .admin-shell .ops-create-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-shell .ops-order-summary {
+    position: static;
+  }
+}
+@container admin-content (max-width: 760px) {
+  .admin-shell
+    :is(.admin-two-column, .dashboard-chart-grid, .dashboard-bottom-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-shell :is(.desk-metrics, .accounts-metrics) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-shell .admin-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-shell .m3-report-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 959px) {
+  .admin-shell .admin-workspace-search span,
+  .admin-shell .admin-profile-caption {
+    display: none;
+  }
+  .admin-shell .admin-topbar {
+    flex-wrap: wrap;
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 719px) {
+  .admin-shell .admin-content {
+    padding: 16px 14px 8px;
+  }
+  .admin-shell .admin-topbar {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+  .admin-shell .admin-topbar-actions {
+    flex: 1;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .admin-shell .admin-branch-select {
+    max-width: min(190px, 42vw);
+  }
+  .admin-shell .admin-branch-select select {
+    max-width: 100%;
+  }
+  .admin-shell .admin-heading-actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .admin-shell .admin-heading-actions > :is(button, a) {
+    flex: 1 1 140px;
+  }
+  .admin-shell .admin-panel-heading {
+    padding: 14px 16px;
+  }
+  .admin-shell .admin-toolbar {
+    padding-inline: 16px;
+  }
+  .admin-shell .admin-toolbar > .admin-search {
+    flex-basis: 100%;
+  }
+  .admin-shell .admin-toolbar > :is(select, input, label) {
+    min-width: 0;
+  }
+  .admin-shell .admin-details {
+    padding-inline: 16px;
+  }
+  .admin-shell .admin-details > div {
+    grid-template-columns: minmax(80px, 1fr) minmax(0, 1.5fr);
+  }
+  .admin-shell .admin-metric {
+    padding: 14px 12px;
+  }
+  .admin-shell .metric-icon {
+    position: static;
+    width: 30px;
+    height: 30px;
+    margin-bottom: 8px;
+  }
+  .admin-shell .metric-label {
+    padding: 0;
+    max-width: 100%;
+  }
+  .admin-shell .admin-callout {
+    margin-inline: 16px;
+  }
+  .admin-shell .admin-workspace-footer {
+    padding-inline: 14px;
+  }
+  .admin-dialog {
+    padding: 18px;
+    border-radius: 16px;
+  }
+  .admin-dialog .admin-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  :is(.admin-shell, .admin-dialog)
+    :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+    font-size: 1rem;
+  }
+  .admin-dialog .admin-form-actions > :is(button, a) {
+    flex: 1 1 130px;
+  }
+  .admin-shell .ops-service-line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+  }
+  .admin-shell .ops-service-line > .admin-field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@container admin-content (max-width: 560px) {
+  /* Card rows retain all fields and actions without page-level horizontal scrolling. */
+  .admin-shell .admin-table-wrap .admin-table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .admin-shell .admin-table-wrap .admin-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .admin-shell .admin-table-wrap .admin-table tbody {
+    display: block;
+  }
+  .admin-shell .admin-table-wrap .admin-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    padding: 16px;
+    border-top: 1px solid #e4edf4;
+  }
+  .admin-shell .admin-table-wrap .admin-table td {
+    display: block;
+    border: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .admin-shell .admin-table-wrap .admin-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: #607688;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .admin-shell .admin-table-wrap .admin-table td:first-child,
+  .admin-shell .admin-table-wrap .admin-table td:last-child {
+    grid-column: 1 / -1;
+  }
+  .admin-shell .admin-table-wrap .admin-table .admin-record-link {
+    max-width: 100%;
+  }
+  .admin-shell
+    .admin-table-wrap
+    .admin-table
+    :is(.accounts-person, .accounts-branch-links) {
+    min-width: 0;
+  }
+  .admin-shell .admin-table-wrap .admin-table .accounts-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .admin-shell .admin-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 379px) {
+  .admin-shell .admin-topbar-actions {
+    gap: 4px;
+  }
+  .admin-shell .admin-branch-select {
+    max-width: 126px;
+    padding-inline: 6px;
+  }
+  .admin-shell .admin-profile-caption + svg {
+    display: none;
+  }
+  .admin-shell .admin-topbar-actions .admin-avatar {
+    width: 30px;
+    height: 30px;
+  }
+  .admin-shell .admin-workspace-search {
+    display: none;
+  }
+}
+@media print {
+  .admin-shell .admin-record-actions {
+    display: none;
+  }
+}
+
+:is(.admin-shell, .admin-dialog) .rounded-control {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  border-radius: 9px;
+}
+.admin-shell .admin-table-sort {
+  display: none;
+}
+.admin-shell .admin-scope-note {
+  margin: 0 20px 16px;
+  font-size: 0.875rem;
+  color: #526b7a;
+}
+.admin-shell .admin-scope-note summary {
+  cursor: pointer;
+  color: #006b9e;
+  padding-block: 8px;
+  font-weight: 600;
+}
+.admin-shell .admin-scope-note p {
+  padding-top: 8px;
+  line-height: 1.5;
+}
+@container admin-content (max-width: 560px) {
+  .admin-shell .admin-table-sort {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 16px 12px;
+    font-size: 0.875rem;
+  }
+  .admin-shell .admin-table-sort select {
+    flex: 1 1 120px;
+    min-height: 44px;
+    padding-left: 10px;
+    border: 1px solid #afc2d1;
+    border-radius: 9px;
+  }
+}
+@media print {
+  .admin-shell .admin-table-sort {
+    display: none;
+  }
+}
+/* Search is one control, with no second border around its input. */
+.admin-shell .admin-toolbar .admin-search > input {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.admin-shell
+  :is(
+    .admin-profile-menu > button,
+    .admin-profile-menu > a,
+    .admin-workspace-search,
+    .admin-menu-heading button
+  ) {
+  font-size: 0.875rem;
+}
+.admin-shell
+  :is(.admin-notices strong, .admin-notices small, .admin-profile-menu small) {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.admin-shell :is(.admin-toast, .admin-toast p) {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.admin-shell .admin-toast {
+  max-width: calc(100vw - 28px);
+}
+/* Drawer retains the full viewport and a single navigation scroll area. */
+.admin-dialog.admin-drawer {
+  max-height: 100dvh;
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+.admin-dialog.admin-drawer .admin-sidebar-inner {
+  padding: 16px 12px;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+.admin-dialog.admin-drawer .admin-sidebar-help,
+.admin-dialog.admin-drawer .admin-sidebar-footnote {
+  display: none;
+}
+.admin-dialog.admin-drawer .admin-sidebar-edition {
+  font-size: 0.75rem;
+  margin: 14px 12px 0;
+}
+.admin-dialog.admin-drawer .admin-sidebar-nav {
+  margin-top: 8px;
+}
+.admin-dialog.admin-drawer .admin-sidebar-group {
+  font-size: 0.6875rem;
+  padding: 10px 12px 4px;
+}
+.admin-dialog.admin-drawer .admin-nav-link {
+  min-height: 44px;
+  padding: 10px 12px;
+  margin-bottom: 2px;
+  font-size: 0.875rem;
+}
+.admin-dialog.admin-drawer .admin-sidebar-bottom {
+  padding-top: 12px;
+}
+.admin-dialog.admin-drawer .admin-sidebar-utility {
+  font-size: 0.875rem;
+}
+@media (max-width: 719px) {
+  .admin-shell .admin-toolbar .admin-search > input {
+    font-size: 1rem;
+  }
+}

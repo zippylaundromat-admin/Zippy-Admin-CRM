@@ -1,6 +1,21 @@
 # Zippy Admin & CRM
 
-An isolated React + Vite foundation for the Zippy admin panel and CRM. This project is separate from `zippy-laundry-web`, the Flutter Customer App, and the Flutter Partner App. A common static/demo sign-in page is available at `/login`. Super Admin Parts 1–3 include operations, staff, inventory, expenses, offers, franchise royalties, reports, permissions, audit logs, and settings. Authentication remains a static preview; no API connections, Supabase integration, or backend functionality are implemented.
+An isolated React + Vite foundation for the Zippy admin panel and CRM. This project is separate from `zippy-laundry-web`, the Flutter Customer App, and the Flutter Partner App. A common static/demo sign-in page is available at `/login`. Super Admin Parts 1–3 include operations, staff, inventory, expenses, offers, franchise royalties, reports, permissions, audit logs, and settings. Authentication and feature modules remain static/demo flows. A centralized Supabase client and read-only connectivity check are available; feature integration is deferred.
+
+## Supabase connection foundation
+
+Only this repository targets the existing project `nriywprdmcgqxkukrkla`.
+
+1. Copy `.env.example` to `.env.local` in this directory.
+2. Set `VITE_SUPABASE_PUBLISHABLE_KEY` to that project's publishable key from Supabase Project Settings → API Keys. The URL is already specified in the template.
+3. Run `npm run check:supabase`. Optionally pass a Vite mode, for example `npm run check:supabase -- production`.
+4. Restart the dev server after environment changes. For hosting, configure these same variables in this app's build environment and rebuild.
+
+`.env` and `.env.*` are ignored except for the key-free `.env.example`; do not commit local credentials. Vite's `VITE_*` values are visible in browser builds, so only a publishable key belongs here. Never use a secret key, service-role key, database password, or management token. Database access still depends on existing permissions and RLS policies; this setup does not change or audit those policies. See [Supabase client initialization](https://supabase.com/docs/reference/javascript/initializing).
+
+`src/lib/supabase/client.ts` provides the lazy singleton `getSupabaseClient()` for future explicitly authorized integration. Configuration rejects other project URLs and non-publishable keys. Auth persistence, automatic token refresh, and URL session detection are disabled while login remains a demo. No feature, route, or provider imports the client, so existing screens and demo state remain independent of credentials and backend availability.
+
+The check initializes that same client, reads Auth settings to verify key acceptance, and sends an OPTIONS request to verify Data API reachability. This project's Data API OpenAPI document requires a secret key, so the check leaves that restriction intact. It reports HTTP status only and exits nonzero on missing configuration, invalid credentials, or connection failure. It does not read table rows, authenticate demo users, mutate data, run migrations, or change schema, policies, storage, or other projects. Success verifies API reachability and key acceptance, not table permissions or module readiness.
 
 ## Local development
 

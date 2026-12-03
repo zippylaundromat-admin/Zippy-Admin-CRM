@@ -16,6 +16,7 @@ export interface AdminStore {
   orderId: string | null
   openOrder: (id: string) => void
   closeOrder: () => void
+  removeRecord: (kind: 'branch' | 'product', id: string) => string | null
   saveBranch: (branch: AdminBranch) => string | null
   saveCustomer: (customer: AdminCustomer) => string | null
   saveItem: (item: CatalogueItem) => string | null

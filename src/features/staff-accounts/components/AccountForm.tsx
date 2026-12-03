@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 import { useAdmin } from '@/features/admin/context/AdminContext'
@@ -24,7 +24,7 @@ export function AccountForm({ account, onClose, onSaved }: { account: StaffAccou
         {account && <Field label="Account status"><select value={input.status} onChange={event => setInput({ ...input, status: event.target.value as AccountInput['status'] })}><option>Active</option><option>Inactive</option></select></Field>}
       </div>
       <fieldset className="accounts-branches"><legend>Assigned branches <span>· select at least one</span></legend>{admin.state.branches.map(branch => <label key={branch.id}><input type="checkbox" checked={input.branchIds.includes(branch.id)} disabled={branch.status !== 'Active' && !input.branchIds.includes(branch.id)} onChange={event => setInput({ ...input, branchIds: event.target.checked ? [...input.branchIds, branch.id] : input.branchIds.filter(id => id !== branch.id) })} /><span>{branch.name}<small>{branch.city}{branch.status !== 'Active' ? ' · paused' : ''}</small></span></label>)}</fieldset>
-      {!account ? <DemoPasswordField value={password} onChange={setPassword} /> : <p className="admin-callout">Use Reset password from the account’s actions to create a new demo credential.</p>}
+      {!account ? <DemoPasswordField value={password} onChange={setPassword} /> : <p className="admin-callout">Use Reset password from the account’s actions to create a new credential.</p>}
       {error && <p className="admin-form-error" role="alert">{error}</p>}
       <div className="admin-form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit">{account ? 'Save account' : 'Create & preview email'}</Button></div>
     </form>

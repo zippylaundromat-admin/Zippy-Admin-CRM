@@ -1,3 +1,4 @@
+import { OrderOriginSettings } from '@/features/admin/operations/ConfigurationPanels'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
@@ -9,7 +10,10 @@ import {
   Badge,
   EmptyState,
 } from '@/components/admin/Primitives'
-import { Dialog } from '@/components/ui/Dialog'
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
+import './orders.css'
+import './order-detail.css'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { PaymentDialog } from '@/features/payments/components/PaymentDialog'
 import { orderDue, refundable, invoiceStatus } from '../utils/orderPricing'
@@ -22,22 +26,21 @@ export function OrderDetailPage() {
     [cancel, setCancel] = useState(false),
     [reason, setReason] = useState(''),
     [error, setError] = useState('')
+  const [showAllHistory, setShowAllHistory] = useState(false)
   if (!order)
     return (
       <EmptyState
         as="h1"
         title="This order isn’t here."
-        action={<Link to="/orders">Back to orders</Link>}
+        action={<AdminBackButton to="/orders">Back to orders</AdminBackButton>}
       />
     )
   const assignments = admin.state.deliveries.filter(
     (row) => row.orderId === order.id,
   )
   return (
-    <>
-      <Link className="admin-back-link" to="/orders">
-        Back to orders
-      </Link>
+    <div className="admin-orders admin-order-detail">
+      <AdminBackButton to="/orders">Back to orders</AdminBackButton>
       <PageHeading
         eyebrow={`${order.snapshot.branch} · ${displayDate(order.createdAt)}`}
         title={`Order ${order.id}`}
@@ -45,18 +48,13 @@ export function OrderDetailPage() {
         actions={
           <>
             <StatusBadge status={order.status} />
-            <Link
-              className="ops-secondary-button"
-              to={`/orders/${order.id}/tags`}
-            >
-              Bag &amp; item tags
-            </Link>
             <Link className="ops-primary-button" to={`/billing/${order.id}`}>
               Invoice &amp; billing
             </Link>
           </>
         }
       />
+      <OrderOriginSettings key={order.id} order={order} index={admin.state.orders.findIndex(row => row.id === order.id)} />
       <div className="ops-status-strip">
         <span>
           <small>Total</small>
@@ -89,7 +87,8 @@ export function OrderDetailPage() {
       )}
       <div className="admin-two-column">
         <Panel
-          title="Care, captured clearly"
+          title="Services"
+          className="order-detail-services"
           action={<Badge>{order.lines.length} service lines</Badge>}
         >
           <div
@@ -101,10 +100,10 @@ export function OrderDetailPage() {
             <table className="admin-table ops-line-table">
               <thead>
                 <tr>
-                  <th>Service</th>
-                  <th>Quantity</th>
-                  <th>Saved rate</th>
-                  <th>Amount</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Quantity</th>
+                  <th scope="col">Saved rate</th>
+                  <th scope="col">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,11 +113,11 @@ export function OrderDetailPage() {
                       {line.name}
                       <small className="ops-table-subtext">{line.code}</small>
                     </td>
-                    <td>
+                    <td data-label="Quantity">
                       {line.quantity} {line.unit}
                     </td>
-                    <td>{money(line.rate)}</td>
-                    <td>{money(line.amount)}</td>
+                    <td data-label="Saved rate">{money(line.rate)}</td>
+                    <td data-label="Amount">{money(line.amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -146,7 +145,7 @@ export function OrderDetailPage() {
             </div>
           </dl>
         </Panel>
-        <Panel title="Customer & handling">
+        <Panel title="Customer & handling" className="order-detail-customer">
           <DetailList
             items={[
               [
@@ -172,7 +171,7 @@ export function OrderDetailPage() {
                 variant="secondary"
                 onClick={() => admin.advanceOrder(order.id)}
               >
-                Advance demo stage
+                Advance stage
               </Button>
             )}
             {['Pending', 'In progress'].includes(order.status) && (
@@ -184,12 +183,9 @@ export function OrderDetailPage() {
         </Panel>
       </div>
       <div className="admin-two-column">
-        <Panel
-          title="The care journey"
-          description="Each operation records a local audit event."
-        >
+        <Panel title="Order history" className="order-detail-history">
           <ol className="ops-timeline">
-            {[...order.history].reverse().map((event) => (
+            {[...order.history].reverse().slice(0, showAllHistory ? undefined : 3).map((event) => (
               <li key={event.id}>
                 <span />
                 <div>
@@ -202,9 +198,20 @@ export function OrderDetailPage() {
               </li>
             ))}
           </ol>
+          {order.history.length > 3 && (
+            <button
+              type="button"
+              className="admin-text-button orders-history-toggle"
+              aria-expanded={showAllHistory}
+              onClick={() => setShowAllHistory(!showAllHistory)}
+            >
+              {showAllHistory ? 'Show less' : `View all ${order.history.length} events`}
+            </button>
+          )}
         </Panel>
         <Panel
           title="Pickup & delivery"
+          className="order-detail-delivery"
           action={
             order.mode === 'Pickup & delivery' ? (
               <Link
@@ -241,8 +248,8 @@ export function OrderDetailPage() {
           ) : (
             <p className="ops-padded ops-muted">
               {order.mode === 'Branch drop-off'
-                ? 'Customer drops off and collects at the branch. No rider is needed.'
-                : 'No assignment yet. Use Delivery Operations to plan a pickup or delivery.'}
+                ? 'Drop-off and collection at branch.'
+                : 'No assignments yet.'}
             </p>
           )}
         </Panel>
@@ -252,7 +259,7 @@ export function OrderDetailPage() {
       )}
       {cancel && (
         <Dialog
-          title="Cancel this demo order?"
+          title="Cancel this order?"
           onClose={() => setCancel(false)}
           className="admin-dialog"
         >
@@ -273,8 +280,9 @@ export function OrderDetailPage() {
             }}
           >
             <label className="admin-field">
-              Cancellation reason
+              <span>Cancellation reason</span>
               <textarea
+                rows={3}
                 autoFocus
                 required
                 minLength={3}
@@ -301,6 +309,6 @@ export function OrderDetailPage() {
           </form>
         </Dialog>
       )}
-    </>
+    </div>
   )
 }

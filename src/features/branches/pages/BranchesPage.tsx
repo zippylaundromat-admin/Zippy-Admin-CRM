@@ -1,3 +1,4 @@
+import { RecordActions } from '@/components/admin/RecordActions'
 import { netCollections } from '@/features/payments/utils/finance'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -25,7 +26,7 @@ export function BranchesPage() {
   const [query, setQuery] = useState(''),
     [status, setStatus] = useState('All'),
     [ownership, setOwnership] = useState('All')
-  const [view, setView] = useState<'cards' | 'table'>('cards')
+  const [view, setView] = useState<'cards' | 'table'>('table')
   const [editing, setEditing] = useState<AdminBranch | null | undefined>(
     undefined,
   )
@@ -99,11 +100,15 @@ export function BranchesPage() {
       key: 'actions',
       label: 'Actions',
       render: (row) => (
-        <IconButton
-          label={`Edit ${row.name}`}
-          icon="edit"
-          onClick={() => setEditing(row)}
-        />
+        <div className="admin-row-actions">
+          {' '}
+          <IconButton
+            label={`Edit ${row.name}`}
+            icon="edit"
+            onClick={() => setEditing(row)}
+          />
+          <RecordActions kind="branch" id={row.id} />
+        </div>
       ),
     },
   ]
@@ -111,7 +116,7 @@ export function BranchesPage() {
     <>
       <PageHeading
         eyebrow="A CONNECTED BRANCH NETWORK"
-        title="Good care, in every neighbourhood."
+        title="Branches"
         description="Bring your company-owned branches and franchise partners together."
         actions={
           <>
@@ -183,7 +188,7 @@ export function BranchesPage() {
       </div>
       <Panel
         title="Your branch network"
-        description={`${rows.length} matching locations · Collections reflect the 30-day demo history.`}
+        description={`${rows.length} matching locations · Collections reflect the 30-day history.`}
         action={
           <div className="admin-view-switch" aria-label="Branch view">
             <button
@@ -292,6 +297,7 @@ export function BranchesPage() {
                     <strong>{money(collections(branch.id))}</strong>
                   </div>
                 </div>
+                <RecordActions kind="branch" id={branch.id} />
                 <Link
                   to={`/branches/${branch.id}`}
                   className="branch-card-link"

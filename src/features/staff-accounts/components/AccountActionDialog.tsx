@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { DetailList } from '@/components/admin/Primitives'
 import { useStaffAccounts } from '../context/StaffAccountsContext'
@@ -13,9 +13,9 @@ export function AccountActionDialog({ account, action, onClose, onReset }: { acc
     const result = store.resetPassword(account.id, password)
     if (result.error) setError(result.error); else if (result.preview) onReset(result.preview)
   }
-  return <Dialog title={action === 'deactivate' ? 'Deactivate staff account?' : 'Reset demo password'} onClose={onClose} className="admin-dialog"><form className="admin-dialog-body" onSubmit={submit}>
+  return <Dialog title={action === 'deactivate' ? 'Deactivate staff account?' : 'Reset password'} onClose={onClose} className="admin-dialog"><form className="admin-dialog-body" onSubmit={submit}>
     <DetailList items={[["Staff member", account.name], ['Email', account.email]]} />
-    {action === 'deactivate' ? <p>This marks the demo account inactive. Its account history and staff records remain available. You can reactivate it through Edit.</p> : <><p>Create a replacement sample credential and preview its email. No email is sent and no live login credentials change.</p><DemoPasswordField value={password} onChange={setPassword} /></>}
+    {action === 'deactivate' ? <p>This marks the account inactive. Its account history and staff records remain available. You can reactivate it through Edit.</p> : <><p>Create a replacement sample credential and preview its email. No email is sent and no live login credentials change.</p><DemoPasswordField value={password} onChange={setPassword} /></>}
     {error && <p className="admin-form-error" role="alert">{error}</p>}<div className="admin-form-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit">{action === 'deactivate' ? 'Deactivate account' : 'Reset & preview email'}</Button></div>
   </form></Dialog>
 }

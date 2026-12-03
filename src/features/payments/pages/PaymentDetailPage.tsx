@@ -1,3 +1,4 @@
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
@@ -22,7 +23,7 @@ export function PaymentDetailPage() {
       <EmptyState
         as="h1"
         title="This payment record isn’t here."
-        action={<Link to="/payments">Back to payments</Link>}
+        action={<AdminBackButton to="/payments">Back to payments</AdminBackButton>}
       />
     )
   const customer = admin.state.customers.find(
@@ -31,11 +32,11 @@ export function PaymentDetailPage() {
     refunds = admin.state.refunds.filter((row) => row.paymentId === payment.id)
   return (
     <>
-      <Link className="admin-back-link" to="/payments">
+      <AdminBackButton to="/payments">
         Back to payments
-      </Link>
+      </AdminBackButton>
       <PageHeading
-        eyebrow="DEMO PAYMENT RECEIPT"
+        eyebrow="PAYMENT RECEIPT"
         title={payment.id}
         description={`${payment.purpose} · ${displayDate(payment.createdAt)}`}
         actions={
@@ -80,7 +81,7 @@ export function PaymentDetailPage() {
           />
           <p className="admin-callout">
             {payment.status === 'Succeeded'
-              ? 'Successful local demo recording. No gateway was contacted.'
+              ? 'Successful local recording. No gateway was contacted.'
               : 'This unsuccessful attempt did not change the order or wallet balance.'}
           </p>
         </Panel>

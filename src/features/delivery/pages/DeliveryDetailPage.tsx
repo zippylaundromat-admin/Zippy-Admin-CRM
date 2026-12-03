@@ -1,3 +1,4 @@
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { HandoverDialog } from '../components/HandoverDialog'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -30,7 +31,7 @@ export function DeliveryDetailPage() {
       <EmptyState
         as="h1"
         title="This delivery task isn’t here."
-        action={<Link to="/delivery">Back to delivery operations</Link>}
+        action={<AdminBackButton to="/delivery">Back to delivery operations</AdminBackButton>}
       />
     )
   const order = admin.state.orders.find((row) => row.id === task.orderId)!,
@@ -38,9 +39,9 @@ export function DeliveryDetailPage() {
     active = ['Scheduled', 'On route'].includes(task.status)
   return (
     <>
-      <Link className="admin-back-link" to="/delivery">
+      <AdminBackButton to="/delivery">
         Back to delivery operations
-      </Link>
+      </AdminBackButton>
       <PageHeading
         eyebrow={`${task.kind.toUpperCase()} · ${order.snapshot.branch}`}
         title={task.id}
@@ -60,8 +61,8 @@ export function DeliveryDetailPage() {
                 }
               >
                 {task.status === 'Scheduled'
-                  ? 'Start demo route'
-                  : !task.handover ? 'Verify customer handover' : task.kind === 'Pickup' ? 'Confirm branch receipt' : 'Complete demo delivery'}
+                  ? 'Start route'
+                  : !task.handover ? 'Verify customer handover' : task.kind === 'Pickup' ? 'Confirm branch receipt' : 'Complete delivery'}
               </Button>
             )}
           </>
@@ -85,7 +86,7 @@ export function DeliveryDetailPage() {
               ['Schedule', `${displayDate(task.date)} · ${task.window}`],
               ['Rider notes', task.notes || 'No additional notes'],
               ['Balance to collect', money(orderDue(order))],
-              ['Customer handover', task.handover ? `OTP verified · ${displayDate(task.handover.verifiedAt)} · ${task.handover.actor}` : task.status === 'Completed' ? 'Historical demo record · verification evidence unavailable' : 'Awaiting customer OTP'],
+              ['Customer handover', task.handover ? `OTP verified · ${displayDate(task.handover.verifiedAt)} · ${task.handover.actor}` : task.status === 'Completed' ? 'Historical record · verification evidence unavailable' : 'Awaiting customer OTP'],
               ...(task.handover && task.kind === 'Pickup' ? [['Pickup evidence', `${task.handover.garments} garments · ${task.handover.bags} bags · Photo reference: ${task.handover.photo}`] as [string, string], ['Branch receipt', task.branchReceivedAt ? displayDate(task.branchReceivedAt) : 'Awaiting branch handover'] as [string, string]] : []),
             ]}
           />

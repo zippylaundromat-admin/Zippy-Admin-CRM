@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field, DetailList } from '@/components/admin/Primitives'
 import { refundRemaining } from '../utils/finance'
@@ -42,7 +42,7 @@ export function RefundDialog({
   }
   return (
     <Dialog
-      title="Record a demo refund"
+      title="Record a refund"
       onClose={onClose}
       className="admin-dialog"
     >
@@ -106,7 +106,7 @@ export function RefundDialog({
           <Button variant="secondary" onClick={onClose}>
             Keep payment
           </Button>
-          <Button type="submit">Record demo refund</Button>
+          <Button type="submit">Record refund</Button>
         </div>
       </form>
     </Dialog>
