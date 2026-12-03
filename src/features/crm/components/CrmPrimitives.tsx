@@ -1,13 +1,14 @@
 import { isValidElement, useId, useState, type ReactNode } from 'react'
+import { Dialog } from '@/features/crm/components/CrmDialog'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import '../styles/crm-records.css'
 
 type Tone = 'green' | 'blue' | 'amber' | 'orange' | 'red' | 'purple' | 'neutral'
 function statusTone(status: string): Tone {
-  if (['Paid', 'Delivered', 'Completed', 'Succeeded', 'Active', 'Approved', 'Available', 'Present', 'Reconciled'].includes(status)) return 'green'
+  if (['Paid', 'Delivered', 'Completed', 'Succeeded', 'Active', 'Approved', 'Available', 'Present', 'Reconciled', 'Resolved'].includes(status)) return 'green'
   if (['Failed', 'Rejected', 'Cancelled', 'Overdue', 'Expired', 'Exhausted', 'Low stock', 'Absent'].includes(status)) return 'red'
   if (['In progress', 'In Progress', 'On route', 'High', 'Half day'].includes(status)) return 'orange'
-  if (['Pending', 'Unpaid', 'Partially paid', 'Rescheduled', 'Draft', 'To do', 'To reconcile'].includes(status)) return 'amber'
+  if (['Pending', 'Unpaid', 'Partially paid', 'Rescheduled', 'Draft', 'To do', 'To reconcile', 'Open', 'Escalated'].includes(status)) return 'amber'
   if (['Ready', 'Arrived', 'VIP'].includes(status)) return 'purple'
   if (['Accepted', 'Scheduled', 'Corporate', 'Submitted', 'Refunded', 'Partially refunded'].includes(status)) return 'blue'
   return 'neutral'
@@ -46,7 +47,9 @@ function previewText(node: ReactNode): string {
   return ''
 }
 type Column<T> = { key: string; label: string; render: (row: T) => ReactNode }
-export function CrmTable<T extends { id: string }>({ rows, columns, label, pageSize = 5 }: { rows: T[]; columns: Column<T>[]; label: string; pageSize?: number }) {
+export function CrmTable<T extends { id: string }>({ rows, columns, label, pageSize = 5, onView }: { rows: T[]; columns: Column<T>[]; label: string; pageSize?: number; onView?: (row: T) => void }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = rows.find(row => row.id === selectedId)
   const listId = useId(), [size, setSize] = useState(pageSize), [position, setPosition] = useState({ key: '', page: 1 })
   const rowKey = rows.map(row => row.id).join('|'), key = `${rowKey}:${size}`, count = Math.max(1, Math.ceil(rows.length / size)), current = Math.min(position.key === key ? position.page : 1, count)
   const statusColumn = columns.find(column => ['status', 'level'].includes(column.key))
@@ -58,20 +61,19 @@ export function CrmTable<T extends { id: string }>({ rows, columns, label, pageS
     return <span className={`crm-record-preview ${primary ? 'is-primary' : ''}`}><span className={`crm-field-icon is-${decoration.tone}`}><Icon name={decoration.icon} size={primary ? 19 : 16} /></span><span><small>{column.label}</small><strong title={text}>{text}</strong></span></span>
   }
   if (!rows.length) return <CrmEmpty>Try another branch, date range, search or status.</CrmEmpty>
-  return <div className="crm-record-list" role="region" aria-label={label}>
+  return <><div className="crm-record-list" role="region" aria-label={label}>
     <div className="crm-record-rows" key={`${listId}-${key}-${current}`}>
       {rows.slice((current - 1) * size, current * size).map(row => {
         const record = row as T & { status?: unknown; done?: unknown }
         const status = statusColumn ? previewText(statusColumn.render(row)) : typeof record.status === 'string' ? record.status : typeof record.done === 'boolean' ? record.done ? 'Completed' : 'To do' : ''
-        return <article className="crm-record-row" key={row.id}><details name={`crm-records-${listId}`}><summary>
-          {preview(row, first, true)}{preview(row, second)}{preview(row, third)}
-          <span className="crm-record-state">{status && <CrmBadge status={status} />}</span><span className="crm-record-expand">View Details<Icon name="chevronDown" size={15} /></span>
-        </summary><div className="crm-record-detail"><div className="crm-record-detail-heading"><strong>Record details</strong><small>{row.id}</small></div><dl>{columns.map(column => {
-          const decoration = fieldIcon(`${column.key} ${column.label}`)
-          return <div key={column.key} className={['action', 'actions', 'assign', 'refund'].includes(column.key) ? 'is-actions' : ''}><dt><span className={`crm-field-icon is-${decoration.tone}`}><Icon name={decoration.icon} size={15} /></span>{column.label}</dt><dd>{column.render(row)}</dd></div>
-        })}</dl></div></details></article>
+        return <article className="crm-record-row" key={row.id}>
+          <button type="button" className="crm-record-summary" aria-label={`View ${row.id}`} onClick={() => onView ? onView(row) : setSelectedId(row.id)}>
+            {preview(row, first, true)}{preview(row, second)}{preview(row, third)}
+            <span className="crm-record-state">{status && <CrmBadge status={status} />}</span><span className="crm-record-expand">View<Icon name="eye" size={16} /></span>
+          </button>
+        </article>
       })}
     </div>
     <footer className="crm-record-pagination"><span aria-live="polite">{(current - 1) * size + 1}–{Math.min(current * size, rows.length)} of {rows.length}</span><label>Per page<select aria-label={`Rows per page for ${label}`} value={size} onChange={event => setSize(Number(event.target.value))}>{[...new Set([pageSize, 5, 10, 20])].sort((a, b) => a - b).map(value => <option key={value}>{value}</option>)}</select></label><div><button type="button" disabled={current === 1} aria-label={`Previous page of ${label}`} onClick={() => setPosition({ key, page: current - 1 })}><Icon name="chevron" className="crm-flip" size={16} /></button><span>Page {current} of {count}</span><button type="button" disabled={current === count} aria-label={`Next page of ${label}`} onClick={() => setPosition({ key, page: current + 1 })}><Icon name="chevron" size={16} /></button></div></footer>
-  </div>
+  </div>{selected && <Dialog title={`${selected.id} · Details`} className="crm-dialog crm-record-popup" onClose={() => setSelectedId(null)}><div className="crm-record-detail"><dl>{columns.map(column => <div key={column.key} className={['action', 'actions', 'assign', 'refund'].includes(column.key) ? 'is-actions' : ''}><dt>{column.label}</dt><dd>{column.render(selected)}</dd></div>)}</dl></div></Dialog>}</>
 }

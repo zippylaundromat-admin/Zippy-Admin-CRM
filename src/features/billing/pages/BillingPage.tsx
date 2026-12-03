@@ -112,7 +112,7 @@ export function BillingPage() {
         <MetricCard
           label="Draft invoices"
           value={scoped.filter((row) => invoiceStatus(row) === 'Draft').length}
-          note="Ready for a demo issue action"
+          note="Ready for a issue action"
           icon="edit"
           tone="pink"
         />
@@ -132,7 +132,7 @@ export function BillingPage() {
       </div>
       <Panel
         title="Invoice register"
-        description={`${rows.length} matching invoices · Demo documents, not legal tax invoices.`}
+        description={`${rows.length} matching invoices · documents, not legal tax invoices.`}
       >
         <div className="admin-toolbar">
           <SearchBox

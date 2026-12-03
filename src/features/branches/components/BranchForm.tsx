@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { AdminBranch } from '@/types/admin'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 import { useAdmin } from '@/features/admin/context/AdminContext'
@@ -34,12 +34,25 @@ export function BranchForm({
         },
   )
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
   function update<K extends keyof AdminBranch>(key: K, value: AdminBranch[K]) {
     setDraft((previous) => ({ ...previous, [key]: value }))
     setError('')
+    setConfirming(false)
   }
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (
+      initial?.status === 'Active' &&
+      draft.status !== 'Active' &&
+      !confirming
+    ) {
+      setConfirming(true)
+      return
+    }
+    save()
+  }
+  function save() {
     const value = {
       ...draft,
       code: draft.code.trim().toUpperCase(),
@@ -80,14 +93,11 @@ export function BranchForm({
   }
   return (
     <Dialog
-      title={initial ? 'Edit branch' : 'A new neighbourhood, a fresh start.'}
+      title={initial ? 'Edit branch' : 'Add branch'}
       onClose={onClose}
       className="admin-dialog admin-dialog-wide"
     >
       <form className="admin-dialog-body" onSubmit={submit}>
-        <p className="admin-form-intro">
-          Branch and franchise records stay in this demo workspace.
-        </p>
         <div className="admin-form-grid">
           <Field label="Branch name">
             <input
@@ -243,12 +253,29 @@ export function BranchForm({
             {error}
           </p>
         )}
+        {confirming && (
+          <p className="admin-callout" role="alert">
+            Deactivate this branch? New orders will no longer be able to use it.
+            Existing records and history remain available. Confirm below to
+            save.
+          </p>
+        )}
         <div className="admin-form-actions">
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
+          <Button
+            variant="secondary"
+            onClick={() => (confirming ? setConfirming(false) : onClose())}
+          >
+            {confirming ? 'Keep editing' : 'Cancel'}
           </Button>
-          <Button type="submit">
-            {initial ? 'Save branch changes' : 'Add demo branch'}
+          <Button
+            type="submit"
+            className={confirming ? 'admin-danger-button' : undefined}
+          >
+            {confirming
+              ? 'Deactivate and save'
+              : initial
+                ? 'Save branch changes'
+                : 'Add branch'}
           </Button>
         </div>
       </form>

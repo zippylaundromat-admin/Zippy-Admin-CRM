@@ -1,3 +1,5 @@
+import { adminText } from '@/components/admin/adminText'
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useManagement } from '@/features/management/context/ManagementContext'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -27,7 +29,7 @@ export function InvoicePage() {
       <EmptyState
         as="h1"
         title="This invoice isn’t here."
-        action={<Link to="/billing">Back to billing</Link>}
+        action={<AdminBackButton to="/billing">Back to billing</AdminBackButton>}
       />
     )
   const payments = admin.state.payments.filter(
@@ -36,9 +38,9 @@ export function InvoicePage() {
     refunds = admin.state.refunds.filter((row) => row.orderId === order.id)
   return (
     <>
-      <Link className="admin-back-link" to="/billing">
+      <AdminBackButton to="/billing">
         Back to billing
-      </Link>
+      </AdminBackButton>
       <PageHeading
         eyebrow="BILLING & PAYMENT RECORD"
         title={order.invoiceNumber}
@@ -65,7 +67,7 @@ export function InvoicePage() {
                   if (result.error) admin.notify(result.error)
                 }}
               >
-                Issue demo invoice
+                Issue invoice
               </Button>
             )}
             {orderDue(order) > 0 && (
@@ -74,7 +76,12 @@ export function InvoicePage() {
           </>
         }
       />
-      <article className="ops-invoice ops-print-sheet">
+      <article
+        className="ops-invoice ops-print-sheet"
+        data-invoice-status={invoiceStatus(order)}
+        data-balance={orderDue(order) > 0 ? 'due' : 'settled'}
+        aria-label={`Invoice ${order.invoiceNumber}`}
+      >
         <header className="ops-invoice-header">
           <div>
             <BrandLockup />
@@ -85,16 +92,15 @@ export function InvoicePage() {
             </p>
           </div>
           <div>
-            <span className="ops-invoice-kicker">
-              DEMO INVOICE · NOT A TAX INVOICE
-            </span>
-            <h2>{order.invoiceNumber}</h2>
+            <span className="ops-invoice-kicker">ZIPPY LAUNDRY · BILLING</span>
+            <h2>Invoice</h2>
+            <p className="ops-invoice-number">{adminText(order.invoiceNumber)}</p>
             <StatusBadge status={invoiceStatus(order)} />
           </div>
         </header>
         <div className="ops-invoice-meta">
           <div>
-            <small>BILLED TO</small>
+            <small>Billed to</small>
             <strong>{order.snapshot.customer}</strong>
             <p>
               {order.snapshot.address}
@@ -103,7 +109,7 @@ export function InvoicePage() {
             </p>
           </div>
           <div>
-            <small>ORDER DETAILS</small>
+            <small>Order details</small>
             <strong>{order.id}</strong>
             <p>
               Created {displayDate(order.createdAt)}
@@ -131,27 +137,28 @@ export function InvoicePage() {
           role="region"
           aria-label="Invoice line items"
         >
-          <table className="admin-table ops-invoice-table">
-            <thead>
-              <tr>
-                <th>Service / item</th>
-                <th>Quantity</th>
-                <th>Rate</th>
-                <th>Amount</th>
+          <table className="admin-table ops-invoice-table" role="table">
+            <caption className="sr-only">Invoice services, quantities, rates and amounts</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Service / item</th>
+                <th scope="col" role="columnheader">Quantity</th>
+                <th scope="col" role="columnheader">Rate</th>
+                <th scope="col" role="columnheader">Amount</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {order.lines.map((line) => (
-                <tr key={line.itemId}>
-                  <td>
+                <tr key={line.itemId} role="row">
+                  <td role="cell" data-label="Service / item">
                     <strong>{line.name}</strong>
                     <small className="ops-table-subtext">{line.code}</small>
                   </td>
-                  <td>
+                  <td role="cell" data-label="Quantity">
                     {line.quantity} {line.unit}
                   </td>
-                  <td>{money(line.rate)}</td>
-                  <td>{money(line.amount)}</td>
+                  <td role="cell" data-label="Rate">{money(line.rate)}</td>
+                  <td role="cell" data-label="Amount">{money(line.amount)}</td>
                 </tr>
               ))}
             </tbody>
@@ -198,10 +205,11 @@ export function InvoicePage() {
           {order.status === 'Cancelled'
             ? `VOID · ${order.cancellationReason}. `
             : ''}
-          Fictional demo document only. Prices and customer details reflect the
-          saved order snapshot. No legal tax invoice has been issued, and no
-          real payment has been processed. Refunds do not create a new invoice
-          balance.
+          <small className="ops-invoice-disclosure">
+            Sample document · Not a tax invoice. No real payment processed.
+            Prices and customer details reflect the saved order snapshot.
+            Refunds do not create a new balance.
+          </small>
         </footer>
       </article>
       <Panel

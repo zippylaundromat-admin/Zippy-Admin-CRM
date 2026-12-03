@@ -1,12 +1,14 @@
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { NewOrderInput } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { PageHeading, Panel, Field, Badge } from '@/components/admin/Primitives'
+import { Panel, Field, Badge } from '@/components/admin/Primitives'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { dayKey, shiftDay, makeId, money } from '@/utils/date'
 import { priceOrder } from '../utils/orderPricing'
+import './create-order.css'
 export function CreateOrderPage() {
   const admin = useAdmin(),
     navigate = useNavigate()
@@ -84,21 +86,16 @@ export function CreateOrderPage() {
     navigate(`/orders/${result.id}`)
   }
   return (
-    <>
-      <Link to="/orders" className="admin-back-link">
+    <div className="admin-create-order">
+      <AdminBackButton to="/orders">
         Back to orders
-      </Link>
-      <PageHeading
-        eyebrow="A FRESH START, CAREFULLY RECORDED"
-        title="Create an order."
-        description="Choose the care, confirm the quantities and save a clear price snapshot."
-      />
+      </AdminBackButton>
+      <header className="create-order-heading">
+        <h1>Create order</h1>
+      </header>
       <form onSubmit={submit} className="ops-create-grid">
         <div>
-          <Panel
-            title="Customer & branch"
-            description="Customer contact details are captured with the order."
-          >
+          <Panel title="Customer & branch">
             <div className="ops-form-panel admin-form-grid">
               <Field label="Customer">
                 <select
@@ -184,8 +181,8 @@ export function CreateOrderPage() {
             </div>
           </Panel>
           <Panel
-            title="Services & garment items"
-            description="Kg in 0.1 increments; whole counts for piece/item services."
+            title="Services"
+            description="Kg: 0.1 steps · Pieces/items: whole counts"
             action={<Badge>{draft.lines.length} lines</Badge>}
           >
             <div className="ops-service-lines">
@@ -291,11 +288,11 @@ export function CreateOrderPage() {
                 }}
               >
                 <Icon name="plus" size={17} />
-                Add another service
+                Add service
               </Button>
             </div>
           </Panel>
-          <Panel title="Schedule & finishing touches">
+          <Panel title="Schedule & notes">
             <div className="ops-form-panel admin-form-grid">
               <Field label="Ready / due date (IST)">
                 <input
@@ -310,14 +307,13 @@ export function CreateOrderPage() {
               <div className="ops-schedule-note">
                 <Icon name="clock" size={18} />
                 <p>
-                  Earliest suggested date: {suggested(draft.lines)}. Based on
-                  the longest catalogue turnaround.
+                  Earliest: {suggested(draft.lines)} · IST
                 </p>
               </div>
               <div className="admin-full-field">
                 <Field label="Internal care notes (optional)">
                   <textarea
-                    rows={3}
+                    rows={2}
                     maxLength={1000}
                     value={draft.notes}
                     onChange={(event) => update('notes', event.target.value)}
@@ -328,24 +324,8 @@ export function CreateOrderPage() {
           </Panel>
         </div>
         <aside className="ops-order-summary">
-          <Panel
-            title="A clear price, from the start."
-            description="INR · Demo quotation"
-          >
+          <Panel title="Order summary" description="INR · quote">
             <div className="ops-form-panel">
-              <div className="ops-summary-lines">
-                {bill.lines.map((line, index) => (
-                  <div key={index}>
-                    <span>
-                      {line.name}
-                      <small>
-                        {line.quantity} {line.unit} × {money(line.rate)}
-                      </small>
-                    </span>
-                    <strong>{money(line.amount)}</strong>
-                  </div>
-                ))}
-              </div>
               <div className="admin-form-grid">
                 <Field label="Discount type">
                   <select
@@ -388,7 +368,7 @@ export function CreateOrderPage() {
                   />
                 </Field>
               )}
-              <Field label="Additional care / handling charge (INR)">
+              <Field label="Additional charge (INR)">
                 <input
                   type="number"
                   min={0}
@@ -420,8 +400,7 @@ export function CreateOrderPage() {
                 </div>
               </dl>
               <p className="ops-small-note">
-                Taxes are not configured. An invoice starts as a draft. Record
-                payments and issue the demo invoice after saving.
+                Taxes not configured. Save first, then record payment or issue an invoice.
               </p>
               {error && (
                 <p className="admin-form-error" role="alert">
@@ -429,7 +408,7 @@ export function CreateOrderPage() {
                 </p>
               )}
               <Button type="submit" className="ops-full-button">
-                Create demo order
+                Create order
               </Button>
               <Link to="/orders" className="admin-text-button">
                 Discard and return
@@ -438,6 +417,6 @@ export function CreateOrderPage() {
           </Panel>
         </aside>
       </form>
-    </>
+    </div>
   )
 }

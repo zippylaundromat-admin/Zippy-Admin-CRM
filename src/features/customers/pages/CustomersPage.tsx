@@ -116,8 +116,8 @@ export function CustomersPage() {
     <>
       <PageHeading
         eyebrow="PEOPLE AT THE HEART OF ZIPPY"
-        title="Every customer, a little closer."
-        description="Thoughtful profiles, care preferences and order history in one place."
+        title="Customers"
+        description="Manage customer profiles and order history."
         actions={
           <>
             <Button
@@ -187,7 +187,7 @@ export function CustomersPage() {
       </div>
       <Panel
         title="Your customer directory"
-        description={`${rows.length} matching customers · All details are fictional demo records.`}
+        description={`${rows.length} matching customers`}
       >
         <div className="admin-toolbar">
           <SearchBox

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Dialog } from '../../components/CrmDialog'
 import { Link } from 'react-router-dom'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import type { AdminOrder, DeliveryTask } from '@/types/admin'
@@ -16,6 +17,7 @@ function Heading({ icon, tone, children }: { icon: IconName; tone: string; child
   return <h3><span className={`crm-field-icon is-${tone}`}><Icon name={icon} size={17} /></span>{children}</h3>
 }
 export function CrmAssignmentEssentials({ order, task, children }: { order: AdminOrder | undefined; task?: DeliveryTask; children: ReactNode }) {
+  const [photo, setPhoto] = useState(false)
   const admin = useAdmin(), operations = useCrmOperations(), riders = useCrmRiders()
   const rider = admin.state.agents.find(agent => agent.id === task?.agentId), response = task ? riders.responses[task.id] : undefined, route = task ? riders.routes[task.id] : undefined
   const proof = task ? operations.proofs[task.id] : undefined, recipient = order ? operations.orderAddresses[order.id] : undefined, booking = order ? riders.bookings[order.id] : undefined
@@ -56,14 +58,14 @@ export function CrmAssignmentEssentials({ order, task, children }: { order: Admi
         {completedAt && (!pickup || !task?.branchReceivedAt) && <div><dt>Completed</dt><dd>{assignmentTime(completedAt)}</dd></div>}
         {handover?.notes?.trim() && <div><dt>Handover note</dt><dd>{handover.notes}</dd></div>}
         {!proof && handover?.photo && <div><dt>Photo reference</dt><dd>{handover.photo}<small>Filename reference</small></dd></div>}
-      </dl>{proof && <details className="crm-essential-disclosure"><summary><Icon name="eye" size={15} />View pickup photo</summary><figure className="crm-proof-preview"><img src={proof.dataUrl} alt={`Pickup photo for ${task?.orderId}`} /><figcaption>{proof.name} · Added {assignmentTime(proof.addedAt)}</figcaption></figure></details>}</section>}
+      </dl>{proof && <><button type="button" className="crm-text-button" onClick={() => setPhoto(true)}><Icon name="eye" size={15} />View pickup photo</button>{photo && <Dialog title="Pickup photo" className="crm-proof-dialog" onClose={() => setPhoto(false)}><figure className="crm-proof-preview"><img src={proof.dataUrl} alt={`Pickup photo for ${task?.orderId}`} /><figcaption>{proof.name} · Added {assignmentTime(proof.addedAt)}</figcaption></figure></Dialog>}</>}</section>}
     </div>
-    {order && <CrmRiderCollections compact order={order} {...(task ? { routeId: task.id } : {})} />}
+    {order && <CrmRiderCollections readOnly compact order={order} {...(task ? { routeId: task.id } : {})} />}
     <div className="crm-essential-more">
       {!!order?.lines.length && <details name="crm-assignment-extra"><summary><Icon name="layers" size={15} />Service items · {order.lines.length}</summary><ul>{order.lines.map(line => <li key={line.itemId}><strong>{line.name}</strong><span>{line.quantity} {line.unit} · {money(line.amount)}</span></li>)}</ul></details>}
       {notes.length > 0 && <details name="crm-assignment-extra"><summary><Icon name="info" size={15} />Instructions</summary>{notes.map(note => <p key={note}>{note}</p>)}</details>}
       {history.length > 0 && <details name="crm-assignment-extra"><summary><Icon name="clock" size={15} />Activity · {history.length}</summary><ol>{history.map(event => <li key={event.id}><strong>{event.title}</strong><small>{assignmentTime(event.at)}{event.actor ? ` · ${event.actor}` : ''}</small>{event.detail && <p>{event.detail}</p>}</li>)}</ol></details>}
     </div>
-    <div className="crm-assignments-actions"><Link className="crm-text-button" to={`/crm/tracking/${order?.id ?? task?.orderId}`}>Open tracking ↗</Link>{children}</div>
+    <div className="crm-assignments-actions"><Link className="crm-text-button" to={`/crm/tracking/${order?.id ?? task?.orderId}`}>Open tracking</Link>{children}</div>
   </div>
 }

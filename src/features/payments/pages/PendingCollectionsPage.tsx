@@ -1,3 +1,4 @@
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AdminOrder } from '@/types/admin'
@@ -92,9 +93,9 @@ export function PendingCollectionsPage() {
   ]
   return (
     <>
-      <Link to="/payments" className="admin-back-link">
+      <AdminBackButton to="/payments">
         Back to payments
-      </Link>
+      </AdminBackButton>
       <PageHeading
         eyebrow="EVERY BALANCE, CLEARLY IN VIEW"
         title="Pending collections."

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Dialog } from '../../components/CrmDialog'
 import { Link } from 'react-router-dom'
 import type { AdminOrder, DeliveryTask } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
@@ -19,6 +20,7 @@ export function completionTime(task: DeliveryTask) {
 }
 
 export function CrmAssignmentDetails({ order, task, children }: { order: AdminOrder | undefined; task?: DeliveryTask; children: ReactNode }) {
+  const [photo, setPhoto] = useState(false)
   const admin = useAdmin(), rider = admin.state.agents.find(agent => agent.id === task?.agentId)
   const operations = useCrmOperations(), proof = task ? operations.proofs[task.id] : undefined, deliveryAddress = order ? operations.orderAddresses[order.id] : undefined
   const riders = useCrmRiders(), response = task ? riders.responses[task.id] : undefined
@@ -60,11 +62,11 @@ export function CrmAssignmentDetails({ order, task, children }: { order: AdminOr
         <div><dt>Handover notes</dt><dd>{task.handover.notes || 'No notes'}</dd></div>
         {pickup && <div><dt>Branch receipt</dt><dd>{assignmentTime(task.branchReceivedAt)}</dd></div>}
         <div><dt>Completed</dt><dd>{task.status === 'Completed' ? assignmentTime(completionTime(task)) : 'Not completed'}</dd></div>
-      </dl> : <p>{task?.status === 'Completed' ? 'No handover proof was recorded for this route.' : 'Handover has not been recorded.'}</p>}{proof && <details><summary>View pickup photo</summary><figure className="crm-proof-preview"><img src={proof.dataUrl} alt={`Pickup laundry proof for ${task?.orderId}`} /><figcaption>{proof.name}<br />Added {assignmentTime(proof.addedAt)} · Handover {assignmentTime(task?.handover?.verifiedAt)}<br />{task?.handover?.garments} garments · {task?.handover?.bags} bags · {task?.handover?.actor}</figcaption></figure></details>}</section>
+      </dl> : <p>{task?.status === 'Completed' ? 'No handover proof was recorded for this route.' : 'Handover has not been recorded.'}</p>}{proof && <><button type="button" className="crm-text-button" onClick={() => setPhoto(true)}>View pickup photo</button>{photo && <Dialog title="Pickup photo" className="crm-proof-dialog" onClose={() => setPhoto(false)}><figure className="crm-proof-preview"><img src={proof.dataUrl} alt={`Pickup laundry proof for ${task?.orderId}`} /><figcaption>{proof.name}<br />Added {assignmentTime(proof.addedAt)} · Handover {assignmentTime(task?.handover?.verifiedAt)}</figcaption></figure></Dialog>}</>}</section>
     </div>
-    {order && <CrmRiderCollections order={order} {...(task ? { routeId: task.id } : {})} />}
+    {order && <CrmRiderCollections readOnly order={order} {...(task ? { routeId: task.id } : {})} />}
     {order && <section className="crm-assignments-services"><h3>Services · {order.bagCount} bags</h3><ul>{order.lines.map(line => <li key={line.itemId}>{line.name} · {line.quantity} {line.unit} · {money(line.amount)}</li>)}</ul></section>}
     {history.length > 0 && <section className="crm-assignments-history"><h3>Route history · times in IST</h3><ol>{history.map(event => <li key={event.id}><strong>{event.title}</strong><time dateTime={event.at}>{assignmentTime(event.at)}</time><p>{event.detail} · {event.actor}</p></li>)}</ol></section>}
-    <div className="crm-assignments-actions"><Link className="crm-text-button" to={`/crm/tracking/${order?.id ?? task?.orderId}`}>Open tracking ↗</Link>{children}</div>
+    <div className="crm-assignments-actions"><Link className="crm-text-button" to={`/crm/tracking/${order?.id ?? task?.orderId}`}>Open tracking</Link>{children}</div>
   </div>
 }

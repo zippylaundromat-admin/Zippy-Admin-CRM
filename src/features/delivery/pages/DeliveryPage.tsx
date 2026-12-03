@@ -1,3 +1,4 @@
+import { RiderAvailability } from '../components/RiderAvailability'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { DeliveryTask } from '@/types/admin'
@@ -8,7 +9,6 @@ import {
   MetricCard,
   SearchBox,
   StatusBadge,
-  Avatar,
 } from '@/components/admin/Primitives'
 import { DataTable, type Column } from '@/components/admin/DataTable'
 import { Button } from '@/components/ui/Button'
@@ -92,8 +92,8 @@ export function DeliveryPage() {
     <>
       <PageHeading
         eyebrow="THOUGHTFUL CARE, RIGHT TO THE DOOR"
-        title="Delivery operations."
-        description="Coordinate pickups, rider workloads and the last mile of every fresh start."
+        title="Delivery"
+        description="Manage pickups, deliveries and rider assignments."
         actions={
           <Button onClick={() => setAssign(true)}>
             Assign pickup / delivery
@@ -123,49 +123,12 @@ export function DeliveryPage() {
         <MetricCard
           label="Completed tasks"
           value={scoped.filter((row) => row.status === 'Completed').length}
-          note="Recorded demo handovers"
+          note="Recorded handovers"
           icon="checkCircle"
           tone="green"
         />
       </div>
-      <Panel
-        title="Rider availability"
-        description="Sample riders only. Active workload includes scheduled and on-route tasks."
-      >
-        <div className="ops-rider-grid">
-          {admin.state.agents
-            .filter(
-              (agent) =>
-                admin.branchId === 'all' || agent.branchId === admin.branchId,
-            )
-            .map((agent) => {
-              const load = admin.state.deliveries.filter(
-                (task) =>
-                  task.agentId === agent.id &&
-                  ['Scheduled', 'On route'].includes(task.status),
-              ).length
-              return (
-                <article className="ops-rider-card" key={agent.id}>
-                  <Avatar name={agent.name} />
-                  <div>
-                    <strong>{agent.name}</strong>
-                    <small>
-                      {
-                        admin.state.branches.find(
-                          (branch) => branch.id === agent.branchId,
-                        )?.name
-                      }
-                    </small>
-                    <span>
-                      {load}/{agent.capacity} active tasks
-                    </span>
-                  </div>
-                  <StatusBadge status={agent.status} />
-                </article>
-              )
-            })}
-        </div>
-      </Panel>
+      <RiderAvailability />
       <Panel
         title="Pickup & delivery board"
         description={`${rows.length} matching tasks`}

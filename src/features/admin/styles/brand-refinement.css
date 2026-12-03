@@ -1,0 +1,183 @@
+/* Admin identity and document presentation; no shared or CRM selectors. */
+@media screen {
+  .admin-shell.admin-redesigned {
+    --aw-success:#1e704f;
+    --aw-warning:#8b5c14;
+    --aw-danger:#af3047;
+    font-weight:400;
+  }
+  .admin-shell.admin-redesigned :is(.admin-page-heading h1,.dashboard-heading h1,.create-order-heading h1,.bf-heading h2) {
+    color:var(--aw-blue-dark); font-weight:750; line-height:1.25; letter-spacing:-.8px;
+  }
+  .admin-shell.admin-redesigned :is(.admin-panel-heading h2,.dashboard-analytics-heading h2,.branch-card-top h3,.aop-section-heading h3,.aop-inset h3,.bf-review h3) {
+    color:var(--aw-blue-dark); font-weight:700; line-height:1.45;
+  }
+  .admin-shell.admin-redesigned :is(.admin-dialog,.bf-dialog,.aop-dialog) > .ui-dialog-heading h2 { color:var(--aw-blue-dark); font-weight:700; }
+  .admin-shell.admin-redesigned .admin-eyebrow { color:var(--aw-pink); font-size:12px; letter-spacing:.65px; font-weight:650; }
+  .admin-shell.admin-redesigned :is(.admin-field > span,.bf-field,.aop-field,.m3-inline-label) { font-size:14px; font-weight:550; line-height:1.5; }
+  .admin-shell.admin-redesigned :is(.admin-panel-heading p,.dashboard-heading p,.bf-heading p) { font-size:14px; line-height:1.65; }
+  .admin-shell.admin-redesigned :is(.admin-metric > strong,.dashboard-metric > strong,.orders-metric > strong,.bf-metrics > div > strong) { font-weight:750; color:var(--aw-blue-dark); font-variant-numeric:tabular-nums; }
+  .admin-shell.admin-redesigned :is(.admin-metric .metric-label,.dashboard-metric-label,.orders-metric > span,.bf-metrics > div > span) { font-weight:600; }
+  .admin-shell.admin-redesigned :is(.admin-table strong,.admin-record-link strong,.admin-cell-stack strong,.admin-person-cell strong,.af-request strong,.af-cell-stack strong,.branch-performance-name strong) { font-weight:700; color:#21495e; }
+  .admin-shell.admin-redesigned :is(.admin-table td.text-right,.admin-table td.text-right strong,.af-table td:nth-child(4),.bf-row-amount strong,.ops-payment-list > div > strong,.af-decision-summary > strong,.bf-detail-amount > strong) { font-weight:750; font-variant-numeric:tabular-nums; }
+  .admin-shell.admin-redesigned :is(.admin-details dd,.bf-details dd,.adr-details dd) { font-weight:600; }
+  .admin-shell.admin-redesigned :is(.admin-details dt,.bf-details dt) { font-size:14px; font-weight:450; }
+  .admin-shell.admin-redesigned .admin-amount-due { color:var(--aw-danger); font-weight:750; }
+  .admin-shell.admin-redesigned :is(.ops-totals dd,.catalogue-rate,.catalogue-price-preview > strong,.chart-summary strong,.m3-chart strong) { font-weight:750; font-variant-numeric:tabular-nums; }
+  .admin-shell.admin-redesigned .ops-grand-total { color:var(--aw-blue-dark); }
+  .admin-shell.admin-redesigned .ops-grand-total dd { color:var(--aw-blue-dark); font-size:24px; line-height:1.35; }
+  .admin-shell.admin-redesigned .ops-payment-list :is(strong,small) { overflow-wrap:anywhere; }
+  .admin-shell.admin-redesigned .ops-payment-list strong { font-size:15px; font-weight:700; line-height:1.5; }
+  .admin-shell.admin-redesigned .ops-payment-list small { font-size:13px; line-height:1.6; }
+  .admin-shell.admin-redesigned .admin-badge { border:1px solid transparent; font-weight:650; white-space:normal; max-width:100%; text-align:left; }
+  .admin-shell.admin-redesigned :is(.admin-badge.tone-green,.bf-status-approved) { color:var(--aw-success); background:#eaf6ef; border-color:#cce5d7; }
+  .admin-shell.admin-redesigned :is(.admin-badge.tone-amber,.bf-status-submitted) { color:var(--aw-warning); background:#fff5e3; border-color:#eedcb9; }
+  .admin-shell.admin-redesigned :is(.admin-badge.tone-red,.bf-status-rejected) { color:var(--aw-danger); background:#fceef1; border-color:#efcfd7; }
+  .admin-shell.admin-redesigned .admin-badge.tone-blue { color:#006591; background:#eaf5fc; border-color:#cde4f1; }
+  .admin-shell.admin-redesigned .admin-badge.tone-pink { color:#a72b62; background:#fceef5; border-color:#edcddd; }
+  .admin-shell.admin-redesigned :is(.admin-badge.tone-neutral,.bf-status-draft) { color:#586c7c; background:#f0f4f7; border-color:#dce4eb; }
+  .admin-shell.admin-redesigned .bf-status { border:1px solid transparent; }
+  .admin-shell.admin-redesigned .af-source-tabs button[aria-selected=true] { color:var(--aw-blue-dark); font-weight:700; }
+  .admin-shell.admin-redesigned :is(.admin-heading-actions,.admin-form-actions,.ops-payment-list > div) { gap:12px; }
+  .admin-shell.admin-redesigned .admin-panel-heading > div { min-width:0; }
+  .admin-shell.admin-redesigned :is(.admin-page-heading h1,.admin-panel-heading h2,.admin-details dd,.bf-details dd,.bf-detail-amount > strong) { overflow-wrap:anywhere; }
+}
+
+/* Invoice identity is shared by the screen preview and this Admin document's print view. */
+.admin-shell.admin-redesigned .ops-invoice {
+  --invoice-blue:#006b9e;
+  --invoice-ink:#193b50;
+  --invoice-muted:#5d7485;
+  --invoice-line:#dce6ed;
+  border-radius:12px;
+  border-top:4px solid var(--invoice-blue);
+  padding:32px 36px;
+  color:var(--invoice-ink);
+  font-size:14px;
+  line-height:1.6;
+}
+.admin-shell.admin-redesigned .ops-invoice-header { gap:24px; padding-bottom:24px; border-bottom:1px solid var(--invoice-line); align-items:flex-start; }
+.admin-shell.admin-redesigned .ops-invoice-header > div { min-width:0; flex:1 1 240px; }
+.admin-shell.admin-redesigned .ops-invoice-header > div:last-child { flex:0 1 310px; }
+.admin-shell.admin-redesigned .ops-invoice-header p { color:var(--invoice-muted); font-size:14px; line-height:1.7; margin-top:16px; overflow-wrap:anywhere; }
+.admin-shell.admin-redesigned .ops-invoice-kicker { color:var(--invoice-blue); font-size:11px; line-height:1.5; letter-spacing:1.1px; font-weight:700; }
+.admin-shell.admin-redesigned .ops-invoice-header h2 { color:var(--invoice-blue); font-size:32px; font-weight:750; line-height:1.2; letter-spacing:-.8px; margin:8px 0; }
+.admin-shell.admin-redesigned .ops-invoice-header .ops-invoice-number { margin:0 0 12px; color:var(--invoice-ink); font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
+.admin-shell.admin-redesigned .ops-invoice-meta { gap:24px; padding-block:26px; }
+.admin-shell.admin-redesigned .ops-invoice-meta > div { min-width:0; }
+.admin-shell.admin-redesigned .ops-invoice-meta small { color:var(--invoice-blue); font-size:12px; line-height:1.5; font-weight:650; letter-spacing:.4px; }
+.admin-shell.admin-redesigned .ops-invoice-meta strong { color:var(--invoice-ink); font-size:17px; font-weight:750; line-height:1.5; margin-top:8px; overflow-wrap:anywhere; }
+.admin-shell.admin-redesigned .ops-invoice-meta p { color:var(--invoice-muted); font-size:14px; line-height:1.8; margin-top:7px; overflow-wrap:anywhere; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table { min-width:0; width:100%; table-layout:fixed; font-size:14px; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table :is(th,td) { padding:14px 12px; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; white-space:normal; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table th { border:0; background:#eaf5fb; color:var(--invoice-blue); font-size:12px; font-weight:700; line-height:1.5; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table :is(th,td):first-child { width:40%; text-align:left; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td { border-bottom:1px solid #e7edf2; color:var(--invoice-ink); font-size:14px; line-height:1.6; vertical-align:top; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td :is(strong,small) { display:block; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td strong { font-size:14px; font-weight:700; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td:last-child { font-weight:750; }
+.admin-shell.admin-redesigned .ops-invoice .ops-invoice-table small { color:var(--invoice-muted); font-size:12px; margin-top:4px; line-height:1.5; }
+.admin-shell.admin-redesigned .ops-invoice-totals { width:min(440px,100%); margin:24px 0 24px auto; gap:10px; }
+.admin-shell.admin-redesigned .ops-invoice-totals > div { gap:20px; align-items:baseline; font-size:14px; line-height:1.6; }
+.admin-shell.admin-redesigned .ops-invoice-totals dt { color:var(--invoice-muted); min-width:0; overflow-wrap:anywhere; }
+.admin-shell.admin-redesigned .ops-invoice-totals dd { color:var(--invoice-ink); font-weight:650; font-variant-numeric:tabular-nums; min-width:0; flex-shrink:1; overflow-wrap:anywhere; }
+.admin-shell.admin-redesigned .ops-invoice-totals .ops-grand-total { padding-top:16px; margin-top:6px; border-top:1px solid var(--invoice-line); }
+.admin-shell.admin-redesigned .ops-invoice-totals .ops-grand-total :is(dt,dd) { color:var(--invoice-blue); font-weight:750; }
+.admin-shell.admin-redesigned .ops-invoice-totals .ops-grand-total dd { font-size:24px; line-height:1.4; }
+.admin-shell.admin-redesigned .ops-invoice-totals .ops-balance-total { background:#fff6e6; border:1px solid #edddbc; border-radius:8px; padding:14px 16px; margin-top:6px; }
+.admin-shell.admin-redesigned .ops-invoice-totals .ops-balance-total :is(dt,dd) { color:#885c18; font-weight:750; }
+.admin-shell.admin-redesigned .ops-invoice-totals .ops-balance-total dd { font-size:20px; line-height:1.4; }
+.admin-shell.admin-redesigned .ops-invoice[data-balance=settled] .ops-balance-total { background:#eef7f1; border-color:#d0e5d8; }
+.admin-shell.admin-redesigned .ops-invoice[data-balance=settled] .ops-balance-total :is(dt,dd) { color:#246e4e; }
+.admin-shell.admin-redesigned .ops-invoice[data-invoice-status=Void] .ops-balance-total { background:#f1f4f7; border-color:#dce4eb; }
+.admin-shell.admin-redesigned .ops-invoice[data-invoice-status=Void] .ops-balance-total :is(dt,dd) { color:#5b6d7a; }
+.admin-shell.admin-redesigned .ops-invoice-footer { border-top:1px solid var(--invoice-line); padding-top:20px; color:var(--invoice-muted); font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
+.admin-shell.admin-redesigned .ops-invoice-footer > p { font-size:14px; color:var(--invoice-blue); font-weight:600; margin:0 0 8px; }
+.admin-shell.admin-redesigned .ops-invoice-disclosure { display:block; font-size:12px; line-height:1.7; }
+
+@media screen {
+  @container admin-content (max-width:650px) {
+    .admin-shell.admin-redesigned .ops-invoice { padding:24px 20px; }
+    .admin-shell.admin-redesigned .ops-invoice-header > div:last-child { flex:1 1 100%; text-align:left; }
+    .admin-shell.admin-redesigned .ops-invoice-meta { grid-template-columns:minmax(0,1fr); gap:20px; }
+  }
+  @media(max-width:479px) {
+    .admin-shell.admin-redesigned .ops-invoice { padding:20px 14px; }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table :is(th,td) { padding:12px 6px; font-size:13px; }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table th { font-size:12px; }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td strong { font-size:13px; }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table :is(th,td):first-child { width:36%; }
+    .admin-shell.admin-redesigned .ops-invoice-totals > div { gap:12px; }
+  }
+}
+@media print {
+  .admin-shell.admin-redesigned .ops-invoice { width:100%; max-width:none; padding:0; margin:0; border:0; border-top:3px solid var(--invoice-blue); border-radius:0; box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .admin-shell.admin-redesigned .ops-invoice-header { padding-top:20px; }
+  .admin-shell.admin-redesigned .ops-invoice-meta { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-shell.admin-redesigned .ops-invoice .admin-table-scroll { overflow:visible; }
+  .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table thead { display:table-header-group; }
+  .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table tr { break-inside:avoid; }
+  .admin-shell.admin-redesigned .ops-invoice :is(.ops-invoice-header,.ops-invoice-meta,.ops-invoice-totals,.ops-invoice-footer) { break-inside:avoid; }
+}
+
+@media screen {
+  @container admin-content (max-width:480px) {
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table { display:block; }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table tbody { display:block; }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px; padding:16px 0; border-bottom:1px solid var(--invoice-line); }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td { display:block; width:auto; border:0; padding:0; text-align:left; font-size:13px; }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td:first-child { grid-column:1/-1; width:auto; }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td::before { content:attr(data-label); display:block; margin-bottom:5px; font-size:12px; font-weight:500; line-height:1.5; color:var(--invoice-muted); }
+    .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table td:first-child::before { display:none; }
+  }
+}
+
+/* Admin selection uses the existing pink, sky and dark-ink brand constants. */
+@media screen {
+  .admin-shell.admin-redesigned {
+    --admin-selected-bg:var(--color-accent);
+    --admin-selected-ink:var(--color-accent-ink);
+    --admin-selected-soft:var(--color-accent-light);
+    --admin-selected-edge:var(--color-accent-dark);
+  }
+  .admin-shell.admin-redesigned :is(.admin-content,.admin-dialog,.bf-dialog,.aop-dialog)
+    :is(.admin-segmented,.admin-queue-tabs,.orders-status-tabs,.aop-tabs,.kyc-status-tabs,.bf-tabs,.bf-status-tabs,.af-source-tabs,.kyc-review-tabs)
+    > button:is([aria-pressed=true],[aria-selected=true],.is-active) {
+    background:var(--admin-selected-bg);
+    color:var(--admin-selected-ink);
+    border-color:var(--admin-selected-bg);
+    box-shadow:none;
+    font-weight:700;
+  }
+  .admin-shell.admin-redesigned :is(.admin-content,.admin-dialog,.bf-dialog,.aop-dialog)
+    :is(.admin-segmented,.admin-queue-tabs,.orders-status-tabs,.aop-tabs,.kyc-status-tabs,.bf-tabs,.bf-status-tabs,.af-source-tabs,.kyc-review-tabs)
+    > button:is([aria-pressed=true],[aria-selected=true],.is-active) :is(span,.af-tab-count) {
+    background:var(--admin-selected-soft);
+    color:var(--admin-selected-ink);
+  }
+  .admin-shell.admin-redesigned .admin-nav-link.is-active {
+    color:var(--admin-selected-ink);
+    background:var(--admin-selected-bg);
+    font-weight:700;
+  }
+  .admin-shell.admin-redesigned .admin-nav-link.is-active svg { color:var(--admin-selected-ink); }
+  .admin-shell.admin-redesigned .admin-nav-link.is-active::before { background:var(--admin-selected-edge); }
+  .admin-shell.admin-redesigned .desk-queues > a.is-active {
+    color:var(--admin-selected-ink);
+    background:var(--admin-selected-bg);
+    border-color:var(--admin-selected-bg);
+    font-weight:700;
+  }
+  .admin-shell.admin-redesigned .desk-queues > a.is-active > span {
+    color:var(--admin-selected-ink);
+    background:var(--admin-selected-soft);
+  }
+  .admin-shell.admin-redesigned .m3-report-links > a.is-selected,
+  .admin-shell.admin-redesigned .kyc-review-dialog .kyc-document-nav button[aria-pressed=true] {
+    background:var(--admin-selected-soft);
+    border-color:var(--admin-selected-edge);
+    color:var(--admin-selected-ink);
+  }
+  .admin-shell.admin-redesigned .m3-report-links > a.is-selected strong { color:var(--admin-selected-ink); }
+}

@@ -1,3 +1,4 @@
+import { RiderCashSettlement } from '../branch/CollectionWorkflows'
 import { useState } from 'react'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import { orderDue } from '@/features/orders/utils/orderPricing'
@@ -11,6 +12,10 @@ import { useCrmAccess } from '../access/CrmAccessContext'
 import '../styles/crm-operations-cards.css'
 import { CrmCollectionDialog } from '../components/CrmCollectionDialog'
 export function CrmCollectionsPage() {
+  const [tab, setTab] = useState('collections')
+  return <><div className="crm-queue-tools"><div className="crm-tabs" role="group" aria-label="Branch collections"><button type="button" aria-pressed={tab === 'collections'} onClick={() => setTab('collections')}>Collections</button><button type="button" aria-pressed={tab === 'cash'} onClick={() => setTab('cash')}>Rider cash settlement</button></div></div>{tab === 'cash' ? <RiderCashSettlement /> : <CollectionsDesk />}</>
+}
+function CollectionsDesk() {
   const admin = useAdmin(), crm = useCrm(), operations = useCrmOperations(), access = useCrmAccess(), [mode, setMode] = useState<'pending' | 'receipts'>('pending'), [selected, setSelected] = useState<string | null>(null), [method, setMethod] = useState('all')
   const orders = admin.state.orders.filter(order => orderDue(order) > 0 && (admin.branchId === 'all' || order.branchId === admin.branchId) && inPeriod(order.createdAt, crm.from, crm.date) && matchesSearch(crm.search, order.id, order.snapshot.customer, order.snapshot.phone, order.serviceName)).sort((a, b) => orderDue(b) - orderDue(a))
   const receipts = admin.state.payments.filter(payment => payment.status === 'Succeeded' && payment.purpose === 'Order' && (admin.branchId === 'all' || payment.branchId === admin.branchId) && inPeriod(payment.createdAt, crm.from, crm.date) && (method === 'all' || method === payment.method) && matchesSearch(crm.search, payment.id, payment.orderId, payment.reference, admin.state.customers.find(customer => customer.id === payment.customerId)?.name ?? '', admin.state.orders.find(order => order.id === payment.orderId)?.serviceName ?? '')).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -24,7 +29,7 @@ export function CrmCollectionsPage() {
         { key: 'total', label: 'Order total', render: row => money(row.total) },
         { key: 'due', label: 'Balance due', render: row => <strong className="crm-amount has-due">{money(orderDue(row))}</strong> },
         { key: 'status', label: 'Order status', render: row => <CrmBadge status={row.status} /> },
-        { key: 'action', label: 'Action', render: row => <button type="button" className="crm-text-button" onClick={() => setSelected(row.id)}>Record collection ↗</button> },
+        { key: 'action', label: 'Action', render: row => <button type="button" className="crm-text-button" onClick={() => setSelected(row.id)}>Record collection</button> },
       ]} /> : <CrmTable<Payment> key={`receipts-${method}-${crm.search}-${crm.from}-${crm.date}-${admin.branchId}`} label="CRM receipt history" rows={receipts} columns={[
         { key: 'receipt', label: 'Receipt', render: row => <span className="crm-cell-stack"><strong>{row.id}</strong><small>{displayDate(row.createdAt)}</small></span> },
         { key: 'order', label: 'Order / customer', render: row => <span className="crm-cell-stack"><strong>{row.orderId}</strong><small>{admin.state.customers.find(customer => customer.id === row.customerId)?.name}</small></span> },

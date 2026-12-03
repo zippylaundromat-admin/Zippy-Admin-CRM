@@ -1,5 +1,8 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AdminContext, useAdmin, type AdminStore } from '@/features/admin/context/AdminContext'
+import { applyOperation } from '@/features/operations/utils/commands'
+import { resetBranchWorkflows, saveOrderWorkflow, orderWorkflow, type Assessment } from '../../branch/store'
+import type { AdminState } from '@/types/admin'
 import type { Operation } from '@/features/operations/utils/commands'
 import type { AdminOrder, PaymentMethod } from '@/types/admin'
 import { orderDue } from '@/features/orders/utils/orderPricing'
@@ -10,6 +13,7 @@ export interface RiderReceipt { id: string; orderId: string; routeId: string; ri
 interface AddressBook { rows: CrmAddress[]; defaultId: string }
 interface State { books: Record<string, AddressBook>; orderAddresses: Record<string, CrmAddress>; proofs: Record<string, PickupProof>; receipts: Record<string, RiderReceipt> }
 interface Store extends State {
+  assessOrder: (id: string, assessment: Assessment) => string | null
   addresses: (customerId: string) => AddressBook
   saveAddress: (customerId: string, address: CrmAddress, makeDefault: boolean) => string | null
   defaultAddress: (customerId: string, addressId: string) => string | null
@@ -23,8 +27,68 @@ const Context = createContext<Store | null>(null)
 export function useCrmOperations() { const value = useContext(Context); if (!value) throw new Error('CRM operations provider is required'); return value }
 const normalizeReference = (reference: string) => reference.trim().toLowerCase().replace(/\s+/g, '')
 export function CrmOperationsProvider({ children }: { children: ReactNode }) {
-  const admin = useAdmin(), access = useCrmAccess()
-  const [state, setState] = useState<State>({ books: {}, orderAddresses: {}, proofs: {}, receipts: {} }), ref = useRef(state)
+  const source = useAdmin(), access = useCrmAccess()
+  // An assessed bill uses a CRM-local ledger so subsequent receipts and invoices share its total.
+  const [ledger, setLedger] = useState<AdminState | null>(null), ledgerRef = useRef<AdminState | null>(null)
+  useEffect(() => () => resetBranchWorkflows(), [])
+  function mergedLedger(current: AdminState): AdminState {
+    const merge = <T extends { id: string }>(local: T[], incoming: T[]): T[] => { const ids = new Set(local.map(row => row.id)); return [...local, ...incoming.filter(row => !ids.has(row.id))] }
+    return { ...current, branches: source.state.branches, catalogue: source.state.catalogue, tasks: source.state.tasks, profileName: source.state.profileName, orders: merge(current.orders, source.state.orders), customers: merge(current.customers, source.state.customers), payments: merge(current.payments, source.state.payments), refunds: merge(current.refunds, source.state.refunds), ledger: merge(current.ledger, source.state.ledger), agents: merge(current.agents, source.state.agents), deliveries: merge(current.deliveries, source.state.deliveries), notices: merge(current.notices, source.state.notices) }
+  }
+  function scopedLedger(current: AdminState): AdminState {
+    current = mergedLedger(current)
+    const scopedCustomers = current.customers.filter(row => access.canBranch(row.branchId))
+    return { ...current, branches: source.state.branches, catalogue: source.state.catalogue, tasks: source.state.tasks, profileName: source.state.profileName, notices: current.notices.filter(row => access.canBranch(row.branchId)), customers: scopedCustomers.map(row => ({ ...row, wallet: current.ledger.filter(entry => entry.customerId === row.id && access.canBranch(entry.branchId)).reduce((sum, entry) => sum + entry.amount, 0) })), orders: current.orders.filter(row => access.canBranch(row.branchId)), payments: current.payments.filter(row => access.canBranch(row.branchId)), refunds: current.refunds.filter(row => access.canBranch(row.branchId)), ledger: current.ledger.filter(row => access.canBranch(row.branchId)), agents: current.agents.filter(row => access.canBranch(row.branchId)), deliveries: current.deliveries.filter(row => access.canBranch(row.branchId)) }
+  }
+  function saveLedger(next: AdminState) { ledgerRef.current = next; setLedger(next) }
+  const admin: AdminStore = { ...source, state: ledger ? scopedLedger(ledger) : source.state, operate: action => {
+    if (!ledgerRef.current) return source.operate(action)
+    const current = scopedLedger(ledgerRef.current)
+
+      let module = '', branch = '', allowed = true
+      if (action.type === 'branchPaymentPolicy') allowed = false
+      else if (action.type === 'createOrder') { module = 'orders'; branch = action.input.branchId; allowed = current.customers.some(row => row.id === action.input.customerId) }
+      else if (['advance', 'cancelOrder', 'issueInvoice'].includes(action.type)) { module = action.type === 'issueInvoice' ? 'billing' : 'orders'; branch = current.orders.find(row => row.id === action.id)?.branchId ?? '' }
+      else if (action.type === 'payment') { module = 'payments'; const order = current.orders.find(row => row.id === action.orderId); branch = order?.branchId ?? ''; if (action.method === 'Wallet') allowed = action.amount <= (current.customers.find(row => row.id === order?.customerId)?.wallet ?? -1) }
+      else if (action.type === 'refund') { module = 'payments'; const payment = current.payments.find(row => row.id === action.paymentId); branch = payment?.branchId ?? ''; allowed = action.destination !== 'Wallet' || current.customers.some(row => row.id === payment?.customerId) }
+      else if (action.type === 'topup' || action.type === 'adjustWallet') { module = 'wallet'; branch = action.branchId; allowed = current.customers.some(row => row.id === action.customerId); if (action.type === 'adjustWallet' && action.amount < 0) allowed = allowed && -action.amount <= (current.customers.find(row => row.id === action.customerId)?.wallet ?? -1) }
+      else if (action.type === 'assign') { module = 'delivery'; branch = current.orders.find(row => row.id === action.orderId)?.branchId ?? ''; allowed = current.agents.some(row => row.id === action.agentId && row.branchId === branch) }
+      else if (action.type === 'reassign') { module = 'delivery'; branch = current.deliveries.find(row => row.id === action.id)?.branchId ?? ''; allowed = current.agents.some(row => row.id === action.agentId && row.branchId === branch) }
+      else if (action.type === 'deliveryAction' || action.type === 'customerHandover' || action.type === 'crmCustomerHandover') { module = 'delivery'; branch = current.deliveries.find(row => row.id === action.id)?.branchId ?? '' }
+      if (!allowed || !access.can(module, 'manage') || !access.canBranch(branch)) return { error: 'This action is outside your branch workspace role.', id: '' }
+      if (action.type === 'payment' && action.amount > orderDue(current.orders.find(row => row.id === action.orderId)!)) return { error: 'The payment exceeds the current order balance.', id: '' }
+
+    const result = applyOperation(mergedLedger(ledgerRef.current), action)
+    if (!result.error) { saveLedger(result.state); if (result.message) source.notify(result.message) }
+    return { error: result.error, id: result.id }
+  }, saveCustomer: customer => {
+    const error = source.saveCustomer(customer)
+    if (!error && ledgerRef.current) saveLedger({ ...ledgerRef.current, customers: ledgerRef.current.customers.some(row => row.id === customer.id) ? ledgerRef.current.customers.map(row => row.id === customer.id ? customer : row) : [...ledgerRef.current.customers, customer] })
+    return error
+  }, readNotice: id => { if (ledgerRef.current && ledgerRef.current.notices.some(row => row.id === id && access.canBranch(row.branchId))) saveLedger({ ...ledgerRef.current, notices: ledgerRef.current.notices.map(row => row.id === id ? { ...row, read: true } : row) }); source.readNotice(id) } }
+  function assessOrder(id: string, assessment: Assessment) {
+    const current = ledgerRef.current ? mergedLedger(ledgerRef.current) : source.state, order = current.orders.find(row => row.id === id)
+    if (!order || !access.can('orders', 'manage') || !access.canBranch(order.branchId)) return 'You cannot assess this branch order.'
+    if (!['Pending', 'In progress'].includes(order.status) || order.invoiceIssued) return 'Only open orders with an unissued invoice can be assessed.'
+    if (order.mode === 'Pickup & delivery' && order.status === 'Pending' && !current.deliveries.some(route => route.orderId === id && route.kind === 'Pickup' && route.branchReceivedAt)) return 'Pickup must be received at the branch before confirming assessment.'
+    if (orderWorkflow(order).assessment) return 'This assessment is already confirmed.'
+    if (assessment.total < order.paid) return 'The final bill cannot be lower than recorded payments. Review existing receipts first.'
+    if (!Number.isFinite(assessment.total) || assessment.total < 0 || assessment.lines.some(line => !Number.isFinite(line.quantity) || line.quantity < 0 || !Number.isFinite(line.amount))) return 'Enter valid received quantities and charges.'
+    const subtotal = assessment.lines.reduce((sum, line) => sum + line.amount, 0)
+    const next = { ...order, lines: assessment.lines, quantity: assessment.lines.reduce((sum, line) => sum + line.quantity, 0), subtotal, total: assessment.total, extraCharge: assessment.extra, discount: assessment.discount, history: [...order.history, { id: `ASSESS-${id}`, at: assessment.at, actor: assessment.actor, title: 'Assessment confirmed', detail: assessment.reason || 'Received quantities match booking.' }] }
+    saveLedger({ ...current, orders: current.orders.map(row => row.id === id ? next : row) })
+    saveOrderWorkflow(id, { ...orderWorkflow(order), assessment })
+    source.notify('Final assessment confirmed. The draft invoice and order balance are updated.')
+    return null
+  }
+  const [state, setState] = useState<State>(() => {
+    const receipts: Record<string, RiderReceipt> = {}
+    for (const payment of source.state.payments.filter(row => row.status === 'Succeeded' && row.purpose === 'Order' && row.method === 'Cash')) {
+      const route = source.state.deliveries.find(route => route.orderId === payment.orderId && route.kind === 'Delivery' && route.status === 'Completed')
+      if (route) receipts[payment.id] = { id: payment.id, orderId: payment.orderId, routeId: route.id, riderId: route.agentId, amount: payment.amount, method: payment.method, reference: payment.reference, recordedAt: payment.createdAt, recordedBy: 'Partner · static sample' }
+    }
+    return { books: {}, orderAddresses: {}, proofs: {}, receipts }
+  }), ref = useRef(state)
   function save(next: State) { ref.current = next; setState(next) }
   function addresses(customerId: string): AddressBook {
     const saved = ref.current.books[customerId]; if (saved) return saved
@@ -111,5 +175,5 @@ export function CrmOperationsProvider({ children }: { children: ReactNode }) {
     }
     return null
   }
-  return <Context.Provider value={{ ...state, addresses, saveAddress, defaultAddress, removeAddress, collect, reconcile, confirmPickup, totals }}><AdminContext.Provider value={{ ...admin, operate, saveCustomer }}>{children}</AdminContext.Provider></Context.Provider>
+  return <Context.Provider value={{ ...state, assessOrder, addresses, saveAddress, defaultAddress, removeAddress, collect, reconcile, confirmPickup, totals }}><AdminContext.Provider value={{ ...admin, operate, saveCustomer }}>{children}</AdminContext.Provider></Context.Provider>
 }

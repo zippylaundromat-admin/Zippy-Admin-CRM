@@ -86,7 +86,7 @@ export function WalletPage() {
     <>
       <PageHeading
         eyebrow="A TRACEABLE BALANCE, FOR EVERY CUSTOMER"
-        title="Customer wallets."
+        title="Wallets"
         description="Top-ups, order payments, refunds and adjustments, connected in one ledger."
       />
       <div className="admin-metrics four-metrics">

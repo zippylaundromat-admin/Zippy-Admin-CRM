@@ -1,4 +1,5 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { branchSlots, closureReason, orderWorkflow, saveOrderWorkflow } from '../branch/store'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AdminContext, useAdmin, type AdminStore } from '@/features/admin/context/AdminContext'
 import type { DeliveryTask, NewOrderInput, OrderEvent } from '@/types/admin'
 import type { Operation } from '@/features/operations/utils/commands'
@@ -21,6 +22,7 @@ interface RiderStore extends Workflow {
   arrive: (id: string) => string | null
   reschedule: (id: string, date: string, time: string, reason: string) => string | null
   requestedSlot: (orderId: string) => BookingSlot | undefined
+  changeBooking: (orderId: string, date: string, time: string, reason: string) => string | null
   createOrder: (id: string, input: NewOrderInput, booking: BookingSlot | undefined) => { error: string | null; id: string }
   assignRoute: (action: Extract<Operation, { type: 'assign' | 'reassign' }>, time: string) => { error: string | null; id: string }
 }
@@ -43,6 +45,19 @@ function slotError(date: string, time: string, days: number) {
 export function CrmRiderProvider({ children }: { children: ReactNode }) {
   const admin = useAdmin(), access = useCrmAccess()
   const [workflow, setWorkflow] = useState<Workflow>({ responses: {}, routes: {}, bookings: {} }), ref = useRef(workflow)
+  // Deterministic sample rider acknowledgements; CRM never submits a rider response.
+  useEffect(() => {
+    const waiting = admin.state.deliveries.filter(task => task.status === 'Scheduled' && !workflow.responses[task.id])
+    if (!waiting.length) return
+    const timer = setTimeout(() => {
+      const responses = { ...ref.current.responses }
+      for (const task of waiting) responses[task.id] = { agentId: task.agentId, status: 'Accepted', at: new Date().toISOString(), reason: 'Sample rider acknowledgement' }
+      const next = { ...ref.current, responses }
+      ref.current = next
+      setWorkflow(next)
+    }, 1600)
+    return () => clearTimeout(timer)
+  }, [admin.state.deliveries, workflow.responses])
   function save(next: Workflow) { ref.current = next; setWorkflow(next) }
   function statusFor(task: DeliveryTask) { return riderStatus(task, ref.current.responses[task.id], ref.current.routes[task.id]) }
   function permittedTask(id: string) { return admin.state.deliveries.find(row => row.id === id && access.can('delivery', 'manage') && access.canBranch(row.branchId)) }
@@ -92,7 +107,7 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
     if (action.type === 'deliveryAction' || action.type === 'crmCustomerHandover' || action.type === 'customerHandover') {
       const task = admin.state.deliveries.find(row => row.id === action.id)
       if (task && action.type === 'deliveryAction' && action.action === 'start') {
-        if (statusFor(task) !== 'Accepted') return { error: 'Accept the rider assignment before starting the route.', id: '' }
+        if (statusFor(task) !== 'Accepted') return { error: 'Awaiting the rider acknowledgement before the route can start.', id: '' }
         const time = ref.current.routes[task.id]?.time
         if (time && new Date(`${task.date}T${time}:00+05:30`).getTime() > Date.now()) return { error: 'The route cannot start before its scheduled appointment.', id: '' }
       }
@@ -116,9 +131,31 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
     }
     return result
   }
+  function bookingError(branchId: string, orderId: string, date: string, time: string) {
+    const closed = closureReason(date)
+    if (closed) return closed
+    const slot = branchSlots.find(slot => time >= slot.id && time < slot.end)
+    if (!slot) return 'Choose a booking between 09:00 and 18:59 IST.'
+    const used = Object.entries(ref.current.bookings).filter(([id, booking]) => id !== orderId && booking.date === date && booking.time >= slot.id && booking.time < slot.end && admin.state.orders.some(order => order.id === id && order.branchId === branchId && order.status !== 'Cancelled')).length
+    return used >= slot.capacity ? 'This booking slot is full. Choose another time.' : null
+  }
+  function changeBooking(orderId: string, date: string, time: string, reason: string) {
+    const order = admin.state.orders.find(order => order.id === orderId)
+    if (!order || order.status !== 'Pending' || !access.can('orders', 'manage') || !access.canBranch(order.branchId)) return 'Only pending orders in your branch can be rescheduled.'
+    if (admin.state.deliveries.some(route => route.orderId === orderId && route.kind === 'Pickup' && route.handover)) return 'Pickup handover is already recorded.'
+    const error = slotError(date, time, 30) ?? bookingError(order.branchId, orderId, date, time)
+    if (error) return error
+    if (reason.trim().length < 5 || reason.trim().length > 300) return 'Enter a reason of 5–300 characters.'
+    const current = orderWorkflow(order)
+    if (`${date}T${time}` > current.promise) return 'The booking must precede the branch delivery promise. Update the promise first.'
+    save({ ...ref.current, bookings: { ...ref.current.bookings, [orderId]: { date, time, window: windowForTime(time) } } })
+    saveOrderWorkflow(orderId, { ...current, booking: { date, time }, history: [...current.history, { at: new Date().toISOString(), actor: admin.state.profileName, detail: `Booking changed to ${date} ${time} IST · ${reason.trim()}` }] })
+    admin.notify('Customer booking changed. Existing rider assignments remain unchanged.')
+    return null
+  }
   function createOrder(id: string, input: NewOrderInput, booking: BookingSlot | undefined) {
     if (!booking) return input.mode === 'Branch drop-off' ? operate({ type: 'createOrder', id, input }) : { error: 'Choose a customer pickup appointment.', id: '' }
-    const error = slotError(booking.date, booking.time, 30)
+    const error = slotError(booking.date, booking.time, 30) ?? bookingError(input.branchId, id, booking.date, booking.time)
     if (error) return { error, id: '' }
     if (booking.date > input.dueDate) return { error: 'The customer appointment must be on or before the order due date.', id: '' }
     const result = operate({ type: 'createOrder', id, input })
@@ -131,5 +168,5 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
     if (!result.error) addEvent(result.id, 'Appointment scheduled', `${action.date} ${time} IST`, { time })
     return result
   }
-  return <RiderContext.Provider value={{ ...workflow, statusFor, respond, arrive, reschedule, requestedSlot, createOrder, assignRoute }}><AdminContext.Provider value={{ ...admin, operate, advanceOrder: id => { const result = operate({ type: 'advance', id }); if (result.error) admin.notify(result.error) } }}>{children}</AdminContext.Provider></RiderContext.Provider>
+  return <RiderContext.Provider value={{ ...workflow, statusFor, respond, arrive, reschedule, requestedSlot, changeBooking, createOrder, assignRoute }}><AdminContext.Provider value={{ ...admin, operate, advanceOrder: id => { const result = operate({ type: 'advance', id }); if (result.error) admin.notify(result.error) } }}>{children}</AdminContext.Provider></RiderContext.Provider>
 }

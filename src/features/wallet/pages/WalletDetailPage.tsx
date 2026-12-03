@@ -1,3 +1,4 @@
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { WalletEntry } from '@/types/admin'
@@ -28,7 +29,7 @@ export function WalletDetailPage() {
       <EmptyState
         as="h1"
         title="This wallet isn’t here."
-        action={<Link to="/wallet">Back to wallets</Link>}
+        action={<AdminBackButton to="/wallet">Back to wallets</AdminBackButton>}
       />
     )
   const entries = admin.state.ledger
@@ -97,9 +98,9 @@ export function WalletDetailPage() {
   ]
   return (
     <>
-      <Link className="admin-back-link" to="/wallet">
+      <AdminBackButton to="/wallet">
         Back to wallets
-      </Link>
+      </AdminBackButton>
       <PageHeading
         eyebrow={`${customer.id} · CUSTOMER-WIDE WALLET`}
         title={`${customer.name}’s wallet.`}

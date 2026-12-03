@@ -1,4 +1,7 @@
-import { EntityDetail } from '@/features/management/components/EntityDetail'
-import { expensesDefinition } from '../data/definition'
-import { ExpenseActions } from '../components/ExpenseActions'
-export function ExpenseDetailPage() { return <EntityDetail definition={expensesDefinition} tools={(row) => <ExpenseActions row={row} />} /> }
+import { useNavigate, useParams } from 'react-router-dom'
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
+import { AdminFinanceWorkspace } from '@/features/admin/finance/AdminFinanceWorkspace'
+export function ExpenseDetailPage() {
+  const { id } = useParams(), navigate = useNavigate()
+  return <><AdminBackButton to="/expenses">Expenses</AdminBackButton><AdminFinanceWorkspace key={id} kind="expense" initialId={id ?? ''} onCloseInitial={() => navigate('/expenses')} /></>
+}

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { PaymentMethod, PaymentOutcome } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field, DetailList } from '@/components/admin/Primitives'
 import { orderDue } from '@/features/orders/utils/orderPricing'
@@ -96,7 +96,7 @@ export function PaymentDialog({
           />
         </Field>
         {!['Cash', 'Wallet'].includes(method) && (
-          <Field label="Demo payment result">
+          <Field label="payment result">
             <select
               value={outcome}
               onChange={(event) =>
@@ -122,7 +122,7 @@ export function PaymentDialog({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">Record demo payment</Button>
+          <Button type="submit">Record payment</Button>
         </div>
       </form>
     </Dialog>

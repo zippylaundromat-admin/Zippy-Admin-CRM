@@ -1,5 +1,9 @@
+import { ProductAvailabilitySettings } from '@/features/admin/operations/ConfigurationPanels'
+import { getProductImage } from '../data/productImage'
+import { RecordActions } from '@/components/admin/RecordActions'
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import {
   PageHeading,
@@ -22,11 +26,9 @@ export function CatalogueDetailPage() {
     return (
       <EmptyState
         as="h1"
-        title="This service isn’t in the demo catalogue."
+        title="This service isn’t in the catalogue."
         action={
-          <Link to="/catalogue" className="admin-text-button">
-            Back to catalogue
-          </Link>
+          <AdminBackButton to="/catalogue">Back to catalogue</AdminBackButton>
         }
       />
     )
@@ -35,18 +37,19 @@ export function CatalogueDetailPage() {
   )
   return (
     <>
-      <Link to="/catalogue" className="admin-back-link">
-        Back to catalogue
-      </Link>
+      <AdminBackButton to="/catalogue">Back to catalogue</AdminBackButton>
       <PageHeading
         eyebrow={`GLOBAL CATALOGUE · ${item.code}`}
         title={item.name}
         description={item.description}
         actions={
-          <Button onClick={() => setEditing(true)}>
-            <Icon name="edit" size={17} />
-            Edit service / item
-          </Button>
+          <>
+            <RecordActions kind="product" id={item.id} detail />
+            <Button onClick={() => setEditing(true)}>
+              <Icon name="edit" size={17} />
+              Edit product
+            </Button>
+          </>
         }
       />
       <div className="admin-two-column">
@@ -72,9 +75,9 @@ export function CatalogueDetailPage() {
           description="Illustrative base price using the current catalogue settings."
         >
           <div className="catalogue-price-preview">
-            <span className="catalogue-item-icon">
+            {getProductImage(item) ? <img className="admin-product-detail-image" src={getProductImage(item)!.dataUrl} alt={item.name} /> : <span className="catalogue-item-icon">
               <Icon name="shirt" size={30} />
-            </span>
+            </span>}
             <strong>
               {money(item.rate)}
               <small> / {item.unit}</small>
@@ -89,13 +92,12 @@ export function CatalogueDetailPage() {
             </div>
           </div>
           <p className="admin-callout">
-            {orders.length} non-cancelled demo orders reference this service.
-            Editing its rate or turnaround does not recalculate those historical
-            orders. Tax, pickup slots and booking rules are not configured in
-            Part 1.
+            {orders.length} non-cancelled orders reference this service. Editing
+            its rate or turnaround does not recalculate those historical orders.
           </p>
         </Panel>
       </div>
+      <ProductAvailabilitySettings key={item.id} id={item.id} />
       {editing && (
         <CatalogueForm initial={item} onClose={() => setEditing(false)} />
       )}

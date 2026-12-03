@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 export function Popover({
   label,
   trigger,
@@ -9,11 +16,33 @@ export function Popover({
   children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const [position, setPosition] = useState<CSSProperties>({})
   const ref = useRef<HTMLDivElement>(null),
     button = useRef<HTMLButtonElement>(null),
     id = useId()
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
+    const place = () => {
+      const rect = button.current?.getBoundingClientRect()
+      if (!rect) return
+      const width = Math.min(370, window.innerWidth - 24)
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 80)
+      setPosition({
+        position: 'absolute',
+        left:
+          Math.max(
+            12,
+            Math.min(rect.right - width, window.innerWidth - width - 12),
+          ) - rect.left,
+        right: 'auto',
+        top: top - rect.top,
+        width,
+        maxHeight: Math.min(520, Math.max(64, window.innerHeight - top - 12)),
+      })
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
     const outside = (event: PointerEvent) => {
       if (!ref.current?.contains(event.target as Node)) setOpen(false)
     }
@@ -26,6 +55,8 @@ export function Popover({
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', escape)
     return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }
@@ -50,7 +81,12 @@ export function Popover({
         {trigger}
       </button>
       {open && (
-        <div id={id} className="admin-popover-content" aria-label={label}>
+        <div
+          id={id}
+          style={position}
+          className="admin-popover-content"
+          aria-label={label}
+        >
           {children(() => setOpen(false))}
         </div>
       )}

@@ -1,0 +1,219 @@
+/* CRM typography only. Keep the existing palette, components and print formats. */
+@media screen {
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog, .bf-dialog.bf-crm) {
+    --crm-type-body:15px;
+    --crm-type-label:14px;
+    --crm-type-meta:13px;
+    font-size:var(--crm-type-body);
+    line-height:1.6;
+    font-weight:400;
+  }
+
+  /* Navigation and page hierarchy */
+  .crm-shell.crm-shell .crm-page-intro h1 {
+    font-size:clamp(28px,2.6vw,32px);
+    font-weight:700;
+    line-height:1.3;
+    letter-spacing:-.65px;
+    overflow-wrap:anywhere;
+  }
+  .crm-shell.crm-shell .crm-page-intro { gap:16px; margin-bottom:20px; }
+  .crm-shell.crm-shell .crm-eyebrow { font-size:12px; font-weight:600; line-height:1.5; letter-spacing:.08em; }
+  .crm-shell.crm-shell .crm-wordmark small { font-size:11px; line-height:1.5; }
+  .crm-shell.crm-shell .crm-profile strong { font-size:14px; font-weight:600; line-height:1.5; }
+  .crm-shell.crm-shell .crm-profile small { font-size:13px; line-height:1.5; }
+  .crm-shell.crm-shell .crm-branch select { font-size:15px; line-height:1.5; max-width:100%; }
+  .crm-shell.crm-shell .crm-rail nav a { font-size:15px; font-weight:600; line-height:1.4; min-height:44px; }
+  .crm-shell.crm-shell .crm-rail-bottom > a { font-size:14px; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .crm-record-header h2 { font-size:26px; font-weight:700; line-height:1.35; letter-spacing:-.5px; overflow-wrap:anywhere; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-header p,.crm-order-intro p,.crm-record-header a) { font-size:14px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .crm-panel > header { gap:14px; flex-wrap:wrap; }
+  .crm-shell.crm-shell .crm-main .crm-panel > header h2,
+  .crm-dialog.crm-dialog .crm-panel > header h2 { font-size:18px; font-weight:650; line-height:1.4; letter-spacing:-.25px; overflow-wrap:anywhere; }
+  .crm-shell.crm-shell .crm-main .crm-panel > header p,
+  .crm-dialog.crm-dialog .crm-panel > header p { font-size:14px; font-weight:400; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-empty h3,.crm-branch-readonly h3,.crm-assignments-detail h3,.crm-address-cards h3) { font-size:17px; font-weight:650; line-height:1.5; }
+
+  /* Shared controls retain their original variants and focus treatment. */
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog, .bf-dialog.bf-crm) :is(.crm-button,.bf-button) {
+    font-size:14px; font-weight:600; line-height:1.5; min-height:44px; padding-block:10px;
+    max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:center;
+  }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog, .bf-dialog.bf-crm) :is(.crm-text-button,.crm-back-link,.crm-operation-actions > button,.bf-text-button,.cs-view,.cs-approve,.cs-reject,.co-view,.co-assign,.co-view-all) {
+    font-size:14px; font-weight:600; line-height:1.5; min-height:40px;
+    white-space:normal; overflow-wrap:anywhere;
+  }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-tabs,.crm-report-selector,.crm-period,.crm-assignments-tabs,.cs-tabs,.co-queue-tabs,.crm-branch-tabs) button,
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) :is(.bf-tabs,.bf-status-tabs,.bf-kind-tabs) button {
+    font-size:14px; font-weight:600; line-height:1.5; min-height:40px;
+  }
+  .crm-shell.crm-shell .crm-main :is(.crm-tabs,.crm-report-selector) button { font-size:14px; line-height:1.5; min-height:40px; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog, .bf-dialog.bf-crm) :is(.crm-form label,.crm-panel-body label,.crm-assignments-filters label,.crm-sort,.cs-filters label,.bf-field) {
+    font-size:14px; font-weight:500; line-height:1.5; gap:8px;
+  }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog, .bf-dialog.bf-crm) :is(.crm-form,.crm-panel-body,.crm-assignments-filters,.cs-filters,.bf-field) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+    font-size:15px; font-weight:400; line-height:1.5; min-height:44px; max-width:100%; min-width:0;
+  }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-search input,.crm-date input,.crm-sort select) { font-size:15px; line-height:1.5; }
+  .crm-shell.crm-shell :is(.crm-search,.crm-date) { min-height:44px; }
+  .crm-shell.crm-shell .crm-date input { width:155px; max-width:100%; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog, .bf-dialog.bf-crm) textarea { resize:vertical; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-command-bar,.crm-queue-tools,.crm-dialog-actions,.crm-operation-actions,.crm-record-actions,.crm-assignments-filters) { gap:12px; flex-wrap:wrap; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .crm-operation-actions { min-width:0; }
+
+  /* List previews, tables and read-only detail values */
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-summary,.crm-assignment-summary,.crm-incoming-row) { padding-block:16px; gap:16px; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-preview strong,.crm-assignment-summary strong,.crm-incoming-row strong,.crm-cell-stack strong,.crm-order-link strong,.crm-amount,.crm-service-picker strong,.crm-receipt-list strong) {
+    font-size:15px; font-weight:600; line-height:1.5;
+  }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-preview small,.crm-assignment-summary small,.crm-incoming-row small,.crm-cell-stack small,.crm-order-link small,.crm-service-picker small,.crm-line-editor small,.crm-receipt-list small) {
+    font-size:13px; font-weight:400; line-height:1.6;
+  }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-expand,.crm-assignments-expand,.crm-incoming-rider a,.crm-content-disclosure > summary,.crm-essential-disclosure > summary,.crm-essential-more > details > summary) { font-size:14px; font-weight:600; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-details,.crm-record-detail,.crm-assignments-detail,.crm-branch-readonly,.cs-details) dt { font-size:14px; font-weight:400; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-details,.crm-record-detail,.crm-assignments-detail,.crm-branch-readonly,.cs-details) dd { font-size:15px; font-weight:500; line-height:1.6; overflow-wrap:anywhere; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-badge,.crm-rider-status,.crm-count,.cs-status,.crm-ops-status,.crm-ops-default) { font-size:13px; font-weight:600; line-height:1.5; white-space:normal; max-width:100%; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-table,.cs-table,.crm-invoice-table,.crm-branch-lines table) { font-size:15px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-table,.cs-table,.crm-invoice-table,.crm-branch-lines table) th { font-size:13px; font-weight:600; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-table,.cs-table,.crm-invoice-table,.crm-branch-lines table) td { font-size:15px; line-height:1.6; overflow-wrap:anywhere; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.cs-table strong,.cs-identity > strong) { font-size:15px; font-weight:600; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.cs-table small,.cs-identity > small,.crm-invoice-table small) { font-size:13px; font-weight:400; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-pagination,.crm-assignments-pagination,.crm-pagination,.cs-pagination,.co-pagination) { font-size:13px; line-height:1.5; flex-wrap:wrap; gap:12px; padding-block:14px; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-pagination select,.crm-pagination select) { font-size:14px; min-height:38px; }
+
+  /* Overview and Staff use the same scale within their existing card designs. */
+  .crm-shell.crm-shell :is(.crm-kpi > span,.co-metric-top,.cs-metric > span,.crm-financial-cards span,.crm-profile-totals span) { font-size:14px; font-weight:500; line-height:1.5; }
+  .crm-shell.crm-shell :is(.crm-kpi > strong,.co-metric > strong,.cs-metric > strong) { font-size:30px; font-weight:700; line-height:1.25; letter-spacing:-.6px; }
+  .crm-shell.crm-shell :is(.crm-kpi > small,.co-metric-note,.cs-metric small,.crm-financial-cards small) { font-size:13px; font-weight:400; line-height:1.6; }
+  .crm-shell.crm-shell :is(.co-queue-title h2,.cs-heading h2) { font-size:21px; font-weight:700; line-height:1.4; letter-spacing:-.35px; }
+  .crm-shell.crm-shell :is(.co-queue-title p,.cs-heading p) { font-size:14px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .co-order strong { font-size:15px; font-weight:600; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.co-order small,.co-column-labels,.co-queue-scope,.co-count,.co-pagination,.cs-caption,.crm-assignments-caption) { font-size:13px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.co-order-person button,.co-order-total strong,.co-receipt strong) { font-size:15px; font-weight:600; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .co-order-rider :is(.crm-rider-status,.crm-badge) { font-size:13px; line-height:1.5; }
+  .crm-shell.crm-shell :is(.co-queue-heading,.co-queue-toolbar) { flex-wrap:wrap; gap:14px; }
+  .crm-shell.crm-shell .co-queue-tabs { gap:18px; }
+
+  /* Popup content and operational guidance */
+  .crm-dialog.crm-dialog > .ui-dialog-heading h2,
+  .bf-dialog.bf-crm > .ui-dialog-heading h2 { font-size:20px; font-weight:650; line-height:1.4; letter-spacing:-.25px; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-form > p,.crm-panel-body > p,.crm-address-cards p,.crm-assignments-detail p,.crm-timeline p,.crm-notice > span,.cs-audit p,.cs-decision-summary p,.crm-empty p,.crm-branch-reply,.crm-branch-audit li,.crm-essential-more p,.crm-essential-more ul,.crm-essential-more ol) { font-size:15px; font-weight:400; line-height:1.65; overflow-wrap:anywhere; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-callout,.crm-error,.cs-error,.crm-branch-note,.crm-branch-notice,.crm-stage-panel > p,.crm-incoming-caption,.crm-task-meta,.crm-ops-muted,.crm-proof-preview figcaption,.crm-footer,.cs-profile-heading p,.cs-decision-summary span,.co-receipt small,.crm-booking-slot small,.crm-essential-more small) { font-size:13px; line-height:1.65; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-timeline strong,.crm-notice strong,.crm-booking-slot strong,.crm-task strong,.crm-ops-toolbar strong) { font-size:15px; font-weight:600; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-timeline small,.crm-notice small,.crm-branch-audit small,.cs-audit small,.crm-ops-toolbar small) { font-size:13px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-stage-track strong,.crm-quick-links a,.crm-essential-contact,.crm-address-cards summary,.crm-reconciliation summary) { font-size:14px; font-weight:600; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-price-summary dl > div,.crm-price-line,.crm-line-editor,.crm-service-lines li,.crm-invoice-bottom dl > div,.crm-report-bars > div) { font-size:15px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-price-summary p,.crm-price-line small,.crm-check-row span,.crm-invoice-bottom p,.crm-invoice-paper > footer,.crm-offer-card p) { font-size:14px; line-height:1.65; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .crm-module-menu a { font-size:15px; font-weight:600; line-height:1.5; text-align:center; overflow-wrap:anywhere; }
+  .crm-shell.crm-shell .crm-toast { font-size:14px; line-height:1.6; }
+
+  /* Income and Expenses share finance components with Admin; scope every override. */
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) .bf-heading h2 { font-size:28px; font-weight:700; line-height:1.3; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) :is(.bf-heading p,.bf-field,.bf-context-note,.bf-note,.bf-error,.bf-rejection,.bf-review > p) { font-size:14px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) :is(.bf-eyebrow,.bf-result-count,.bf-readonly-label,.bf-row-primary small,.bf-row-date small,.bf-row-amount small,.bf-details small,.bf-history small,.bf-history li > div span,.bf-footer > span,.bf-files small) { font-size:13px; font-weight:400; line-height:1.6; }
+  .crm-shell.crm-shell .bf-metrics > div > span { font-size:14px; line-height:1.5; }
+  .crm-shell.crm-shell .bf-metrics > div > strong { font-size:28px; font-weight:700; line-height:1.3; }
+  .crm-shell.crm-shell .bf-metrics > div > small { font-size:13px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) :is(.bf-row-primary strong,.bf-row-date strong,.bf-row-amount strong,.bf-details dd,.bf-history li,.bf-files strong) { font-size:15px; font-weight:500; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) :is(.bf-status,.bf-pagination,.bf-details dt) { font-size:13px; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) .bf-search input { font-size:15px; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) .bf-search { min-height:44px; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) .bf-empty :is(strong,p) { font-size:15px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) .bf-pagination { flex-wrap:wrap; gap:12px; }
+}
+
+@media screen {
+  /* Adapt to usable content width rather than shrinking text in dense screens. */
+  .crm-shell.crm-shell .crm-main { container:crm-typography / inline-size; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-panel-heading,.crm-record-preview,.crm-assignments-order,.crm-assignments-rider,.crm-assignments-schedule) { min-width:0; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-details dd,.crm-record-detail dd,.crm-assignments-detail dd,.cs-details dd,.crm-price-summary dd) { min-width:0; overflow-wrap:anywhere; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-table-scroll,.crm-branch-lines) { min-width:0; max-width:100%; overflow-x:auto; }
+  .crm-shell.crm-shell .crm-command-bar { align-items:center; }
+  .crm-shell.crm-shell .crm-period { flex-wrap:wrap; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .crm-invoice-table { min-width:0; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .crm-invoice-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-detail dl,.crm-form,.crm-form-grid) { row-gap:18px; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) :is(.bf-grid,.bf-details) { gap:18px; }
+  .crm-dialog.crm-dialog .crm-form { gap:18px; }
+  .crm-dialog.crm-dialog .ui-dialog-heading { padding-block:16px; }
+  .crm-dialog.crm-dialog .cs-dialog-section { font-size:17px; font-weight:650; line-height:1.5; }
+  .crm-shell.crm-shell :is(.crm-financial-cards,.crm-profile-totals) strong { font-size:24px; font-weight:650; line-height:1.4; }
+  .crm-shell.crm-shell .cs-filters { gap:12px; }
+  .crm-shell.crm-shell .cs-filters label { flex-basis:150px; }
+
+  @container crm-typography (max-width:1000px) {
+    .crm-shell.crm-shell :is(.cs-summary,.co-metrics,.crm-kpi-strip) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .crm-shell.crm-shell .cs-table { display:block; }
+    .crm-shell.crm-shell .cs-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .crm-shell.crm-shell .cs-table tbody { display:block; }
+    .crm-shell.crm-shell .cs-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 20px; padding:16px 18px; border-bottom:1px solid var(--cs-line); }
+    .crm-shell.crm-shell .cs-table td { display:block; padding:0; border:0; }
+    .crm-shell.crm-shell .cs-table td::before { content:attr(data-label); display:block; margin-bottom:6px; font-size:13px; font-weight:500; line-height:1.5; color:var(--cs-muted); }
+    .crm-shell.crm-shell .cs-table td:last-child { grid-column:1/-1; }
+    .crm-shell.crm-shell .cs-table :is(td:first-child,td:last-child)::before { display:none; }
+  }
+  @container crm-typography (max-width:700px) {
+    .crm-shell.crm-shell :is(.crm-create-layout,.crm-order-detail-layout,.crm-detail-grid) { grid-template-columns:minmax(0,1fr); }
+    .crm-shell.crm-shell .crm-price-summary { position:static; }
+    .crm-shell.crm-shell .crm-assignments-filters label { flex-basis:160px; }
+    .crm-shell.crm-shell .crm-report-bars > div { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr); gap:12px; overflow-wrap:anywhere; }
+  }
+  @media (max-width:1000px) {
+    .crm-shell.crm-shell .crm-topbar-right { gap:12px; }
+    .crm-shell.crm-shell .crm-profile > div { display:none; }
+  }
+  @media (max-width:719px) {
+    .crm-shell.crm-shell .crm-page-intro h1 { font-size:28px; }
+    .crm-shell.crm-shell .crm-topbar { flex-wrap:wrap; gap:12px; }
+    .crm-shell.crm-shell .crm-topbar-right { flex:1 1 100%; width:100%; gap:12px; }
+    .crm-shell.crm-shell .crm-branch { flex:1; width:auto; min-width:0; max-width:none; }
+    .crm-shell.crm-shell .crm-branch select { width:100%; min-width:0; max-width:100%; font-size:16px; }
+    .crm-shell.crm-shell .crm-rail nav :is(a,.crm-more-nav) { font-size:12px; line-height:1.4; font-weight:600; min-height:63px; }
+    :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog, .bf-dialog.bf-crm) :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+    :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog, .bf-dialog.bf-crm) :is(.crm-form,.crm-panel-body,.cs-filters,.crm-assignments-filters,.bf-field,.bf-search,.crm-search,.crm-date,.crm-sort,.crm-record-pagination) :is(input,select,textarea) { font-size:16px; }
+    .crm-shell.crm-shell .crm-period { flex:1 1 160px; }
+    .crm-shell.crm-shell .crm-date { flex:1 1 160px; }
+    .crm-shell.crm-shell .crm-date input { width:100%; }
+    :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-summary,.crm-assignment-summary,.crm-incoming-row) { gap:12px; padding-block:16px; }
+    .crm-shell.crm-shell :is(.co-metric,.cs-metric,.crm-kpi) { padding:14px; }
+    .crm-shell.crm-shell :is(.co-metric > strong,.cs-metric > strong,.crm-kpi > strong) { font-size:28px; }
+    .crm-shell.crm-shell .co-queue-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px; }
+    .crm-shell.crm-shell :is(.co-queue-tabs,.cs-tabs) button { font-size:14px; line-height:1.5; padding-block:10px; }
+    .crm-shell.crm-shell .co-queue-title h2 { font-size:20px; }
+    :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .co-order-actions { gap:10px; }
+    :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-record-pagination,.crm-assignments-pagination,.co-pagination,.cs-pagination) > div { flex-wrap:wrap; gap:10px; }
+    .crm-dialog.crm-dialog .crm-details > div { grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr); gap:12px; }
+    :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .crm-record-detail dl > div { grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr); gap:12px; }
+    .crm-dialog.crm-dialog .crm-record-detail .is-actions { display:block; }
+    .crm-dialog.crm-dialog .crm-form { padding:18px 16px; }
+    .crm-dialog.crm-dialog .crm-dialog-actions { flex-wrap:wrap; gap:10px; }
+    .crm-dialog.crm-dialog .crm-module-menu { padding:18px 16px; gap:12px; }
+    .crm-shell.crm-shell .crm-financial-cards { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .crm-shell.crm-shell .crm-financial-cards > div { padding:12px; }
+    .crm-shell.crm-shell .bf-metrics { grid-template-columns:minmax(0,1fr); gap:10px; }
+    .crm-shell.crm-shell .bf-metrics > div { display:flex; padding:14px 16px; gap:6px; }
+    .crm-shell.crm-shell .bf-pagination > div { flex-wrap:wrap; }
+    .bf-dialog.bf-crm .bf-footer { flex-wrap:wrap; gap:10px; }
+    .bf-dialog.bf-crm .bf-footer .bf-button { font-size:14px; }
+  }
+  @media (max-width:359px) {
+    .crm-shell.crm-shell :is(.cs-summary,.co-metrics,.crm-kpi-strip) { grid-template-columns:minmax(0,1fr); }
+    .crm-dialog.crm-dialog :is(.cs-details,.crm-details) > div { grid-template-columns:minmax(0,1fr); gap:4px; }
+    :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) .crm-record-detail dl > div { grid-template-columns:minmax(0,1fr); gap:4px; }
+  }
+}
+
+@media screen {
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-customer-summary h3,.crm-offer-card h3,.crm-invoice-bottom h3,.crm-assignments-detail h3) { font-size:18px; font-weight:650; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-assigned-rider-card small,.crm-assignments-detail dd small,.crm-assignments-history time,.crm-branch-totals span,.crm-branch-slots small,.crm-offer-card > strong small,.crm-collection-summary small) { font-size:13px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.crm-assignments-services li,.crm-assignments-history li strong,.crm-essential-notice strong,.crm-essential-notice p,.crm-invoice-parties strong,.crm-branch-tools > span,.crm-collection-summary > div > span,.crm-collection-summary p) { font-size:14px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .crm-dialog.crm-dialog) :is(.co-queue-tabs button > span,.cs-tabs button > span,.crm-assignments-tabs button > span) { font-size:13px; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) :is(.bf-upload strong,.bf-review h3,.bf-detail-heading h3) { font-size:17px; font-weight:650; line-height:1.5; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) :is(.bf-upload span,.bf-footer small,.bf-detail-heading span:not(.bf-status),.bf-detail-amount span,.bf-payment-summary) { font-size:13px; line-height:1.6; }
+  :is(.crm-shell.crm-shell, .bf-dialog.bf-crm) .bf-detail-amount > strong { font-size:28px; font-weight:700; line-height:1.3; overflow-wrap:anywhere; }
+  @media(max-width:719px) {
+    .crm-shell.crm-shell .crm-assignments-caption { flex-wrap:wrap; gap:8px; }
+    .bf-dialog.bf-crm :is(.bf-detail-heading,.bf-detail-amount,.bf-payment-summary) { flex-wrap:wrap; gap:12px; }
+    .bf-dialog.bf-crm .bf-files article { flex-wrap:wrap; }
+  }
+}

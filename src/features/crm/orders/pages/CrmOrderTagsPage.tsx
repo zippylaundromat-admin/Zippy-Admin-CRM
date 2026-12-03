@@ -1,12 +1,7 @@
-import { useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { useAdmin } from '@/features/admin/context/AdminContext'
-import { CrmMissing, CrmRecordHeader } from '../../components/CrmRecordHeader'
+import { Navigate, useParams } from 'react-router-dom'
+
+// Retain existing bookmarks without exposing the retired tag workspace.
 export function CrmOrderTagsPage() {
-  const { id } = useParams(), admin = useAdmin(), order = admin.state.orders.find(row => row.id === id), [type, setType] = useState('all')
-  if (!order) return <CrmMissing label="order" />
-  const bags = Array.from({ length: order.bagCount }, (_, index) => ({ id: `${order.id}-B${String(index + 1).padStart(2, '0')}`, kind: 'Bag', name: `Bag ${index + 1} of ${order.bagCount}`, detail: `${order.lines.length} service line${order.lines.length === 1 ? '' : 's'}` }))
-  const items = order.lines.flatMap((line, lineIndex) => Array.from({ length: line.unit === 'kg' ? 1 : line.quantity }, (_, index) => ({ id: `${order.id}-L${String(lineIndex + 1).padStart(2, '0')}-${String(index + 1).padStart(3, '0')}`, kind: line.unit === 'kg' ? 'Batch' : 'Item', name: line.name, detail: line.unit === 'kg' ? `${line.quantity} kg batch` : `${index + 1} of ${line.quantity} ${line.unit}` })))
-  const tags = type === 'bags' ? bags : type === 'items' ? items : [...bags, ...items]
-  return <><CrmRecordHeader title="A place for every piece" description={`${order.id} · ${order.snapshot.customer}. Human-readable demo tags; no scanning integration.`} back={`/crm/orders/${order.id}`} backLabel="Order details" actions={<button type="button" className="crm-button" disabled={order.status === 'Cancelled'} onClick={() => window.print()}>Print / save tags</button>} /><div className="crm-queue-tools"><div className="crm-tabs" role="group" aria-label="Tag type">{[{ value: 'all', label: 'All tags' }, { value: 'bags', label: 'Bag tags' }, { value: 'items', label: 'Item / weight batch tags' }].map(item => <button key={item.value} type="button" aria-pressed={type === item.value} onClick={() => setType(item.value)}>{item.label}</button>)}</div></div><section className="crm-print-document crm-tag-sheet"><header><h2>Zippy Laundry · {order.id}</h2><p>{order.snapshot.customer} · {order.snapshot.branch} · {order.status} · {tags.length} tags</p></header><div className="crm-tag-grid">{tags.map(tag => <article className="crm-tag" key={tag.id}><div><strong>ZIPPY / {tag.kind.toUpperCase()}</strong><span>{order.status === 'Cancelled' ? 'VOID' : 'CARE ID'}</span></div><h3>{tag.name}</h3><p>{tag.detail}</p><code>{tag.id}</code><footer><span>{order.snapshot.customer}</span><span>{order.snapshot.branch}</span></footer></article>)}</div></section></>
+  const { id } = useParams()
+  return <Navigate to={id ? `/crm/orders/${id}` : '/crm/orders'} replace />
 }

@@ -1,3 +1,4 @@
+import { adminContent } from './adminText'
 import { useId, useState, type ReactNode } from 'react'
 import { Icon } from '@/components/ui/Icon'
 import { EmptyState } from './Primitives'
@@ -46,18 +47,58 @@ export function DataTable<T extends { id: string }>({
     <div className="admin-table-wrap">
       {rows.length ? (
         <>
+          {columns.some((item) => item.sortValue) && (
+            <div className="admin-table-sort">
+              <label htmlFor={`${id}-sort`}>Sort by</label>
+              <select
+                id={`${id}-sort`}
+                value={sort?.key ?? ''}
+                onChange={(event) => {
+                  setSort(
+                    event.target.value
+                      ? { key: event.target.value, asc: true }
+                      : null,
+                  )
+                  setPage(1)
+                }}
+              >
+                <option value="">Default order</option>
+                {columns
+                  .filter((item) => item.sortValue)
+                  .map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.label}
+                    </option>
+                  ))}
+              </select>
+              <button
+                type="button"
+                className="admin-text-button"
+                disabled={!sort}
+                onClick={() => {
+                  if (sort) setSort({ ...sort, asc: !sort.asc })
+                  setPage(1)
+                }}
+                aria-label={sort?.asc ? 'Sort descending' : 'Sort ascending'}
+              >
+                {sort?.asc ? 'Ascending' : 'Descending'}
+              </button>
+            </div>
+          )}
           <div
             className="admin-table-scroll"
             role="region"
             aria-label={label}
             tabIndex={0}
           >
-            <table className="admin-table">
+            <table className="admin-table" role="table">
               <caption className="sr-only">{label}</caption>
-              <thead>
-                <tr>
+              <thead role="rowgroup">
+                <tr role="row">
                   {columns.map((item) => (
                     <th
+                      scope="col"
+                      role="columnheader"
                       key={item.key}
                       className={item.align === 'right' ? 'text-right' : ''}
                       aria-sort={
@@ -95,15 +136,17 @@ export function DataTable<T extends { id: string }>({
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {ordered.slice(start, start + size).map((row) => (
-                  <tr key={row.id}>
+                  <tr key={row.id} role="row">
                     {columns.map((item) => (
                       <td
+                        role="cell"
                         key={item.key}
+                        data-label={item.label}
                         className={item.align === 'right' ? 'text-right' : ''}
                       >
-                        {item.render(row)}
+                        {adminContent(item.render(row))}
                       </td>
                     ))}
                   </tr>

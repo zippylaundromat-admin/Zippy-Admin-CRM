@@ -1,6 +1,7 @@
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useState, type FormEvent } from 'react'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 import { orderDue } from '@/features/orders/utils/orderPricing'
@@ -72,7 +73,7 @@ export function DeliveryActionDialog({
               />
               <span>
                 I acknowledge {money(orderDue(order))} is outstanding and want
-                to complete this demo delivery with dues remaining.
+                to complete this delivery with dues remaining.
               </span>
             </label>
           )}
@@ -87,10 +88,8 @@ export function DeliveryActionDialog({
           </p>
         )}
         <div className="admin-form-actions">
-          <Button variant="secondary" onClick={onClose}>
-            Go back
-          </Button>
-          <Button type="submit">Confirm demo action</Button>
+          <AdminBackButton onClick={onClose}>Go back</AdminBackButton>
+          <Button type="submit">Confirm action</Button>
         </div>
       </form>
     </Dialog>

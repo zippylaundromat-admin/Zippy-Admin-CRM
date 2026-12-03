@@ -17,7 +17,7 @@ import { seedCustomers } from '@/features/customers/data/seedCustomers'
 import { seedCatalogue } from '@/features/catalogue/data/seedCatalogue'
 import { createSeedOrders } from '@/features/dashboard/data/seedOrders'
 import { makeId } from '@/utils/date'
-function initialState(): AdminState {
+function initialState(cleanLabels = false): AdminState {
   const operations = seedOperations(
     createSeedOrders(),
     seedCustomers,
@@ -27,8 +27,8 @@ function initialState(): AdminState {
   const orders = operations.orders
   return {
     ...operations,
-    branches: seedBranches.map((row) => ({ ...row })),
-    customers: seedCustomers.map((row) => ({ ...row })),
+    branches: seedBranches.map((row) => ({ ...row, email: cleanLabels ? row.email.replace(/\.demo$/i, '.example') : row.email })),
+    customers: seedCustomers.map((row) => ({ ...row, email: cleanLabels ? row.email.replace(/\.demo$/i, '.example') : row.email })),
     catalogue: seedCatalogue.map((row) => ({ ...row })),
     orders,
     profileName: 'Nishant ingle',
@@ -79,8 +79,8 @@ function initialState(): AdminState {
     ],
   }
 }
-export function AdminProvider({ children }: { children: ReactNode }) {
-  const [state, setReactState] = useState(initialState)
+export function AdminProvider({ children, cleanLabels = false }: { children: ReactNode; cleanLabels?: boolean }) {
+  const [state, setReactState] = useState(() => initialState(cleanLabels))
   const stateRef = useRef(state)
   function setState(update: SetStateAction<AdminState>) {
     const next =
@@ -228,6 +228,30 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     )
     return null
   }
+  function removeRecord(kind: 'branch' | 'product', id: string) {
+    if (!cleanLabels) return 'This action is only available in the Admin workspace.'
+    const current = stateRef.current
+    if (kind === 'product') {
+      const item = current.catalogue.find(row => row.id === id)
+      if (!item) return 'This product no longer exists.'
+      if (item.status === 'Active') return 'Deactivate this product before deleting it.'
+      if (current.orders.some(order => order.itemId === id || order.lines.some(line => line.itemId === id)))
+        return 'This product is linked to orders. Keep it inactive to preserve order history.'
+      setState(previous => ({ ...previous, catalogue: previous.catalogue.filter(row => row.id !== id) }))
+      notify(`${item.name} deleted.`)
+    } else {
+      const branch = current.branches.find(row => row.id === id)
+      if (!branch) return 'This branch no longer exists.'
+      if (branch.status === 'Active') return 'Deactivate this branch before deleting it.'
+      const linked = [current.orders, current.customers, current.payments, current.refunds, current.ledger, current.agents, current.deliveries]
+      if (linked.some(rows => rows.some(row => row.branchId === id)))
+        return 'This branch has linked records. Keep it inactive to preserve its history.'
+      setState(previous => ({ ...previous, branches: previous.branches.filter(row => row.id !== id), notices: previous.notices.filter(row => row.branchId !== id), tasks: previous.tasks.filter(row => row.branchId !== id) }))
+      if (branchId === id) setBranchId('all')
+      notify(`${branch.name} deleted.`)
+    }
+    return null
+  }
   return (
     <AdminContext.Provider
       value={{
@@ -240,6 +264,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         orderId,
         openOrder,
         closeOrder: () => openOrder(null),
+        removeRecord,
         saveBranch,
         saveCustomer,
         saveItem,
@@ -291,7 +316,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         },
         resetDemo: () => {
           window.dispatchEvent(new CustomEvent('zippy:management-reset'))
-          setState(initialState())
+          setState(initialState(cleanLabels))
           setBranchId('all')
           openOrder(null)
           notify('Demo workspace reset to its original sample records.')

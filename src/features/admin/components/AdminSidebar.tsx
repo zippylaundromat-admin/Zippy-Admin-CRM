@@ -7,37 +7,63 @@ const links: { label: string; to: string; icon: IconName; group: string }[] = [
   { label: 'Orders', to: '/orders', icon: 'receipt', group: 'OPERATIONS' },
   { label: 'Billing', to: '/billing', icon: 'coins', group: 'OPERATIONS' },
   {
-    label: 'Delivery operations',
+    label: 'Delivery',
     to: '/delivery',
     icon: 'truck',
     group: 'OPERATIONS',
   },
   { label: 'Payments', to: '/payments', icon: 'wallet', group: 'OPERATIONS' },
   {
-    label: 'Customer wallets',
+    label: 'Wallets',
     to: '/wallet',
-    icon: 'users',
+    icon: 'wallet',
     group: 'OPERATIONS',
   },
-  { label: 'Service desk', to: '/service-desk', icon: 'help', group: 'OPERATIONS' },
+  {
+    label: 'Service desk',
+    to: '/service-desk',
+    icon: 'help',
+    group: 'OPERATIONS',
+  },
   { label: 'Branches', to: '/branches', icon: 'building', group: 'MANAGEMENT' },
   { label: 'Customers', to: '/customers', icon: 'users', group: 'MANAGEMENT' },
   {
-    label: 'Service & item catalogue',
+    label: 'Products',
     to: '/catalogue',
     icon: 'layers',
     group: 'MANAGEMENT',
   },
-  { label: 'Staff & attendance', to: '/staff', icon: 'users', group: 'BUSINESS' },
+  { label: 'Staff', to: '/staff', icon: 'users', group: 'BUSINESS' },
   { label: 'Inventory', to: '/inventory', icon: 'layers', group: 'BUSINESS' },
   { label: 'Expenses', to: '/expenses', icon: 'wallet', group: 'BUSINESS' },
+  { label: 'Income', to: '/income', icon: 'coins', group: 'BUSINESS' },
   { label: 'Offers', to: '/offers', icon: 'sparkle', group: 'BUSINESS' },
-  { label: 'Franchise & royalty', to: '/franchise', icon: 'building', group: 'BUSINESS' },
+  { label: 'Franchise', to: '/franchise', icon: 'building', group: 'BUSINESS' },
   { label: 'Reports', to: '/reports', icon: 'chart', group: 'ADMINISTRATION' },
-  { label: 'Staff Accounts', to: '/staff-accounts', icon: 'users', group: 'ADMINISTRATION' },
-  { label: 'User permissions', to: '/permissions', icon: 'shield', group: 'ADMINISTRATION' },
-  { label: 'Audit logs', to: '/audit-logs', icon: 'list', group: 'ADMINISTRATION' },
-  { label: 'Settings', to: '/settings', icon: 'filter', group: 'ADMINISTRATION' },
+  {
+    label: 'Accounts',
+    to: '/staff-accounts',
+    icon: 'users',
+    group: 'ADMINISTRATION',
+  },
+  {
+    label: 'Permissions',
+    to: '/permissions',
+    icon: 'shield',
+    group: 'ADMINISTRATION',
+  },
+  {
+    label: 'Audit logs',
+    to: '/audit-logs',
+    icon: 'list',
+    group: 'ADMINISTRATION',
+  },
+  {
+    label: 'Settings',
+    to: '/settings',
+    icon: 'filter',
+    group: 'ADMINISTRATION',
+  },
 ]
 export function AdminSidebar({
   collapsed = false,
@@ -62,11 +88,7 @@ export function AdminSidebar({
       >
         {collapsed ? <BrandMark /> : <BrandLockup />}
       </NavLink>
-      {!collapsed && (
-        <span className="admin-sidebar-edition">
-          SUPER ADMIN <span>DEMO</span>
-        </span>
-      )}
+      {!collapsed && <span className="admin-sidebar-edition">SUPER ADMIN</span>}
       <nav className="admin-sidebar-nav" aria-label="Admin navigation">
         {links.map((link, index) => (
           <div key={link.to}>
@@ -92,18 +114,6 @@ export function AdminSidebar({
         ))}
       </nav>
       <div className="admin-sidebar-bottom">
-        {!collapsed && (
-          <div className="admin-sidebar-help">
-            <span>
-              <Icon name="sparkle" size={21} />
-            </span>
-            <strong>A little clarity goes a long way.</strong>
-            <p>Everything you need for a well-run day.</p>
-            <button type="button" onClick={onHelp}>
-              Workspace guide
-            </button>
-          </div>
-        )}
         <button
           type="button"
           className="admin-sidebar-utility"
@@ -111,7 +121,7 @@ export function AdminSidebar({
           title="Workspace help"
         >
           <Icon name="help" size={19} />
-          {!collapsed && <span>Help & demo guide</span>}
+          {!collapsed && <span>Help</span>}
         </button>
         {onCollapse && (
           <button
@@ -128,11 +138,6 @@ export function AdminSidebar({
             />
             {!collapsed && <span>Collapse sidebar</span>}
           </button>
-        )}
-        {!collapsed && (
-          <p className="admin-sidebar-footnote">
-            Made for a fresher kind of business.
-          </p>
         )}
       </div>
     </div>

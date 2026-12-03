@@ -1,0 +1,222 @@
+/* Order detail only: no changes to the order list or other Admin screens. */
+.admin-order-detail > .admin-page-heading {
+  gap: 12px 16px;
+}
+.admin-order-detail > .admin-page-heading .admin-heading-actions {
+  align-items: center;
+}
+.admin-order-detail > .admin-two-column {
+  align-items: stretch;
+  gap: 16px;
+}
+.admin-order-detail > .admin-two-column > .admin-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.admin-order-detail > .admin-two-column:last-of-type {
+  margin-bottom: 0;
+}
+.admin-order-detail .admin-panel-heading {
+  min-height: 52px;
+  align-content: center;
+  padding: 12px 16px;
+}
+.admin-order-detail .admin-panel-heading > div {
+  min-width: 0;
+}
+.admin-order-detail .ops-status-strip {
+  align-items: start;
+  gap: 12px 16px;
+  padding: 12px 16px;
+}
+.admin-order-detail .ops-status-strip > span {
+  gap: 4px;
+}
+.admin-order-detail .ops-status-strip strong {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.admin-order-detail .admin-table.ops-line-table {
+  min-width: 0;
+  table-layout: fixed;
+}
+.admin-order-detail .ops-line-table :is(th, td) {
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.admin-order-detail .ops-line-table :is(th, td):first-child {
+  width: 40%;
+}
+.admin-order-detail .ops-line-table :is(th, td):not(:first-child) {
+  width: 20%;
+}
+.admin-order-detail .ops-line-table :is(th, td):nth-child(n + 3) {
+  text-align: right;
+}
+.admin-order-detail .ops-totals {
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-border);
+}
+.admin-order-detail .ops-totals > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  align-items: baseline;
+  gap: 12px;
+}
+.admin-order-detail .ops-totals dd {
+  margin: 0;
+}
+.admin-order-detail .order-detail-customer > .admin-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  padding-bottom: 12px;
+}
+.admin-order-detail .order-detail-customer .admin-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-block: 8px;
+}
+.admin-order-detail .order-detail-customer .admin-details > div:nth-child(3),
+.admin-order-detail .order-detail-customer .admin-details > div:last-child {
+  grid-column: 1 / -1;
+}
+.admin-order-detail .order-detail-customer .admin-details dd {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.admin-order-detail .ops-inline-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-border);
+}
+.admin-order-detail .ops-inline-actions:empty {
+  display: none;
+}
+.admin-order-detail .ops-inline-actions > button {
+  min-width: 0;
+  min-height: 40px;
+  height: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.admin-order-detail .ops-inline-actions > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.admin-order-detail .ops-timeline {
+  margin: 0;
+  padding: 0 16px 12px;
+}
+.admin-order-detail .ops-timeline li {
+  padding-block: 4px 12px;
+}
+.admin-order-detail .ops-timeline li:last-child {
+  padding-bottom: 0;
+}
+.admin-order-detail .ops-timeline small {
+  margin-top: 4px;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+}
+.admin-order-detail .orders-history-toggle {
+  align-self: flex-start;
+  margin: auto 16px 8px;
+  padding-block: 6px;
+}
+.admin-order-detail .ops-assignment-list > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.admin-order-detail .ops-assignment-list > a:last-child {
+  border-bottom: 0;
+}
+.admin-order-detail .ops-cancel-callout {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  line-height: 1.5;
+}
+.admin-order-detail .admin-dialog .admin-field {
+  min-width: 0;
+  gap: 6px;
+}
+.admin-order-detail .admin-dialog .admin-field :is(input, select, textarea) {
+  min-width: 0;
+  border-radius: 8px;
+}
+@container admin-content (max-width: 760px) {
+  .admin-order-detail > .admin-two-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-order-detail > .admin-page-heading .admin-heading-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@container admin-content (max-width: 480px) {
+  .admin-order-detail .ops-line-table,
+  .admin-order-detail .ops-line-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .admin-order-detail .ops-line-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .admin-order-detail .ops-line-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .admin-order-detail .ops-line-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .admin-order-detail .ops-line-table td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .admin-order-detail .ops-line-table td:first-child {
+    grid-column: 1 / -1;
+    width: auto;
+    font-weight: 700;
+  }
+  .admin-order-detail .ops-line-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+  .admin-order-detail .ops-line-table td:first-child::before {
+    display: none;
+  }
+  .admin-order-detail .ops-assignment-list > a {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}

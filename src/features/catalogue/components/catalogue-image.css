@@ -1,0 +1,20 @@
+.admin-dialog .admin-product-upload { display:grid; grid-template-columns:120px minmax(0,1fr); gap:16px; align-items:center; padding:16px; margin-bottom:18px; border:1px solid #dce8ef; border-radius:12px; background:#f8fbfd; }
+.admin-dialog .admin-product-image-preview { display:grid; place-items:center; width:120px; height:120px; margin:0; border:1px solid #dbe6ed; border-radius:10px; overflow:hidden; background:#fff; color:#7c98a8; }
+.admin-dialog .admin-product-image-preview img { display:block; width:100%; height:100%; object-fit:contain; }
+.admin-dialog .admin-product-upload-content { min-width:0; }
+.admin-dialog .admin-product-upload-content > label { display:block; font-size:14px; color:#274458; font-weight:700; margin-bottom:7px; }
+.admin-dialog .admin-product-upload-content > input[type=file] { display:block; max-width:100%; min-width:0; width:100%; padding:8px; border:1px solid #cbdce7; border-radius:8px; background:#fff; font-size:13px; color:#31546a; }
+.admin-dialog .admin-product-upload-content > input[type=file]::file-selector-button { margin-right:10px; border:1px solid #bfdeed; border-radius:6px; padding:6px 9px; background:#eef8fd; color:#0078ad; font:inherit; font-weight:650; cursor:pointer; }
+.admin-dialog .admin-product-upload-content p { font-size:12px; color:#60798a; margin:7px 0 0; line-height:1.5; overflow-wrap:anywhere; }
+.admin-dialog .admin-product-upload-content .admin-product-image-meta { color:#31546a; font-size:13px; }
+.admin-dialog .admin-product-upload-content .admin-form-error { margin-top:8px; color:#ad3450; }
+.admin-dialog .admin-product-remove-image { margin-top:8px; padding:5px 0; min-height:32px; color:#ad3450; font-size:13px; font-weight:650; }
+.admin-shell .catalogue-item-icon > .admin-product-thumbnail { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.admin-shell .catalogue-price-preview > .admin-product-detail-image { display:block; width:min(100%,240px); height:180px; object-fit:contain; margin:0 auto 16px; border:1px solid #dce8ef; border-radius:12px; background:#fff; }
+@media(max-width:519px) {
+  .admin-dialog .admin-product-upload { grid-template-columns:minmax(0,1fr); padding:13px; gap:12px; }
+  .admin-dialog .admin-product-image-preview { width:100%; height:150px; }
+  .admin-dialog .admin-product-upload-content > input[type=file] { font-size:14px; }
+}
+
+.admin-shell .admin-category-field { display:grid; align-content:start; gap:12px; min-width:0; }

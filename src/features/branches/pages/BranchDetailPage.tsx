@@ -1,3 +1,6 @@
+import { BranchBookingSettings } from '@/features/admin/operations/ConfigurationPanels'
+import { RecordActions } from '@/components/admin/RecordActions'
+import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { BranchPaymentPolicyPanel } from '../components/BranchPaymentPolicyPanel'
 import { netCollections } from '@/features/payments/utils/finance'
 import { useState } from 'react'
@@ -27,11 +30,9 @@ export function BranchDetailPage() {
     return (
       <EmptyState
         as="h1"
-        title="This branch isn’t in the demo workspace."
+        title="This branch isn’t in the workspace."
         action={
-          <Link to="/branches" className="admin-text-button">
-            Back to branches
-          </Link>
+          <AdminBackButton to="/branches">Back to branches</AdminBackButton>
         }
       />
     )
@@ -65,18 +66,19 @@ export function BranchDetailPage() {
   ]
   return (
     <>
-      <Link to="/branches" className="admin-back-link">
-        Back to branches
-      </Link>
+      <AdminBackButton to="/branches">Back to branches</AdminBackButton>
       <PageHeading
         eyebrow={`${branch.code} · ${branch.city}`}
         title={branch.name}
         description={branch.address}
         actions={
-          <Button onClick={() => setEditing(true)}>
-            <Icon name="edit" size={17} />
-            Edit branch
-          </Button>
+          <>
+            <RecordActions kind="branch" id={branch.id} detail />
+            <Button onClick={() => setEditing(true)}>
+              <Icon name="edit" size={17} />
+              Edit branch
+            </Button>
+          </>
         }
       />
       <div className="admin-metrics four-metrics">
@@ -102,7 +104,7 @@ export function BranchDetailPage() {
         <MetricCard
           label="Collections"
           value={money(netCollections(admin.state, branch.id))}
-          note="30-day demo history"
+          note="30-day history"
           icon="wallet"
           tone="green"
         />
@@ -139,7 +141,7 @@ export function BranchDetailPage() {
                     ['Legal entity', branch.franchiseOwner],
                     ['Royalty', `${branch.royalty}%`],
                     ['Agreement start', displayDate(branch.openedOn)],
-                    ['Billing scope', 'Branch-level demo reporting'],
+                    ['Billing scope', 'Branch-level reporting'],
                   ]
                 : [
                     ['Ownership', 'Zippy company operated'],
@@ -164,7 +166,11 @@ export function BranchDetailPage() {
           label={`Customers at ${branch.name}`}
         />
       </Panel>
-      <BranchPaymentPolicyPanel key={`${branch.id}-${JSON.stringify(branch.paymentPolicy)}`} branch={branch} />
+      <BranchBookingSettings key={branch.id} id={branch.id} />
+      <BranchPaymentPolicyPanel
+        key={`${branch.id}-${JSON.stringify(branch.paymentPolicy)}`}
+        branch={branch}
+      />
       {editing && (
         <BranchForm initial={branch} onClose={() => setEditing(false)} />
       )}

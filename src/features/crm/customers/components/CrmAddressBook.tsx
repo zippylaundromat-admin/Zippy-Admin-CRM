@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/features/crm/components/CrmDialog'
 import { makeId } from '@/utils/date'
 import { useCrmAccess } from '../../access/CrmAccessContext'
 import { useCrmOperations } from '../../operations/context/CrmOperationsProvider'

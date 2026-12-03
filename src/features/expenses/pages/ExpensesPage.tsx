@@ -1,3 +1,2 @@
-import { EntityPage } from '@/features/management/components/EntityPage'
-import { expensesDefinition } from '../data/definition'
-export function ExpensesPage() { return <EntityPage definition={expensesDefinition} /> }
+import { AdminFinanceWorkspace } from '@/features/admin/finance/AdminFinanceWorkspace'
+export function ExpensesPage() { return <AdminFinanceWorkspace kind="expense" /> }

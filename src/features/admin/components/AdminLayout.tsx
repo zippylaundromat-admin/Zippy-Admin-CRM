@@ -1,8 +1,10 @@
+import { AdminRefreshButton } from './AdminRefreshButton'
+import { adminText } from '@/components/admin/adminText'
 import { useManagement } from '@/features/management/context/ManagementContext'
 import { text } from '@/features/management/types'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Popover } from '@/components/admin/Popover'
@@ -12,6 +14,7 @@ import { AdminSidebar } from './AdminSidebar'
 import { WorkspaceSearch } from './WorkspaceSearch'
 import { useAdmin } from '../context/AdminContext'
 import '../styles/admin.css'
+import '../styles/polish.css'
 export function AdminLayout() {
   const admin = useAdmin()
   const management = useManagement()
@@ -30,40 +33,75 @@ export function AdminLayout() {
   const parts = location.pathname.split('/').filter(Boolean)
   const module = parts[0] ?? 'dashboard'
   const titles: Record<string, string> = {
-    'service-desk': 'Service desk', support: 'Order support', reviews: 'Reviews', referrals: 'Referral rewards', privacy: 'Privacy requests', kyc: 'Staff KYC', advances: 'Salary advances',
-    'staff-accounts': 'Staff Accounts',
-    staff: 'Staff', inventory: 'Inventory', expenses: 'Expenses', offers: 'Offers', franchise: 'Franchise & royalty', reports: 'Reports', permissions: 'User permissions', 'audit-logs': 'Audit logs', settings: 'Settings',
+    'service-desk': 'Service desk',
+    support: 'Order support',
+    reviews: 'Reviews',
+    referrals: 'Referral rewards',
+    privacy: 'Privacy requests',
+    kyc: 'Staff KYC',
+    advances: 'Salary advances',
+    'staff-accounts': 'Accounts',
+    staff: 'Staff',
+    inventory: 'Inventory',
+    expenses: 'Expenses',
+    income: 'Income',
+    offers: 'Offers',
+    franchise: 'Franchise',
+    reports: 'Reports',
+    permissions: 'Permissions',
+    'audit-logs': 'Audit logs',
+    settings: 'Settings',
     dashboard: 'Dashboard',
     branches: 'Branches',
     customers: 'Customers',
-    catalogue: 'Service & item catalogue',
+    catalogue: 'Products',
     orders: 'Orders',
     billing: 'Billing',
-    delivery: 'Delivery operations',
+    delivery: 'Delivery',
     payments: 'Payments',
     wallet: 'Wallets',
   }
   const label = titles[module] ?? 'Workspace'
-  const managementModule = ['staff', 'inventory', 'expenses', 'offers', 'permissions'].includes(module) ? module as 'staff' | 'inventory' | 'expenses' | 'offers' | 'permissions' : null
-  const managedDetail = managementModule ? management.state.records[managementModule].find((row) => row.id === parts[1]) : undefined
-  const detail = module === 'service-desk' ? titles[parts[1] ?? 'support'] ?? 'Request' : managedDetail ? text(managedDetail, 'name') :
-    module === 'orders'
-      ? parts[1] === 'new'
-        ? 'Create order'
-        : admin.state.orders.find((row) => row.id === parts[1])?.id
-      : module === 'billing'
-        ? admin.state.orders.find((row) => row.id === parts[1])?.invoiceNumber
-        : module === 'delivery'
-          ? admin.state.deliveries.find((row) => row.id === parts[1])?.id
-          : module === 'payments'
-            ? parts[1] === 'collections'
-              ? 'Pending collections'
-              : admin.state.payments.find((row) => row.id === parts[1])?.id
-            : module === 'wallet' || module === 'customers'
-              ? admin.state.customers.find((row) => row.id === parts[1])?.name
-              : module === 'branches'
-                ? admin.state.branches.find((row) => row.id === parts[1])?.name
-                : admin.state.catalogue.find((row) => row.id === parts[1])?.name
+  const managementModule = [
+    'staff',
+    'inventory',
+    'expenses',
+    'offers',
+    'permissions',
+  ].includes(module)
+    ? (module as 'staff' | 'inventory' | 'expenses' | 'offers' | 'permissions')
+    : null
+  const managedDetail = managementModule
+    ? management.state.records[managementModule].find(
+        (row) => row.id === parts[1],
+      )
+    : undefined
+  const detail =
+    module === 'service-desk'
+      ? (titles[parts[1] ?? 'support'] ?? 'Request')
+      : managedDetail
+        ? text(managedDetail, 'name')
+        : module === 'orders'
+          ? parts[1] === 'new'
+            ? 'Create order'
+            : admin.state.orders.find((row) => row.id === parts[1])?.id
+          : module === 'billing'
+            ? admin.state.orders.find((row) => row.id === parts[1])
+                ?.invoiceNumber
+            : module === 'delivery'
+              ? admin.state.deliveries.find((row) => row.id === parts[1])?.id
+              : module === 'payments'
+                ? parts[1] === 'collections'
+                  ? 'Pending collections'
+                  : admin.state.payments.find((row) => row.id === parts[1])?.id
+                : module === 'wallet' || module === 'customers'
+                  ? admin.state.customers.find((row) => row.id === parts[1])
+                      ?.name
+                  : module === 'branches'
+                    ? admin.state.branches.find((row) => row.id === parts[1])
+                        ?.name
+                    : admin.state.catalogue.find((row) => row.id === parts[1])
+                        ?.name
   const notices = admin.state.notices.filter(
     (row) => admin.branchId === 'all' || row.branchId === admin.branchId,
   )
@@ -81,6 +119,19 @@ export function AdminLayout() {
     return () => observer.disconnect()
   }, [])
   useEffect(() => {
+    setDrawer(false)
+    setPanel(null)
+  }, [location.pathname])
+  useEffect(() => {
+    const viewport = window.matchMedia('(max-width: 1199px)')
+    const update = () => {
+      setCollapsed(viewport.matches)
+      setDrawer(false)
+    }
+    viewport.addEventListener('change', update)
+    return () => viewport.removeEventListener('change', update)
+  }, [])
+  useEffect(() => {
     document.title = `${detail ?? label} | Zippy Super Admin`
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [location.pathname, detail, label])
@@ -92,7 +143,7 @@ export function AdminLayout() {
   return (
     <div
       ref={shellRef}
-      className={`admin-shell ${collapsed ? 'sidebar-collapsed' : ''} ${management.state.settings.density === 'Compact' ? 'is-compact' : ''}`}
+      className={`admin-shell admin-redesigned ${collapsed ? 'sidebar-collapsed' : ''} ${management.state.settings.density === 'Compact' ? 'is-compact' : ''}`}
     >
       <a className="skip-link" href="#admin-page-content">
         Skip to content
@@ -140,6 +191,7 @@ export function AdminLayout() {
             </ol>
           </nav>
           <div className="admin-topbar-actions">
+            <AdminRefreshButton />
             <button
               type="button"
               className="admin-workspace-search"
@@ -204,8 +256,8 @@ export function AdminLayout() {
                             />
                           </span>
                           <span>
-                            <strong>{notice.title}</strong>
-                            <small>{notice.detail}</small>
+                            <strong>{adminText(notice.title)}</strong>
+                            <small>{adminText(notice.detail)}</small>
                           </span>
                           {!notice.read && <i aria-label="Unread" />}
                         </button>
@@ -236,7 +288,7 @@ export function AdminLayout() {
                 <div className="admin-profile-menu">
                   <div>
                     <strong>{admin.state.profileName}</strong>
-                    <small>Super Admin · Demo workspace</small>
+                    <small>Super Admin · workspace</small>
                   </div>
                   <button
                     type="button"
@@ -248,7 +300,7 @@ export function AdminLayout() {
                     }}
                   >
                     <Icon name="user" size={17} />
-                    View demo profile
+                    View profile
                   </button>
                   <button
                     type="button"
@@ -268,7 +320,7 @@ export function AdminLayout() {
                     }}
                   >
                     <Icon name="refresh" size={17} />
-                    Reset demo data
+                    Reset data
                   </button>
                   <Link to="/login" onClick={close}>
                     <Icon name="logout" size={17} />
@@ -284,9 +336,7 @@ export function AdminLayout() {
         </main>
         <footer className="admin-workspace-footer">
           <span>{management.state.settings.businessName} · Super Admin</span>
-          <span>
-            Static demo · Changes reset when you leave or reload this workspace
-          </span>
+          <span>Static workspace</span>
         </footer>
       </div>
       {drawer && (
@@ -307,7 +357,7 @@ export function AdminLayout() {
       {panel === 'search' && <WorkspaceSearch onClose={() => setPanel(null)} />}
       {panel === 'profile' && (
         <Dialog
-          title="Your demo profile"
+          title="Your profile"
           onClose={() => setPanel(null)}
           className="admin-dialog"
         >
@@ -339,14 +389,14 @@ export function AdminLayout() {
               </p>
             )}
             <p className="admin-callout">
-              Role: Super Admin. Profile changes are local to this demo; access
-              permissions are not being changed.
+              Role: Super Admin. Profile changes are local to this workspace;
+              access permissions are not being changed.
             </p>
             <div className="admin-form-actions">
               <Button variant="secondary" onClick={() => setPanel(null)}>
                 Cancel
               </Button>
-              <Button type="submit">Save demo profile</Button>
+              <Button type="submit">Save profile</Button>
             </div>
           </form>
         </Dialog>
@@ -373,7 +423,7 @@ export function AdminLayout() {
                   setPanel(null)
                 }}
               >
-                Reset demo workspace
+                Reset workspace
               </Button>
             </div>
           </div>
@@ -381,7 +431,7 @@ export function AdminLayout() {
       )}
       {panel === 'help' && (
         <Dialog
-          title="A thoughtfully connected workspace."
+          title="Workspace guide"
           onClose={() => setPanel(null)}
           className="admin-dialog"
         >
@@ -392,7 +442,7 @@ export function AdminLayout() {
             </p>
             <p>
               Add or edit records using each page’s forms. Open an order to
-              advance its demo stage or record a collection; the dashboard and
+              advance its stage or record a collection; the dashboard and
               customer totals update together.
             </p>
             <p>
@@ -402,10 +452,8 @@ export function AdminLayout() {
               route assignments control their order’s tracking.
             </p>
             <p className="admin-callout">
-              Parts 1–2 cover Dashboard, Branches, Customers, Catalogue, Orders,
-              Billing, Delivery, Payments and Wallets. All records are
-              fictional, live only in memory, and never reach a backend. Login
-              is a separate static preview, not an access-control boundary.
+              Records are stored locally for this session. Payments, messages
+              and delivery updates do not contact external services.
             </p>
             <Button variant="secondary" onClick={() => setPanel(null)}>
               Got it
@@ -417,7 +465,7 @@ export function AdminLayout() {
       {admin.message && (
         <div className="admin-toast" role="status">
           <Icon name="checkCircle" size={20} />
-          <p>{admin.message}</p>
+          <p>{adminText(admin.message)}</p>
           <button
             type="button"
             aria-label="Dismiss update"

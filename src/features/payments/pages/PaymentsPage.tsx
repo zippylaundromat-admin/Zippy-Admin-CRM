@@ -132,8 +132,8 @@ export function PaymentsPage() {
     <>
       <PageHeading
         eyebrow="THOUGHTFUL RECORDS. CLEARER MONEY FLOW."
-        title="Payments & refunds."
-        description="A traceable history of demo payment attempts, receipts and refund decisions."
+        title="Payments"
+        description="A traceable history of payment attempts, receipts and refund decisions."
         actions={
           <Link className="ops-primary-button" to="/payments/collections">
             Pending collections

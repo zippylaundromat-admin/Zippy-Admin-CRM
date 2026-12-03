@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/features/crm/components/CrmDialog'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import type { AdminCustomer } from '@/types/admin'
 import { dayKey, makeId } from '@/utils/date'

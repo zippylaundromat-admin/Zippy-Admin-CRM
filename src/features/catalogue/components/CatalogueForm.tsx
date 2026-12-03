@@ -1,10 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { CatalogueItem } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
-import { Dialog } from '@/components/ui/Dialog'
+import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 import { makeId } from '@/utils/date'
+import { Icon } from '@/components/ui/Icon'
+import { getProductImage, readProductImage, type AdminCatalogueItem } from '../data/productImage'
+import { catalogueCategories } from '../data/categories'
+import './catalogue-image.css'
 export function CatalogueForm({
   initial,
   onClose,
@@ -13,7 +17,7 @@ export function CatalogueForm({
   onClose: () => void
 }) {
   const admin = useAdmin()
-  const [draft, setDraft] = useState<CatalogueItem>(() =>
+  const [draft, setDraft] = useState<AdminCatalogueItem>(() =>
     initial
       ? { ...initial }
       : {
@@ -29,16 +33,63 @@ export function CatalogueForm({
           status: 'Active',
         },
   )
+  const [imageError, setImageError] = useState(''), [readingImage, setReadingImage] = useState(false), imageRequest = useRef(0), imageInputId = useId()
+  const preview = getProductImage(draft)
+  useEffect(() => () => { imageRequest.current += 1 }, [])
+  const [manualCategory, setManualCategory] = useState(false)
+  const categories = catalogueCategories(admin.state.catalogue)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
   function update<K extends keyof CatalogueItem>(
     key: K,
     value: CatalogueItem[K],
   ) {
     setDraft((previous) => ({ ...previous, [key]: value }))
     setError('')
+    setConfirming(false)
+  }
+  async function selectImage(file: File | undefined) {
+    if (!file) return
+    const request = ++imageRequest.current
+    setReadingImage(true)
+    setImageError('')
+    setConfirming(false)
+    try {
+      const image = await readProductImage(file)
+      if (request !== imageRequest.current) return
+      setDraft(previous => ({ ...previous, image }))
+    } catch (problem) {
+      if (request === imageRequest.current) setImageError(problem instanceof Error ? problem.message : 'Unable to open this image.')
+    } finally {
+      if (request === imageRequest.current) setReadingImage(false)
+    }
+  }
+  function removeImage() {
+    imageRequest.current += 1
+    setReadingImage(false)
+    setImageError('')
+    setConfirming(false)
+    setDraft(previous => { const next = { ...previous }; delete next.image; return next })
   }
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (readingImage) { setError('Wait for the product image preview before saving.'); return }
+    if (
+      initial?.status === 'Active' &&
+      draft.status !== 'Active' &&
+      !confirming
+    ) {
+      setConfirming(true)
+      return
+    }
+    save()
+  }
+  function save() {
+    const category = draft.category.trim().replace(/\s+/g, ' ')
+    if (category.length < 2 || category.length > 50) {
+      setError('Enter a category name between 2 and 50 characters.')
+      return
+    }
     if (draft.name.trim().length < 2 || draft.description.trim().length < 8) {
       setError(
         'Enter a service name and a helpful description of at least eight characters.',
@@ -59,6 +110,7 @@ export function CatalogueForm({
     }
     const problem = admin.saveItem({
       ...draft,
+      category: categories.find(name => name.toLowerCase() === category.toLowerCase()) ?? category,
       code: draft.code.trim().toUpperCase(),
       name: draft.name.trim(),
       description: draft.description.trim(),
@@ -72,14 +124,22 @@ export function CatalogueForm({
   }
   return (
     <Dialog
-      title={initial ? 'Edit service or item' : 'Add a little more care.'}
+      title={initial ? 'Edit product' : 'Add product'}
       onClose={onClose}
       className="admin-dialog admin-dialog-wide"
     >
       <form className="admin-dialog-body" onSubmit={submit}>
-        <p className="admin-form-intro">
-          Global catalogue settings apply across your demo branch network.
-        </p>
+        <section className="admin-product-upload" aria-label="Product image upload">
+          <figure className="admin-product-image-preview">{preview ? <img src={preview.dataUrl} alt={`${draft.name || 'Product'} preview`} /> : <Icon name="shirt" size={36} />}</figure>
+          <div className="admin-product-upload-content">
+            <label htmlFor={imageInputId}>Product image <span>(optional)</span></label>
+            <input id={imageInputId} type="file" accept="image/jpeg,image/png,image/webp" aria-describedby={`${imageInputId}-help${imageError ? ` ${imageInputId}-error` : ''}`} aria-invalid={!!imageError} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void selectImage(file) }} />
+            <p id={`${imageInputId}-help`}>JPEG, PNG or WebP · up to 5 MB</p>
+            {readingImage && <p role="status">Preparing image preview…</p>}
+            {preview && <><p className="admin-product-image-meta">{preview.name} · {preview.width} × {preview.height}</p><button type="button" className="admin-product-remove-image" onClick={removeImage}>Remove image</button></>}
+            {imageError && <p id={`${imageInputId}-error`} className="admin-form-error" role="alert">{imageError}</p>}
+          </div>
+        </section>
         <div className="admin-form-grid">
           <Field label="Service / item name">
             <input
@@ -105,22 +165,31 @@ export function CatalogueForm({
               placeholder="WF-PR"
             />
           </Field>
-          <Field label="Category">
-            <select
-              value={draft.category}
-              onChange={(event) =>
-                update(
-                  'category',
-                  event.target.value as CatalogueItem['category'],
-                )
-              }
-            >
-              <option>Laundry</option>
-              <option>Dry cleaning</option>
-              <option>Ironing</option>
-              <option>Premium care</option>
-            </select>
-          </Field>
+          <div className="admin-category-field">
+            <Field label="Category">
+              <select
+                value={manualCategory ? '' : draft.category}
+                onChange={(event) => {
+                  const manual = event.target.value === ''
+                  setManualCategory(manual)
+                  update('category', manual ? '' : event.target.value)
+                }}
+              >
+                {categories.map(category => <option key={category} value={category}>{category}</option>)}
+                <option value="">+ Add category manually</option>
+              </select>
+            </Field>
+            {manualCategory && <Field label="New category name">
+              <input
+                required
+                minLength={2}
+                maxLength={50}
+                value={draft.category}
+                onChange={event => update('category', event.target.value)}
+                placeholder="e.g. Shoe cleaning"
+              />
+            </Field>}
+          </div>
           <Field label="Pricing unit">
             <select
               value={draft.unit}
@@ -209,15 +278,33 @@ export function CatalogueForm({
           </p>
         )}
         <p className="admin-callout">
-          Rates are demo base prices in INR; taxes are not configured. Existing
+          Rates are base prices in INR; taxes are not configured. Existing
           orders retain their recorded rates, quantities and due dates.
         </p>
+        {confirming && (
+          <p className="admin-callout" role="alert">
+            Deactivate this product? New orders will no longer be able to use
+            it. Existing records and history remain available. Confirm below to
+            save.
+          </p>
+        )}
         <div className="admin-form-actions">
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
+          <Button
+            variant="secondary"
+            onClick={() => (confirming ? setConfirming(false) : onClose())}
+          >
+            {confirming ? 'Keep editing' : 'Cancel'}
           </Button>
-          <Button type="submit">
-            {initial ? 'Save catalogue changes' : 'Add demo service'}
+          <Button
+            type="submit"
+            disabled={readingImage}
+            className={confirming ? 'admin-danger-button' : undefined}
+          >
+            {confirming
+              ? 'Deactivate and save'
+              : initial
+                ? 'Save catalogue changes'
+                : 'Add service'}
           </Button>
         </div>
       </form>
