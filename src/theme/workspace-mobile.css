@@ -1,0 +1,196 @@
+/* Phone-only presentation. No declarations apply at 720px+ or when printing. */
+@media screen and (max-width:719px) {
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) {
+    width:100%; min-width:0; max-width:100%; font-size:15px; line-height:1.6;
+  }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm) *,
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm) *::before,
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm) *::after { box-sizing:border-box; min-width:0; }
+  .admin-shell.admin-redesigned .admin-main { margin-left:0; width:100%; }
+  .admin-shell.admin-redesigned .admin-content { width:100%; padding:20px 12px 16px; }
+  .crm-shell.crm-shell .crm-workspace { width:100%; margin-left:0; padding-bottom:calc(80px + env(safe-area-inset-bottom)); }
+  .crm-shell.crm-shell .crm-main { width:100%; padding:20px 12px 16px; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) :is(.admin-page-heading,.dashboard-heading,.bf-heading,.crm-page-intro,.crm-record-header) { gap:14px; flex-wrap:wrap; align-items:flex-start; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) :is(.admin-page-heading h1,.dashboard-heading h1,.create-order-heading h1,.bf-heading h2,.crm-page-intro h1) { font-size:28px; line-height:1.25; letter-spacing:-.6px; overflow-wrap:anywhere; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) :is(.admin-heading-actions,.bf-actions,.crm-page-actions,.crm-record-actions) { width:100%; flex-wrap:wrap; gap:10px; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) :is(.admin-heading-actions,.crm-page-actions,.crm-record-actions) > :is(button,a) { flex:1 1 140px; }
+
+  /* Touch targets and fields retain their existing variants and single borders. */
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.ops-primary-button,.ops-secondary-button,.rounded-control,.bf-button,.crm-button,.crm-text-button,.admin-text-button,.cs-view,.cs-approve,.cs-reject,.co-view,.co-assign,.co-view-all,.af-approve,.af-reject,.kyc-review-button,.crm-operation-actions > button) {
+    min-height:44px; max-width:100%; padding-block:10px; font-size:14px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; word-break:normal; text-align:center;
+  }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-icon-button,.ui-icon-button,.bf-icon-button) { width:44px; height:44px; min-width:44px; min-height:44px; flex-shrink:0; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) { font-size:16px; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-field,.aop-field,.bf-field,.crm-form label,.cs-filters label) { gap:8px; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-search,.bf-search,.crm-search,.crm-date,.crm-branch,.admin-branch-select) { min-width:0; max-width:100%; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) :is(.admin-toolbar,.accounts-filters,.desk-filters,.crm-queue-tools,.crm-assignments-filters,.cs-filters,.bf-toolbar) { gap:12px; flex-wrap:wrap; align-items:flex-end; }
+  .admin-shell.admin-redesigned :is(.admin-toolbar,.accounts-filters,.desk-filters) { padding-inline:16px; }
+  .admin-shell.admin-redesigned :is(.admin-toolbar,.accounts-filters,.desk-filters) > :is(select,input,label) { flex:1 1 150px; max-width:100%; }
+  .admin-shell.admin-redesigned :is(.admin-toolbar,.accounts-filters,.desk-filters) > .admin-search { flex-basis:100%; }
+  .admin-shell.admin-redesigned .m3-inline-label { display:grid; gap:8px; }
+  .admin-shell.admin-redesigned .m3-policy > label { flex-wrap:wrap; gap:10px; }
+  .admin-shell.admin-redesigned .m3-policy > label > select { width:100%; }
+
+  /* Existing navigation opens as bounded, dismissible drawers. */
+  .admin-shell.admin-redesigned .admin-sidebar { display:none; }
+  .admin-shell.admin-redesigned .admin-topbar { padding:10px 12px; gap:10px; }
+  .admin-shell.admin-redesigned .admin-topbar-actions { gap:8px; }
+  .admin-shell.admin-redesigned .admin-branch-select { flex:1; }
+  .admin-shell.admin-redesigned .admin-topbar-actions :is(.admin-workspace-search,.admin-refresh-button,.admin-popover-trigger) { min-width:40px; min-height:44px; }
+  .admin-shell.admin-redesigned .admin-topbar-actions .admin-workspace-search { width:40px; }
+  .admin-shell.admin-redesigned .admin-drawer {
+    width:min(340px,calc(100vw - 24px)); max-width:calc(100vw - 24px); height:100dvh; max-height:100dvh;
+    margin:0 auto 0 0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border-radius:0; overflow-y:auto; overscroll-behavior:contain;
+  }
+  .admin-shell.admin-redesigned .admin-drawer > .ui-dialog-heading { position:sticky; top:0; z-index:4; padding:12px 16px; background:white; }
+  .admin-shell.admin-redesigned .admin-drawer .admin-sidebar-inner { height:auto; overflow:visible; padding:16px; }
+  .admin-shell.admin-redesigned .admin-drawer .admin-nav-link { min-height:48px; font-size:15px; }
+  .crm-shell.crm-shell .crm-rail { height:calc(68px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); }
+  .crm-shell.crm-shell .crm-rail nav :is(.crm-mobile-primary,.crm-more-nav) { min-height:64px; font-size:12px; line-height:1.4; }
+  .crm-dialog.crm-dialog:has(> .crm-module-menu) {
+    width:min(360px,calc(100vw - 24px)); max-width:calc(100vw - 24px); height:100dvh; max-height:100dvh;
+    margin:0 0 0 auto; border-radius:0; padding-bottom:env(safe-area-inset-bottom);
+  }
+  .crm-dialog.crm-dialog .crm-module-menu { grid-template-columns:minmax(0,1fr); padding:16px; gap:8px; }
+  .crm-dialog.crm-dialog .crm-module-menu a { flex-direction:row; justify-content:flex-start; padding:12px 14px; min-height:48px; font-size:15px; text-align:left; }
+  .crm-shell.crm-shell .crm-topbar { padding:10px 12px; }
+  .crm-shell.crm-shell .crm-topbar-right { gap:10px; }
+  .crm-shell.crm-shell .crm-notification { min-width:44px; }
+
+  /* Collapse layout grids instead of hiding operational content. */
+  .admin-shell.admin-redesigned :is(.admin-two-column,.dashboard-chart-grid,.dashboard-bottom-grid,.branch-card-grid,.ops-create-grid,.ops-detail-grid,.admin-form-grid,.accounts-branches,.aop-grid,.aop-compare,.bf-grid,.bf-details,.m3-report-links) { grid-template-columns:minmax(0,1fr); gap:16px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) :is(.crm-detail-grid,.crm-order-detail-layout,.crm-create-layout,.crm-form-grid,.crm-branch-grid,.crm-address-cards,.crm-service-picker,.crm-assignments-detail-grid,.crm-assignment-essentials.without-handover .crm-assignments-detail-grid) { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .admin-shell.admin-redesigned :is(.admin-metrics,.accounts-metrics,.desk-metrics,.orders-metrics) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .admin-shell.admin-redesigned :is(.admin-metric,.dashboard-metric,.orders-metric) { min-height:0; padding:14px; }
+  .admin-shell.admin-redesigned .metric-icon { position:static; margin-bottom:8px; }
+  .admin-shell.admin-redesigned .metric-label { padding-right:0; }
+  .admin-shell.admin-redesigned :is(.admin-metric > strong,.dashboard-metric > strong,.orders-metric > strong) { font-size:26px; overflow-wrap:anywhere; }
+  .admin-shell.admin-redesigned .dashboard-activity-list > li { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .admin-shell.admin-redesigned .dashboard-activity-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .admin-shell.admin-redesigned .admin-rider-availability .adr-grid { grid-template-columns:minmax(0,1fr); padding-inline:16px; }
+  .admin-shell.admin-redesigned :is(.ops-order-summary,.aop-footer,.admin-orders .admin-form-actions) { position:static; }
+  .admin-shell.admin-redesigned .admin-create-order .ops-service-line { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px; gap:12px; }
+  .admin-shell.admin-redesigned .admin-create-order .ops-service-line > .admin-field:first-child { grid-column:1/-1; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-line-editor { grid-template-columns:minmax(0,1fr) 80px 44px; gap:12px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-line-editor > strong { grid-column:1/-1; }
+  .admin-shell.admin-redesigned .m3-chart > div { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.7fr); gap:10px; overflow-wrap:anywhere; }
+
+  /* Labels and actions remain available on mobile record cards. */
+  .admin-shell.admin-redesigned .admin-table-wrap .admin-table td { white-space:normal; overflow-wrap:anywhere; }
+  .admin-shell.admin-redesigned .admin-table-wrap .admin-table :is(.admin-record-link,.admin-cell-stack,.admin-person-cell) { max-width:100%; }
+  .admin-shell.admin-redesigned :is(.admin-row-actions,.accounts-row-actions,.admin-record-actions,.ops-inline-actions) { flex-wrap:wrap; max-width:100%; gap:10px; }
+  .admin-shell.admin-redesigned .accounts-row-actions { min-width:0; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) :is(.admin-pagination,.bf-pagination,.kyc-pagination,.adr-pagination,.crm-record-pagination,.crm-assignments-pagination,.cs-pagination,.co-pagination) { gap:12px; flex-wrap:wrap; padding:14px 16px; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) :is(.admin-pagination,.bf-pagination,.kyc-pagination,.adr-pagination,.crm-record-pagination,.crm-assignments-pagination,.cs-pagination,.co-pagination) > div { flex-wrap:wrap; gap:10px; max-width:100%; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog) :is(.admin-pagination,.bf-pagination,.kyc-pagination,.adr-pagination,.crm-record-pagination,.crm-assignments-pagination,.cs-pagination,.co-pagination) button { min-width:44px; min-height:44px; }
+  .admin-shell.admin-redesigned .af-table tr { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:16px; }
+  .admin-shell.admin-redesigned .af-table td:nth-child(n) { grid-column:auto; white-space:normal; padding:0; text-align:left; }
+  .admin-shell.admin-redesigned .af-table :is(td:first-child,td:nth-child(6)) { grid-column:1/-1; }
+  .admin-shell.admin-redesigned .af-table :is(.af-approve,.af-reject) { width:100%; font-size:13px; }
+  .admin-shell.admin-redesigned .af-workspace .bf-toolbar { grid-template-columns:minmax(0,1fr); padding:16px; }
+  .admin-shell.admin-redesigned .af-workspace .bf-toolbar > * { grid-column:1/-1; }
+  .admin-shell.admin-redesigned .af-workspace .bf-filter-grid { grid-template-columns:minmax(0,1fr); }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell) .bf-metrics { grid-template-columns:minmax(0,1fr); gap:10px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-record-summary { grid-template-columns:minmax(0,1fr) auto; gap:12px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-record-preview strong { -webkit-line-clamp:unset; overflow:visible; overflow-wrap:anywhere; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) :is(.crm-record-detail dl > div,.crm-details > div,.cs-details > div) { grid-template-columns:minmax(0,1fr); gap:5px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) :is(.crm-record-detail .is-actions,.crm-details .is-actions) { display:block; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) :is(.crm-operation-actions,.cs-row-actions,.co-order-actions) { flex-wrap:wrap; gap:10px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) :is(.crm-operation-actions,.cs-row-actions,.co-order-actions) > button { flex:1 1 110px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .cs-reason { -webkit-line-clamp:unset; overflow:visible; }
+  .crm-shell.crm-shell .co-queue-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; gap:8px 12px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .co-order { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .co-order-person { grid-column:1/-1; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .co-order-rider { grid-row:auto; grid-column:1/-1; align-items:flex-start; text-align:left; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .co-order-service { grid-row:auto; grid-column:1; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .co-order-total { grid-row:auto; grid-column:2; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .co-order-actions { grid-column:1/-1; }
+
+  /* Tabs wrap; dense document tables scroll within their own region. */
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-segmented,.admin-queue-tabs,.orders-status-tabs,.aop-tabs,.kyc-status-tabs,.kyc-review-tabs,.bf-tabs,.bf-status-tabs,.af-source-tabs,.crm-tabs,.crm-assignments-tabs,.crm-report-selector,.crm-branch-tabs,.cs-tabs) { flex-wrap:wrap; max-width:100%; gap:8px; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-segmented,.admin-queue-tabs,.orders-status-tabs,.aop-tabs,.kyc-status-tabs,.kyc-review-tabs,.bf-tabs,.bf-status-tabs,.af-source-tabs,.crm-tabs,.crm-assignments-tabs,.crm-report-selector,.crm-branch-tabs,.cs-tabs) > button { min-height:44px; min-width:0; font-size:14px; line-height:1.4; white-space:normal; overflow-wrap:anywhere; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog)
+    :is(.ops-line-table,.aop-table-scroll,.crm-table-scroll,.crm-branch-lines) { width:100%; max-width:100%; min-width:0; overflow-x:auto; overscroll-behavior-inline:contain; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.admin-dialog.admin-dialog,.crm-dialog.crm-dialog) :is(pre,code) { max-width:100%; overflow-wrap:anywhere; white-space:pre-wrap; }
+
+  /* Bounded dialogs retain one content scroll region and reachable close/actions. */
+  .admin-shell.admin-redesigned :is(.admin-dialog,.bf-dialog,.aop-dialog):not(.admin-drawer),
+  .crm-dialog.crm-dialog:not(:has(> .crm-module-menu)),
+  :is(.bf-dialog.bf-admin,.bf-dialog.bf-crm) {
+    width:min(640px,calc(100vw - 16px)); max-width:calc(100vw - 16px);
+    max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin:auto; padding:0; border-radius:12px; overscroll-behavior:contain; scrollbar-gutter:auto;
+  }
+  .admin-shell.admin-redesigned .admin-dialog:not(.bf-dialog):not(.dashboard-order-dialog):not(.admin-drawer),
+  .crm-dialog.crm-dialog { overflow-y:auto; }
+  :is(.admin-shell.admin-redesigned,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm) .ui-dialog-heading { gap:12px; }
+  .admin-shell.admin-redesigned :is(.admin-dialog,.bf-dialog,.aop-dialog) > .ui-dialog-heading,
+  .crm-dialog.crm-dialog > .ui-dialog-heading,
+  :is(.bf-dialog.bf-admin,.bf-dialog.bf-crm) > .ui-dialog-heading { position:sticky; top:0; z-index:5; padding:12px 16px; margin:0; background:#fff; flex-shrink:0; }
+  :is(.admin-shell.admin-redesigned,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm) .ui-dialog-heading h2 { font-size:19px; line-height:1.4; overflow-wrap:anywhere; }
+  .admin-shell.admin-redesigned :is(.admin-dialog-body,.aop-form,.bf-form-content,.bf-detail-content),
+  .crm-dialog.crm-dialog :is(.crm-form,.crm-record-detail,.crm-popup-content,.cs-profile) { padding:16px; }
+  .admin-shell.admin-redesigned .admin-dialog-body .admin-details { padding:0; }
+  .admin-shell.admin-redesigned .admin-details > div { grid-template-columns:minmax(0,1fr); gap:5px; }
+  .admin-shell.admin-redesigned .dashboard-order-dialog .admin-details { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
+  :is(.admin-shell.admin-redesigned,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-form-actions,.bf-footer,.aop-footer,.crm-dialog-actions,.kyc-review-footer) { position:static; flex-wrap:wrap; gap:10px; padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+  :is(.admin-shell.admin-redesigned,.crm-dialog.crm-dialog,.bf-dialog.bf-admin,.bf-dialog.bf-crm)
+    :is(.admin-form-actions,.bf-footer,.aop-footer,.crm-dialog-actions,.kyc-review-footer) > :is(button,a) { flex:1 1 120px; min-width:0; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.bf-dialog.bf-admin,.bf-dialog.bf-crm) .bf-files article { flex-wrap:wrap; gap:10px; }
+  :is(.admin-shell.admin-redesigned,.crm-shell.crm-shell,.bf-dialog.bf-admin,.bf-dialog.bf-crm) .bf-file-name { flex:1 1 150px; }
+  :is(.bf-dialog.bf-admin,.bf-dialog.bf-crm) :is(.bf-detail-heading,.bf-detail-amount,.bf-payment-summary) { flex-wrap:wrap; gap:12px; }
+  :is(.bf-dialog.bf-admin,.bf-dialog.bf-crm) :is(.bf-grid,.bf-details) { grid-template-columns:minmax(0,1fr); }
+  :is(.bf-dialog.bf-admin,.bf-dialog.bf-crm) .bf-preview-content object { min-height:180px; height:55dvh; }
+  .admin-shell.admin-redesigned .admin-dialog.kyc-review-dialog .kyc-review-workspace { grid-template-columns:minmax(0,1fr); padding:16px; }
+  .admin-shell.admin-redesigned .admin-dialog.kyc-review-dialog :is(.kyc-document-meta,.adr-details) { grid-template-columns:minmax(0,1fr); }
+  .admin-shell.admin-redesigned .admin-dialog.kyc-review-dialog .kyc-document-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-shell.admin-redesigned .admin-dialog.kyc-review-dialog .kyc-review-workspace.is-expanded .kyc-document-nav { display:none; }
+  .admin-shell.admin-redesigned .admin-dialog.kyc-review-dialog .kyc-preview img { height:auto; max-height:45dvh; }
+  .admin-shell.admin-redesigned .admin-dialog.kyc-review-dialog .kyc-preview { min-height:180px; }
+  .admin-shell.admin-redesigned .admin-popover-content { max-width:calc(100vw - 24px); max-height:calc(100dvh - var(--admin-topbar-height,120px) - 24px); overflow:auto; }
+  .admin-shell.admin-redesigned .admin-toast { bottom:max(12px,env(safe-area-inset-bottom)); max-width:calc(100vw - 24px); }
+  .crm-shell.crm-shell .crm-toast { bottom:calc(80px + env(safe-area-inset-bottom)); max-width:calc(100vw - 24px); }
+}
+
+@media screen and (max-width:719px) {
+  .admin-shell.admin-redesigned .admin-table.ops-line-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; }
+  .admin-shell.admin-redesigned .ops-status-strip { grid-template-columns:repeat(2,minmax(0,1fr)); padding:16px; gap:16px; }
+  .admin-shell.admin-redesigned .admin-dialog.adr-details-dialog .adr-details { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .admin-shell.admin-redesigned .desk-queues { display:flex; flex-wrap:wrap; gap:8px; }
+  .admin-shell.admin-redesigned .desk-queues > a { flex:1 1 140px; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+  .admin-shell.admin-redesigned .bf-detail-heading { flex-wrap:wrap; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-branch-lines { max-width:100%; overflow:auto; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-branch-lines table { min-width:420px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-branch-lines :is(input,select) { min-width:80px; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-invoice-table { width:100%; table-layout:fixed; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-invoice-table :is(th,td) { padding:10px 6px; white-space:normal; overflow-wrap:anywhere; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-invoice-table :is(th,td):first-child { width:38%; }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) .crm-invoice-bottom { grid-template-columns:minmax(0,1fr); gap:20px; }
+  .crm-dialog.crm-dialog .crm-stage-track { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .crm-dialog.crm-dialog .crm-stage-track li { display:flex; gap:10px; align-items:center; padding:0; }
+  .crm-dialog.crm-dialog .crm-stage-track li::after { display:none; }
+  .crm-dialog.crm-dialog .crm-stage-track strong { margin:0; font-size:14px; }
+  .login-layout .ui-dialog { width:min(480px,calc(100vw - 20px)); max-width:calc(100vw - 20px); max-height:calc(100dvh - 24px); padding:20px; overscroll-behavior:contain; }
+  .login-layout .ui-dialog :is(input:not([type=checkbox]),select,textarea) { font-size:16px; }
+}
+@media screen and (max-width:379px) {
+  .admin-shell.admin-redesigned .admin-topbar-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  .admin-shell.admin-redesigned .admin-topbar-actions .admin-branch-select { grid-column:1/-1; grid-row:1; width:100%; }
+  .admin-shell.admin-redesigned .admin-topbar-actions > :nth-child(1) { grid-column:1; grid-row:2; }
+  .admin-shell.admin-redesigned .admin-topbar-actions > :nth-child(2) { grid-column:2; grid-row:2; }
+  .admin-shell.admin-redesigned .admin-topbar-actions > :nth-child(4) { grid-column:3; grid-row:2; justify-self:end; }
+  .admin-shell.admin-redesigned .admin-topbar-actions > :nth-child(5) { grid-column:4; grid-row:2; justify-self:end; }
+  .admin-shell.admin-redesigned :is(.admin-metrics,.accounts-metrics,.desk-metrics,.orders-metrics,.dashboard-order-dialog .admin-details) { grid-template-columns:minmax(0,1fr); }
+  .admin-shell.admin-redesigned .admin-table-wrap .admin-table tr { grid-template-columns:minmax(0,1fr); }
+  .admin-shell.admin-redesigned .admin-dialog.kyc-review-dialog .kyc-document-nav { grid-template-columns:minmax(0,1fr); }
+  :is(.crm-shell.crm-shell,.crm-dialog.crm-dialog) :is(.co-metrics,.cs-summary,.crm-kpi-strip,.cs-table tr) { grid-template-columns:minmax(0,1fr); }
+  .admin-shell.admin-redesigned .admin-pagination > div { width:100%; justify-content:space-between; }
+}

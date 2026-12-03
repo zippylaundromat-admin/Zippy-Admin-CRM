@@ -13,4 +13,5 @@ import '@/features/crm/styles/crm-sidebar.css'
 import '@/features/crm/styles/crm-workspace.css'
 import '@/features/crm/styles/crm-typography.css'
 import '@/theme/workspace-fields.css'
+import '@/theme/workspace-mobile.css'
 export function CrmRoot() { return <AdminProvider><CrmAccessProvider><CrmOperationsProvider><CrmRiderProvider><ManagementProvider><CrmManagementGuard><CrmProvider><CrmLayout /></CrmProvider></CrmManagementGuard></ManagementProvider></CrmRiderProvider></CrmOperationsProvider></CrmAccessProvider></AdminProvider> }

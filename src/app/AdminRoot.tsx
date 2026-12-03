@@ -11,6 +11,7 @@ import '@/features/operations/styles/operations.css'
 import '@/features/admin/styles/workspace-design.css'
 import '@/features/admin/styles/brand-refinement.css'
 import '@/theme/workspace-fields.css'
+import '@/theme/workspace-mobile.css'
 export function AdminRoot() {
   return (
     <AdminProvider cleanLabels>
