@@ -8,7 +8,7 @@ import type { ManagementState, ModuleKey, RecordRow, AuditEntry, Attendance, Lea
 import { number, text } from '../types'
 import { leaveDeduction, offerDiscount, policyModules, royaltyBase } from '../rules'
 export function ManagementProvider({ children, cleanLabels = false }: { children: ReactNode; cleanLabels?: boolean }) {
-  function initialState() {
+  function initialState(): ManagementState {
     const seed = seedManagement()
     if (!cleanLabels) return seed
     return { ...seed, settings: { ...seed.settings, email: seed.settings.email.replace(/\.demo$/i, '.example') }, records: { ...seed.records, staff: seed.records.staff.map(row => ({ ...row, email: text(row, 'email').replace(/\.demo$/i, '.example') })) } }
