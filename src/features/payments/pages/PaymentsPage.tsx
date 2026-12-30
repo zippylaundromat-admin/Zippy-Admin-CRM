@@ -1,6 +1,10 @@
-import { useState } from 'react'
+import { AdminSkeleton } from '@/components/admin/Primitives'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Payment, Refund } from '@/types/admin'
+import type { Refund } from '@/types/admin'
+import { useCrmFinance, type CrmFinancePayment } from '@/features/crm/payments/data/useCrmFinance'
+import { registerAdminRefresh } from '@/features/admin/context/adminRefreshRegistry'
+import { readableReference } from '@/features/crm/utils/references'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import {
   PageHeading,
@@ -11,16 +15,16 @@ import {
 } from '@/components/admin/Primitives'
 import { DataTable, type Column } from '@/components/admin/DataTable'
 import { Button } from '@/components/ui/Button'
-import { netCollections } from '../utils/finance'
 import { dayKey, displayDate, money } from '@/utils/date'
 import { exportCsv } from '@/utils/exportCsv'
 export function PaymentsPage() {
-  const admin = useAdmin(),
+  const admin = useAdmin(), finance = useCrmFinance(),
     [query, setQuery] = useState(''),
     [tab, setTab] = useState<'payments' | 'refunds'>('payments'),
     [method, setMethod] = useState('All'),
-    [status, setStatus] = useState('All')
-  const scoped = admin.state.payments.filter(
+    [status, setStatus] = useState('All'), [from, setFrom] = useState(''), [to, setTo] = useState('')
+  useEffect(() => registerAdminRefresh(finance.refresh), [finance.refresh])
+  const scoped = finance.payments.filter(
     (row) => admin.branchId === 'all' || row.branchId === admin.branchId,
   )
   const rows = scoped.filter(
@@ -29,22 +33,24 @@ export function PaymentsPage() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
       (method === 'All' || row.method === method) &&
-      (status === 'All' || row.status === status),
+      (status === 'All' || row.status === status) &&
+      (!from || dayKey(new Date(row.createdAt)) >= from) && (!to || dayKey(new Date(row.createdAt)) <= to),
   )
-  const refunds = admin.state.refunds.filter(
+  const refunds = finance.refunds.filter(
     (row) =>
       (admin.branchId === 'all' || row.branchId === admin.branchId) &&
       `${row.id} ${row.orderId} ${row.paymentId} ${row.reason}`
         .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+        .includes(query.trim().toLowerCase()) &&
+      (!from || dayKey(new Date(row.createdAt)) >= from) && (!to || dayKey(new Date(row.createdAt)) <= to),
   )
-  const columns: Column<Payment>[] = [
+  const columns: Column<CrmFinancePayment>[] = [
     {
       key: 'id',
       label: 'Payment',
       render: (row) => (
         <Link className="admin-record-link" to={`/payments/${row.id}`}>
-          <strong>{row.id}</strong>
+          <strong>{readableReference(row.id, 'PAY')}</strong>
           <small>
             {displayDate(row.createdAt)} · {row.purpose}
           </small>
@@ -63,7 +69,7 @@ export function PaymentsPage() {
               )?.name
             }
           </strong>
-          <small>{row.orderId || row.reference}</small>
+          <small>{admin.state.orders.find(order => order.backendId === row.orderId)?.id || readableReference(row.reference, 'REF')}</small>
         </span>
       ),
     },
@@ -95,7 +101,7 @@ export function PaymentsPage() {
       label: 'Refund',
       render: (row) => (
         <span className="admin-cell-stack">
-          <strong>{row.id}</strong>
+          <strong>{readableReference(row.id, 'RF')}</strong>
           <small>{displayDate(row.createdAt)}</small>
         </span>
       ),
@@ -105,8 +111,8 @@ export function PaymentsPage() {
       label: 'Order / payment',
       render: (row) => (
         <Link className="admin-record-link" to={`/payments/${row.paymentId}`}>
-          <strong>{row.orderId}</strong>
-          <small>{row.paymentId}</small>
+          <strong>{admin.state.orders.find(order => order.backendId === row.orderId)?.id || 'Order'}</strong>
+          <small>{readableReference(row.paymentId, 'PAY')}</small>
         </Link>
       ),
     },
@@ -143,13 +149,13 @@ export function PaymentsPage() {
       <div className="admin-metrics four-metrics">
         <MetricCard
           label="Today’s net collections"
-          value={money(netCollections(admin.state, admin.branchId, dayKey()))}
+          value={finance.loading ? 'Loading…' : money(scoped.filter(row => row.status === 'Succeeded' && row.method !== 'Wallet' && dayKey(new Date(row.createdAt)) === dayKey()).reduce((sum, row) => sum + row.amount, 0) - finance.refunds.filter(row => (admin.branchId === 'all' || row.branchId === admin.branchId) && row.destination === 'Original method' && dayKey(new Date(row.createdAt)) === dayKey()).reduce((sum, row) => sum + row.amount, 0))}
           note="Cash inflow less original-method refunds"
           icon="coins"
         />
         <MetricCard
           label="Successful order receipts"
-          value={
+          value={finance.loading ? 'Loading…' :
             scoped.filter(
               (row) => row.status === 'Succeeded' && row.purpose === 'Order',
             ).length
@@ -160,15 +166,15 @@ export function PaymentsPage() {
         />
         <MetricCard
           label="Failed / cancelled attempts"
-          value={scoped.filter((row) => row.status !== 'Succeeded').length}
+          value={finance.loading ? 'Loading…' : scoped.filter((row) => row.status !== 'Succeeded').length}
           note="Balances remain unchanged"
           icon="info"
           tone="amber"
         />
         <MetricCard
           label="Refunds in scope"
-          value={
-            admin.state.refunds.filter(
+          value={finance.loading ? 'Loading…' :
+            finance.refunds.filter(
               (row) =>
                 admin.branchId === 'all' || row.branchId === admin.branchId,
             ).length
@@ -232,6 +238,7 @@ export function PaymentsPage() {
           </Button>
         }
       >
+        {finance.error && <p role="alert" className="admin-form-error">{finance.error}</p>}
         <div className="admin-toolbar">
           <div className="admin-segmented" aria-label="Transaction type">
             <button
@@ -261,6 +268,8 @@ export function PaymentsPage() {
             label="Search transactions"
             placeholder="Transaction, order or reference…"
           />
+          <input type="date" aria-label="From date (IST)" value={from} onChange={event => setFrom(event.target.value)} />
+          <input type="date" aria-label="Through date (IST)" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} />
           {tab === 'payments' && (
             <>
               <select
@@ -279,17 +288,18 @@ export function PaymentsPage() {
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
               >
-                {['All', 'Succeeded', 'Failed', 'Cancelled'].map((value) => (
+                {['All', 'Pending', 'Succeeded', 'Failed', 'Cancelled'].map((value) => (
                   <option key={value}>{value}</option>
                 ))}
               </select>
             </>
           )}
         </div>
-        {tab === 'payments' ? (
-          <DataTable rows={rows} columns={columns} label="Payment history" />
+        {finance.loading ? <AdminSkeleton variant="table" /> : tab === 'payments' ? (
+          <DataTable key={`${admin.branchId}-${query}-${method}-${status}-${from}-${to}`} rows={rows} columns={columns} label="Payment history" />
         ) : (
           <DataTable
+            key={`${admin.branchId}-${query}-${from}-${to}-refunds`}
             rows={refunds}
             columns={refundColumns}
             label="Refund history"

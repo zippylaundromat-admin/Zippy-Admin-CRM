@@ -1,2 +1,2 @@
-import { AdminFinanceWorkspace } from '@/features/admin/finance/AdminFinanceWorkspace'
-export function ExpensesPage() { return <AdminFinanceWorkspace kind="expense" /> }
+import { LiveFinanceWorkspace } from '@/features/branch-finance/LiveFinanceWorkspace'
+export function ExpensesPage() { return <LiveFinanceWorkspace workspace="admin" kind="expense" /> }

@@ -1,0 +1,17 @@
+.crm-skeleton { min-width:0; width:100%; overflow:hidden; }
+.crm-skeleton-rows .crm-skeleton-item { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(80px,.65fr) 56px; align-items:center; gap:14px; min-height:75px; padding:13px 18px; border-top:1px solid #e8eef5; background:#fff; }
+.crm-skeleton-list .crm-skeleton-item { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(60px,.6fr); gap:14px; align-items:center; min-height:65px; padding:12px 18px; border-top:1px solid #e8eef5; }
+.crm-skeleton-detail { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:20px; }
+.crm-skeleton-detail .crm-skeleton-item { display:flex; flex-direction:column; gap:10px; min-width:0; padding:12px; border:1px solid #e8eef5; border-radius:10px; }
+.crm-skeleton-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; padding:16px; }
+.crm-skeleton-cards .crm-skeleton-item { display:flex; flex-direction:column; gap:12px; min-width:0; min-height:110px; padding:16px; border:1px solid #e2e9f1; border-radius:12px; background:#fff; }
+.crm-skeleton-bar { display:inline-block; width:100%; height:12px; border-radius:7px; background:linear-gradient(100deg,#e9f1f7 8%,#f8fbfd 28%,#dce9f2 45%,#e9f1f7 62%); background-size:220% 100%; animation:crm-skeleton-shimmer 1.35s ease-in-out infinite; vertical-align:middle; }
+.crm-skeleton-lead { width:75%; }.crm-skeleton-middle { width:88%; }.crm-skeleton-end { width:60%; }
+.crm-skeleton-state { width:90%; }.crm-skeleton-action { width:100%; }
+.crm-skeleton-value { width:min(7rem,80%); height:1.4em; }
+@keyframes crm-skeleton-shimmer { to { background-position-x:-220%; } }
+@media(max-width:950px) { .crm-skeleton-rows .crm-skeleton-item { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 64px; }.crm-skeleton-rows .crm-skeleton-middle,.crm-skeleton-rows .crm-skeleton-state { display:none; } }
+@media(max-width:719px) { .crm-skeleton-rows .crm-skeleton-item,.crm-skeleton-list .crm-skeleton-item { grid-template-columns:minmax(0,1fr) minmax(60px,.45fr); padding:14px 16px; }.crm-skeleton-rows .crm-skeleton-end,.crm-skeleton-rows .crm-skeleton-middle,.crm-skeleton-rows .crm-skeleton-state,.crm-skeleton-list .crm-skeleton-end { display:none; }.crm-skeleton-detail { grid-template-columns:1fr; padding:16px; } }
+@media(prefers-reduced-motion:reduce) { .crm-skeleton-bar { animation:none; } }
+
+.crm-access-loading { max-width:960px; margin:clamp(24px,8vh,96px) auto; padding:16px; }

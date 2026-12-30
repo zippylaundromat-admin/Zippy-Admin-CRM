@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-07",
+  "project_ref": "nriywprdmcgqxkukrkla",
+  "status": "applied_and_verified",
+  "migration_version": "20261207140000",
+  "migration_sha256": "d850957ee6187465bbaff7f81251ef99a1e7e305d66a499aa275a3979d64d544",
+  "reused": "Existing audit, schema and actual-data backups, prepared migration and isolated clone.",
+  "isolated_environment": {
+    "postgresql": "18.7",
+    "postgis": "3.7",
+    "database": "zippy_validation",
+    "production_credentials_or_sessions_copied": false
+  },
+  "validation": {
+    "branch_and_workspace_rls": "passed",
+    "protected_profile_type": "passed",
+    "revoked_and_expired_assignments": "passed",
+    "protected_and_last_super_admin": "passed",
+    "service_crud_and_anonymous_denial": "passed",
+    "legacy_and_new_service_rpc_contracts": "passed",
+    "common_branch_pricing": "passed",
+    "order_price_snapshots_and_invoice_finalization": "passed",
+    "role_save_and_audit_rpcs": "passed",
+    "attendance_and_staff_access_rpcs": "passed",
+    "concurrent_permission_revocation": "passed",
+    "rollback_then_reapply_with_populated_historical_order_fixtures": "passed",
+    "transactional_row_preservation": "passed",
+    "policy_equivalence": "passed",
+    "existing_function_owners_grants_and_security_settings": "passed",
+    "bucket_configuration_preservation": "passed",
+    "public_services_api_after_production_commit": "passed"
+  },
+  "before_after": {
+    "application_tables": [
+      51,
+      51
+    ],
+    "all_non_system_tables": [
+      94,
+      94
+    ],
+    "application_views": [
+      2,
+      0
+    ]
+  },
+  "changes": {
+    "tables_renamed": 8,
+    "columns_renamed": [
+      "order_items.catalog_item_id -> service_id",
+      "order_items.catalog_code_snapshot -> service_code_snapshot",
+      "coupon_scopes.catalog_item_id -> service_id"
+    ],
+    "columns_removed": [
+      "order_items.price_id (verified entirely null before removal)"
+    ],
+    "views_removed": [
+      "catalog_items",
+      "branch_catalog_prices"
+    ],
+    "profiles": "Protected derived user_type; confirmed Super Admin identity verified. Authority remains subject to active roles and branch/workspace permissions.",
+    "tables_retained": "All 51 normalized application tables; individual reasons remain in supabase-consolidation-audit.json."
+  },
+  "production_verification": {
+    "all_non_system_tables": 94,
+    "application_tables": 51,
+    "application_views": 0,
+    "buckets": 3,
+    "historical_audit_rows": 250,
+    "legacy_price_column": false,
+    "migration_applied": true,
+    "orders": 0,
+    "policies": 96,
+    "profiles": [
+      {
+        "identity_status": "verified",
+        "user_type": "super_admin"
+      }
+    ],
+    "rls_enabled_tables": 51,
+    "role_assignments": 1,
+    "role_permissions": 243,
+    "roles": 1,
+    "unvalidated_constraints": 0
+  },
+  "production_history": "Production contained no orders; populated historical-order and invoice preservation was validated in isolation. All original production audit rows were preserved; one profile update audit row was appended.",
+  "scope": "No unrelated UI, feature or application files changed during this resumed migration. No application tests/builds or frontend deployment run.",
+  "artifacts": {
+    "audit": "docs/supabase-consolidation-audit.json",
+    "rollback": "supabase/rollback/20261207140000_simplify_schema.sql",
+    "preconditions": "scripts/schema-simplification-pre.sql",
+    "postconditions": "scripts/schema-simplification-post.sql",
+    "isolated_validation": "scripts/validate-schema-simplification.sql"
+  },
+  "rollback_note": "Rollback was validated locally before production; it preserves the corrected confirmed Super Admin verification state."
+}

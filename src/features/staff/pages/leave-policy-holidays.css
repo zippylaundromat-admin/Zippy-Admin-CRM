@@ -1,0 +1,26 @@
+.staff-leave-policy-page { display:grid; gap:18px; min-width:0; padding-bottom:20px; }
+.staff-leave-policy-page > .admin-back-button { justify-self:start; }
+.staff-leave-policy-page > .admin-page-heading { margin:0; }
+.admin-shell.admin-redesigned .staff-leave-policy-page > .admin-panel { min-width:0; margin:0; }
+.leave-policy-form { display:grid; gap:16px; padding:0 24px 20px; }
+.leave-policy-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.leave-policy-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.leave-policy-holiday-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.leave-policy-form .admin-field, .leave-policy-form :is(input,select) { min-width:0; width:100%; }
+.leave-policy-form-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.leave-policy-hint { margin:0; color:var(--aw-muted,#607688); font-size:13px; }
+.leave-policy-state { margin:0; padding:24px; border-top:1px solid var(--aw-border,#e1e8ef); color:var(--aw-muted,#607688); text-align:center; }
+.leave-policy-notice { margin:0; padding:12px 16px; border:1px solid #cdebdc; border-radius:10px; background:#f2fbf6; color:#176b46; }
+.leave-policy-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.leave-policy-actions button { border:0; padding:4px 0; background:transparent; color:var(--aw-blue-dark,#006390); font:inherit; font-weight:650; cursor:pointer; }
+.leave-policy-actions button:hover { text-decoration:underline; }
+.staff-leave-policy-page .admin-table td { overflow-wrap:anywhere; }
+@media(max-width:700px) {
+  .leave-policy-form { padding-inline:16px; }
+  .leave-policy-three,.leave-policy-holiday-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  .leave-policy-grid,.leave-policy-three,.leave-policy-holiday-grid { grid-template-columns:minmax(0,1fr); }
+  .leave-policy-form-actions > button { flex:1 1 auto; }
+  .leave-policy-state { padding:18px 16px; }
+}

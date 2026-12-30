@@ -21,7 +21,11 @@
 .crm-shell .crm-button,.crm-dialog .crm-button { min-height:40px; padding:8px 14px; border-radius:8px; font-size:14px; font-weight:650; line-height:1.4; }
 .crm-shell .crm-button-blue,.crm-dialog .crm-button-blue { background:#008acb; color:#fff; }
 .crm-shell .crm-button-blue:hover,.crm-dialog .crm-button-blue:hover { background:#0076ae; }
-.crm-shell .crm-button:not(.crm-button-light):not(.crm-button-blue),.crm-dialog .crm-button:not(.crm-button-light):not(.crm-button-blue) { color:#fff; background:#c82b6b; }
+.crm-shell .crm-button:not(.crm-button-light):not(.crm-button-blue):not(.crm-button-success):not(.crm-button-danger),.crm-dialog .crm-button:not(.crm-button-light):not(.crm-button-blue):not(.crm-button-success):not(.crm-button-danger) { color:#fff; background:#c82b6b; }
+.crm-shell .crm-button-success,.crm-dialog .crm-button-success { color:#fff; background:#16834f; }
+.crm-shell .crm-button-success:hover,.crm-dialog .crm-button-success:hover { background:#116b40; }
+.crm-shell .crm-button-danger,.crm-dialog .crm-button-danger { color:#fff; background:#c43d3d; }
+.crm-shell .crm-button-danger:hover,.crm-dialog .crm-button-danger:hover { background:#a92f2f; }
 .crm-shell .crm-button-light,.crm-dialog .crm-button-light { color:#31576c; background:#fff; border:1px solid #d8e4eb; }
 .crm-shell .crm-text-button,.crm-dialog .crm-text-button { font-size:14px; color:#0078ad; min-height:36px; }
 .crm-shell .crm-command-bar { margin-bottom:18px; padding:10px 12px; gap:10px; border:1px solid var(--crm-line); border-radius:10px; box-shadow:none; background:white; flex-wrap:wrap; }

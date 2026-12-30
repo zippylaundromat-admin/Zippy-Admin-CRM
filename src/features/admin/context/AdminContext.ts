@@ -16,10 +16,18 @@ export interface AdminStore {
   orderId: string | null
   openOrder: (id: string) => void
   closeOrder: () => void
-  removeRecord: (kind: 'branch' | 'product', id: string) => string | null
-  saveBranch: (branch: AdminBranch) => string | null
+  removeRecord: (kind: 'branch' | 'product', id: string) => string | null | Promise<string | null>
+  saveBranch: (branch: AdminBranch) => Promise<string | null>
+  ordersLoading: boolean
+  ordersError: string
+  customersError: string
+  refreshOrders: (options?: { silent?: boolean; orderIds?: string[] }) => Promise<boolean>
+  branchesLoading: boolean
+  branchesError: string
+  refreshBranches: () => Promise<boolean>
   saveCustomer: (customer: AdminCustomer) => string | null
   saveItem: (item: CatalogueItem) => string | null
+  hydrateCatalogue?: (items: CatalogueItem[]) => void
   advanceOrder: (id: string) => void
   collectPayment: (id: string) => void
   toggleTask: (id: string) => void

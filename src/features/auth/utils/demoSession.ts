@@ -1,5 +1,5 @@
-import type { DemoWorkspace } from '../data/demoCredentials'
-let memory: DemoWorkspace | null = null
-const key = 'zippy.demo.workspace.v1'
-export function setDemoSession(workspace: DemoWorkspace | null) { memory = workspace; try { sessionStorage.removeItem('zippy.demo.crm.profile.v1'); if (workspace) sessionStorage.setItem(key, workspace); else sessionStorage.removeItem(key) } catch { /* Memory-only fallback when storage is unavailable. */ } }
-export function readDemoSession(): DemoWorkspace | null { try { const value = sessionStorage.getItem(key); return value === 'crm' || value === 'admin' ? value : memory } catch { return memory } }
+export type Workspace = 'admin' | 'crm'
+let workspace: Workspace | null = null
+// Compatibility for local workflows; this marker never authorizes server access.
+export function setDemoSession(value: Workspace | null) { workspace = value }
+export function readDemoSession(): Workspace | null { return workspace }

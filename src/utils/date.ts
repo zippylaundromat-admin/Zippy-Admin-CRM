@@ -16,6 +16,7 @@ export function shiftDay(value: string, amount: number) {
   return dayKey(date)
 }
 export function displayDate(value: string, short = false) {
+  if (!value) return '—'
   return new Intl.DateTimeFormat('en-IN', {
     day: 'numeric',
     month: 'short',

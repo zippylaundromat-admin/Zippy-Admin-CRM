@@ -3,7 +3,8 @@ import { adminText } from '@/components/admin/adminText'
 import { useManagement } from '@/features/management/context/ManagementContext'
 import { text } from '@/features/management/types'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { signOutAdmin } from '@/features/auth/utils/adminAuth'
 import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
@@ -12,15 +13,18 @@ import { Avatar, Field } from '@/components/admin/Primitives'
 import { OrderPreviewDialog } from '@/components/admin/OrderPreviewDialog'
 import { AdminSidebar } from './AdminSidebar'
 import { WorkspaceSearch } from './WorkspaceSearch'
+import { canViewAdminPath, firstAdminPath, type AdminSession } from '@/features/auth/utils/adminAuth'
 import { useAdmin } from '../context/AdminContext'
 import '../styles/admin.css'
 import '../styles/polish.css'
-export function AdminLayout() {
+export function AdminLayout({ session }: { session: AdminSession }) {
   const admin = useAdmin()
   const management = useManagement()
   const shellRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLElement>(null)
   const location = useLocation()
+  const navigate = useNavigate()
+  const [signingOut, setSigningOut] = useState(false)
   const [collapsed, setCollapsed] = useState(
     () => window.matchMedia('(max-width: 1199px)').matches,
   )
@@ -40,8 +44,8 @@ export function AdminLayout() {
     privacy: 'Privacy requests',
     kyc: 'Staff KYC',
     advances: 'Salary advances',
-    'staff-accounts': 'Accounts',
-    staff: 'Staff',
+    'staff-accounts': 'CRM Accounts',
+    staff: 'Staff Management',
     inventory: 'Inventory',
     expenses: 'Expenses',
     income: 'Income',
@@ -54,7 +58,7 @@ export function AdminLayout() {
     dashboard: 'Dashboard',
     branches: 'Branches',
     customers: 'Customers',
-    catalogue: 'Products',
+    catalogue: 'Services & Pricing',
     orders: 'Orders',
     billing: 'Billing',
     delivery: 'Delivery',
@@ -150,6 +154,8 @@ export function AdminLayout() {
       </a>
       <aside className="admin-sidebar">
         <AdminSidebar
+          session={session}
+          branchId={admin.branchId}
           collapsed={collapsed}
           onHelp={() => setPanel('help')}
           onCollapse={() => setCollapsed(!collapsed)}
@@ -322,17 +328,21 @@ export function AdminLayout() {
                     <Icon name="refresh" size={17} />
                     Reset data
                   </button>
-                  <Link to="/login" onClick={close}>
+                  <button type="button" disabled={signingOut} onClick={() => {
+                    setSigningOut(true)
+                    void signOutAdmin().then(() => { close(); navigate('/login', { replace: true }) })
+                      .catch(problem => { admin.notify(problem instanceof Error ? problem.message : 'Unable to sign out.'); setSigningOut(false) })
+                  }}>
                     <Icon name="logout" size={17} />
-                    Exit preview
-                  </Link>
+                    {signingOut ? 'Signing out…' : 'Sign out'}
+                  </button>
                 </div>
               )}
             </Popover>
           </div>
         </header>
         <main id="admin-page-content" tabIndex={-1} className="admin-content">
-          <Outlet />
+          {canViewAdminPath(session, location.pathname, admin.branchId) ? <Outlet /> : <div role="alert" className="admin-callout"><h1>Access unavailable</h1><p>Your Admin role does not include this screen in the selected branch.</p><Link to={firstAdminPath(session, admin.branchId)}>Open an available screen</Link></div>}
         </main>
         <footer className="admin-workspace-footer">
           <span>{management.state.settings.businessName} · Super Admin</span>
@@ -346,6 +356,8 @@ export function AdminLayout() {
           className="admin-drawer"
         >
           <AdminSidebar
+            session={session}
+            branchId={admin.branchId}
             onNavigate={() => setDrawer(false)}
             onHelp={() => {
               setDrawer(false)

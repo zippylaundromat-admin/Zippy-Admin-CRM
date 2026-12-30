@@ -1,0 +1,93 @@
+/* Customer directory only: retain shared tables, badges and mobile cards. */
+@media screen {
+  .admin-shell.admin-redesigned .customers-directory .admin-person-cell,
+  .admin-shell.admin-redesigned .customers-directory .admin-cell-stack {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-shell.admin-redesigned .customers-directory .admin-person-cell > .admin-avatar {
+    flex: 0 0 auto;
+  }
+
+  .admin-shell.admin-redesigned .customers-directory .admin-person-cell > span:last-child {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .admin-shell.admin-redesigned .customers-directory :is(.admin-person-cell, .admin-cell-stack) :is(strong, small) {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .admin-shell.admin-redesigned .customers-directory .admin-badge {
+    flex-shrink: 0;
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .admin-shell.admin-redesigned .customers-directory .admin-pagination select {
+    width: 72px;
+    min-width: 72px;
+    padding: 8px 24px 8px 12px;
+  }
+
+  /* Keep the existing record cards at 760px and below. Wider tables scroll
+     within their panel rather than compressing badges or overflowing the page. */
+  @container admin-table (min-width: 761px) {
+    .admin-shell.admin-redesigned .customers-directory .admin-table {
+      table-layout: fixed;
+      min-width: 1040px;
+      width: 100%;
+    }
+
+    .admin-shell.admin-redesigned .customers-directory .admin-table :is(th, td) {
+      box-sizing: border-box;
+      padding: 16px 12px;
+    }
+
+    .admin-shell.admin-redesigned .customers-directory .admin-table th {
+      white-space: nowrap;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:first-child,
+    .admin-shell.admin-redesigned .customers-directory .admin-table td:first-child {
+      padding-left: 20px;
+    }
+
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:last-child,
+    .admin-shell.admin-redesigned .customers-directory .admin-table td:last-child {
+      padding-right: 20px;
+    }
+
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:nth-child(1) { width: 21%; }
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:nth-child(2) { width: 21%; }
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:nth-child(3) { width: 10%; }
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:nth-child(4) { width: 10%; }
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:nth-child(5) { width: 8%; }
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:nth-child(6) { width: 14%; }
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:nth-child(7) { width: 9%; }
+    .admin-shell.admin-redesigned .customers-directory .admin-table th:nth-child(8) { width: 7%; }
+
+    .admin-shell.admin-redesigned .customers-directory .admin-table td:nth-child(3) {
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+
+    .admin-shell.admin-redesigned .customers-directory .admin-table td:nth-child(6) {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}

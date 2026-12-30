@@ -1,5 +1,7 @@
+import { AdminSkeleton } from '@/components/admin/Primitives'
 import { RecordActions } from '@/components/admin/RecordActions'
-import { netCollections } from '@/features/payments/utils/finance'
+import { useCrmFinance } from '@/features/crm/payments/data/useCrmFinance'
+import { branchCollections } from '../data/branchCollections'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AdminBranch } from '@/types/admin'
@@ -23,6 +25,7 @@ import { money } from '@/utils/date'
 import { exportCsv } from '@/utils/exportCsv'
 export function BranchesPage() {
   const admin = useAdmin()
+  const finance = useCrmFinance()
   const [query, setQuery] = useState(''),
     [status, setStatus] = useState('All'),
     [ownership, setOwnership] = useState('All')
@@ -45,7 +48,7 @@ export function BranchesPage() {
     admin.state.orders.filter(
       (order) => order.branchId === id && order.status !== 'Cancelled',
     )
-  const collections = (id: string) => netCollections(admin.state, id)
+  const collections = (id: string) => branchCollections(finance.payments, finance.refunds, id)
   const columns: Column<AdminBranch>[] = [
     {
       key: 'name',
@@ -89,7 +92,7 @@ export function BranchesPage() {
       key: 'collections',
       label: 'Collections',
       sortValue: (row) => collections(row.id),
-      render: (row) => money(collections(row.id)),
+      render: (row) => finance.loading ? <span className="admin-skeleton-bar" role="status" aria-label="Loading collections" /> : finance.error ? 'Unavailable' : money(collections(row.id)),
     },
     {
       key: 'status',
@@ -156,6 +159,8 @@ export function BranchesPage() {
           </>
         }
       />
+      {admin.branchesLoading && <AdminSkeleton variant="table" />}
+      {admin.branchesError && <p role="alert">{admin.branchesError} <button type="button" onClick={() => void admin.refreshBranches()}>Retry</button></p>}
       <div className="admin-metrics four-metrics">
         <MetricCard
           label="Branches in view"
@@ -188,7 +193,7 @@ export function BranchesPage() {
       </div>
       <Panel
         title="Your branch network"
-        description={`${rows.length} matching locations · Collections reflect the 30-day history.`}
+        description={`${rows.length} matching locations · Collections reflect the past 30 days.`}
         action={
           <div className="admin-view-switch" aria-label="Branch view">
             <button
@@ -249,8 +254,9 @@ export function BranchesPage() {
             </button>
           )}
         </div>
+        {finance.error && <p role="alert" className="admin-form-error">Collections unavailable: {finance.error}</p>}
         {view === 'table' ? (
-          <DataTable rows={rows} columns={columns} label="Branch network" />
+          <DataTable key={`${admin.branchId}-${query}-${status}-${ownership}`} rows={rows} columns={columns} label="Branch network" />
         ) : rows.length ? (
           <div className="branch-card-grid">
             {rows.map((branch) => (
@@ -294,7 +300,7 @@ export function BranchesPage() {
                   </div>
                   <div>
                     <small>Collections</small>
-                    <strong>{money(collections(branch.id))}</strong>
+                    <strong>{finance.loading ? <span className="admin-skeleton-bar value" role="status" aria-label="Loading collections" /> : finance.error ? 'Unavailable' : money(collections(branch.id))}</strong>
                   </div>
                 </div>
                 <RecordActions kind="branch" id={branch.id} />

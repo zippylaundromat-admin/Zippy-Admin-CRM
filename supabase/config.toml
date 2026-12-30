@@ -1,0 +1,26 @@
+# Bearer tokens and administrator authorization are verified inside this function.
+[functions.crm-accounts]
+verify_jwt = false
+
+# Rider login is public. Admin mutations validate the bearer with Supabase Auth.
+[functions.rider-pin-auth]
+verify_jwt = false
+
+# Validates the bearer with Supabase Auth before checking the scoped pickup.
+[functions.partner-pickup-photo]
+verify_jwt = false
+
+# Admin staff provisioning requires a verified signed-in Admin session.
+[functions.admin-staff-accounts]
+verify_jwt = true
+
+# Supabase Auth signs this hook with Standard Webhooks; the function verifies that signature.
+[functions.customer-auth-sms-hook]
+verify_jwt = false
+
+[functions.admin-self-credentials]
+verify_jwt = true
+
+# Internal Customer App PIN login. The function validates server-held test credentials and returns a regular Supabase Auth session.
+[functions.customer-internal-pin-auth]
+verify_jwt = false

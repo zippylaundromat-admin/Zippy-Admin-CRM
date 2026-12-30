@@ -3,6 +3,15 @@ export type BranchStatus = 'Active' | 'Paused'
 export interface AdminBranch {
   id: string
   code: string
+  cityId?: string
+  cityState?: string
+  area?: string
+  latitude?: number | undefined
+  longitude?: number | undefined
+  serviceRadiusKm?: number
+  updatedAt?: string
+  opensAt?: string
+  closesAt?: string
   name: string
   city: string
   address: string
@@ -18,6 +27,13 @@ export interface AdminBranch {
   paymentPolicy?: BranchPaymentPolicy
 }
 export interface AdminCustomer {
+  remote?: boolean
+  profileActive?: boolean
+  phoneE164?: string
+  orderCount?: number
+  outstanding?: number
+  branchAccounts?: { branchId: string; segment: AdminCustomer['segment']; status: AdminCustomer['status']; joinedOn: string; notes: string; wallet: number; orderCount: number; outstanding: number }[]
+  addresses?: { id: string; label: string; recipient: string; phone: string; street: string; locality: string; city: string; state: string; pincode: string; landmark: string; isDefault: boolean }[]
   id: string
   name: string
   email: string
@@ -49,6 +65,7 @@ export type AdminOrderStatus =
   | 'Out for delivery'
   | 'Delivered'
   | 'Cancelled'
+  | 'Rejected'
 export interface AdminOrderCore {
   id: string
   branchId: string
@@ -67,6 +84,8 @@ export interface AdminOrderCore {
 }
 export interface OrderLine {
   itemId: string
+  /** The immutable public.order_items id used by protected billing RPCs. */
+  backendItemId?: string
   code: string
   name: string
   unit: CatalogueItem['unit']
@@ -80,11 +99,22 @@ export interface OrderEvent {
   title: string
   detail: string
   actor: string
+  eventType?: string
+  fulfillmentId?: string
+  status?: string
 }
 export interface AdminOrder extends AdminOrderCore {
+  backendId?: string
+  orderNumber?: string
+  processingStatus?: string
+  sourceApplication?: string
+  creatorName?: string
+  version?: number
+  balanceDue?: number
   lines: OrderLine[]
   subtotal: number
   discount: number
+  tax?: number
   discountReason: string
   extraCharge: number
   invoiceNumber: string
@@ -93,10 +123,13 @@ export interface AdminOrder extends AdminOrderCore {
   bagCount: number
   notes: string
   cancellationReason: string
+  rejectionReason: string
   snapshot: {
     customer: string
     phone: string
     address: string
+    pickupAddress?: string
+    deliveryAddress?: string
     branch: string
     branchAddress: string
   }
@@ -143,16 +176,25 @@ export interface DeliveryAgent {
   name: string
   phone: string
   branchId: string
+  branchName?: string
   capacity: number
+  activeTaskCount?: number
+  completedTaskCount?: number
+  taskCount?: number
   status: 'Available' | 'Off duty'
 }
 export type DeliveryStatus =
   'Scheduled' | 'On route' | 'Completed' | 'Failed' | 'Cancelled'
 export interface DeliveryTask {
   id: string
+  backendId?: string
+  backendOrderId?: string
   orderId: string
   branchId: string
   agentId: string
+  version?: number
+  assignmentVersion?: number
+  bookingSlotId?: string
   kind: 'Pickup' | 'Delivery'
   date: string
   window: 'Morning · 9 AM–12 PM' | 'Afternoon · 12–4 PM' | 'Evening · 4–8 PM'
@@ -161,6 +203,7 @@ export interface DeliveryTask {
   history: OrderEvent[]
   handover?: { verifiedAt: string; actor: string; bags: number; garments: number; photo: string; notes: string }
   branchReceivedAt?: string
+  branchReceiptReady?: boolean
 }
 export interface NewOrderInput {
   branchId: string

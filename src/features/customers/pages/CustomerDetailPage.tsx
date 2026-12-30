@@ -1,7 +1,8 @@
+import { AdminSkeleton } from '@/components/admin/Primitives'
 import { AdminBackButton } from '@/components/admin/AdminBackButton'
-import { orderQuantityLabel } from '@/features/orders/utils/orderPricing'
+import { orderDue, orderQuantityLabel } from '@/features/orders/utils/orderPricing'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
 import type { AdminOrder } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import {
@@ -15,15 +16,20 @@ import {
   EmptyState,
 } from '@/components/admin/Primitives'
 import { DataTable, type Column } from '@/components/admin/DataTable'
-import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
+import { Button } from '@/components/ui/Button'
 import { CustomerForm } from '../components/CustomerForm'
+import { CustomerDeleteDialog } from '../components/CustomerDeleteDialog'
 import { displayDate, money } from '@/utils/date'
 export function CustomerDetailPage() {
   const { id } = useParams<'id'>(),
     admin = useAdmin()
+  const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const customer = admin.state.customers.find((row) => row.id === id)
+  if (admin.ordersLoading) return <AdminSkeleton variant="detail" />
+  if (admin.customersError) return <p role="alert">{admin.customersError}</p>
   if (!customer)
     return (
       <EmptyState
@@ -39,7 +45,7 @@ export function CustomerDetailPage() {
   const branch = admin.state.branches.find(
     (row) => row.id === customer.branchId,
   )
-  const orders = admin.state.orders.filter((row) => row.customerId === id)
+  const orders = admin.state.orders.filter((row) => row.customerId === id && (admin.branchId === 'all' || row.branchId === admin.branchId))
   const valid = orders.filter((row) => row.status !== 'Cancelled')
   const columns: Column<AdminOrder>[] = [
     {
@@ -88,7 +94,7 @@ export function CustomerDetailPage() {
       label: 'Balance due',
       render: (row) =>
         money(
-          row.status === 'Cancelled' ? 0 : Math.max(0, row.total - row.paid),
+          orderDue(row),
         ),
     },
   ]
@@ -101,12 +107,7 @@ export function CustomerDetailPage() {
         eyebrow={`CUSTOMER PROFILE · ${customer.id}`}
         title={customer.name}
         description={`A Zippy customer since ${displayDate(customer.joinedOn)}.`}
-        actions={
-          <Button onClick={() => setEditing(true)}>
-            <Icon name="edit" size={17} />
-            Edit customer
-          </Button>
-        }
+        actions={<><Button variant="secondary" onClick={() => setDeleting(true)}>Delete</Button><Button onClick={() => setEditing(true)}><Icon name="edit" size={17} />Edit customer</Button></>}
       />
       <div className="admin-metrics four-metrics">
         <MetricCard
@@ -125,8 +126,8 @@ export function CustomerDetailPage() {
         <MetricCard
           label="Outstanding"
           value={money(
-            valid.reduce(
-              (sum, row) => sum + Math.max(0, row.total - row.paid),
+            customer.outstanding ?? valid.reduce(
+              (sum, row) => sum + orderDue(row),
               0,
             ),
           )}
@@ -139,7 +140,7 @@ export function CustomerDetailPage() {
           value={
             <Link to={`/wallet/${customer.id}`}>{money(customer.wallet)}</Link>
           }
-          note="Live local balance"
+          note="Current branch scope"
           icon="wallet"
           tone="pink"
         />
@@ -161,7 +162,7 @@ export function CustomerDetailPage() {
           <DetailList
             items={[
               ['Email', customer.email],
-              ['Mobile', `+91 ${customer.phone}`],
+              ['Mobile', customer.phoneE164 ?? `+91 ${customer.phone}`],
               [
                 'Home branch',
                 branch ? (
@@ -177,26 +178,15 @@ export function CustomerDetailPage() {
         </Panel>
         <Panel
           title="Care preferences & notes"
-          action={
-            <button
-              type="button"
-              className="admin-text-button"
-              onClick={() => setEditing(true)}
-            >
-              Edit notes
-            </button>
-          }
         >
           <div className="customer-care-note">
             <Icon name="sparkle" size={24} />
             <p>
-              {customer.notes ||
-                'No care preferences recorded yet. Add a note to make their next visit more personal.'}
+              {customer.notes || 'No care preferences recorded.'}
             </p>
           </div>
           <p className="admin-callout">
-            Internal notes are visible only in this workspace. No customer
-            message is sent.
+            These internal notes do not send a customer message.
           </p>
         </Panel>
       </div>
@@ -210,9 +200,8 @@ export function CustomerDetailPage() {
           label={`Orders for ${customer.name}`}
         />
       </Panel>
-      {editing && (
-        <CustomerForm initial={customer} onClose={() => setEditing(false)} />
-      )}
+      {editing && <CustomerForm initial={customer} onClose={() => setEditing(false)} />}
+      {deleting && <CustomerDeleteDialog customer={customer} onClose={() => setDeleting(false)} onDeleted={() => navigate('/customers', { replace: true })} />}
     </>
   )
 }

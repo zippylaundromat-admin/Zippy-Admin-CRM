@@ -1,3 +1,4 @@
+import { AdminSkeleton } from '@/components/admin/Primitives'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AdminOrder } from '@/types/admin'
@@ -11,11 +12,13 @@ import {
 } from '@/components/admin/Primitives'
 import { DataTable, type Column } from '@/components/admin/DataTable'
 import { invoiceStatus, orderDue } from '@/features/orders/utils/orderPricing'
-import { displayDate, money } from '@/utils/date'
+import { dayKey, displayDate, money } from '@/utils/date'
 export function BillingPage() {
   const admin = useAdmin(),
     [query, setQuery] = useState(''),
-    [status, setStatus] = useState('All')
+    [status, setStatus] = useState('All'),
+    [from, setFrom] = useState(''),
+    [to, setTo] = useState('')
   const scoped = admin.state.orders.filter(
     (row) => admin.branchId === 'all' || row.branchId === admin.branchId,
   )
@@ -24,7 +27,9 @@ export function BillingPage() {
       `${row.id} ${row.invoiceNumber} ${row.snapshot.customer}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
-      (status === 'All' || invoiceStatus(row) === status),
+      (status === 'All' || invoiceStatus(row) === status) &&
+      (!from || dayKey(new Date(row.createdAt)) >= from) &&
+      (!to || dayKey(new Date(row.createdAt)) <= to),
   )
   const columns: Column<AdminOrder>[] = [
     {
@@ -32,7 +37,7 @@ export function BillingPage() {
       label: 'Invoice',
       render: (row) => (
         <Link to={`/billing/${row.id}`} className="admin-record-link">
-          <strong>{row.invoiceNumber}</strong>
+          <strong>{row.invoiceNumber || `Draft · ${row.id}`}</strong>
           <small>
             {row.id} · {displayDate(row.createdAt, true)}
           </small>
@@ -105,34 +110,34 @@ export function BillingPage() {
       <div className="admin-metrics four-metrics">
         <MetricCard
           label="Invoices in view"
-          value={scoped.length}
-          note="One invoice snapshot per order"
+          value={admin.ordersLoading ? 'Loading…' : scoped.length}
+          note="One invoice record per order"
           icon="receipt"
         />
         <MetricCard
           label="Draft invoices"
-          value={scoped.filter((row) => invoiceStatus(row) === 'Draft').length}
-          note="Ready for a issue action"
+          value={admin.ordersLoading ? 'Loading…' : scoped.filter((row) => invoiceStatus(row) === 'Draft').length}
+          note="Ready to issue"
           icon="edit"
           tone="pink"
         />
         <MetricCard
           label="Outstanding dues"
-          value={money(scoped.reduce((sum, row) => sum + orderDue(row), 0))}
+          value={admin.ordersLoading ? 'Loading…' : money(scoped.reduce((sum, row) => sum + orderDue(row), 0))}
           note="Voided orders excluded"
           icon="wallet"
           tone="amber"
         />
         <MetricCard
           label="Recorded refunds"
-          value={money(scoped.reduce((sum, row) => sum + row.refunded, 0))}
+          value={admin.ordersLoading ? 'Loading…' : money(scoped.reduce((sum, row) => sum + row.refunded, 0))}
           note="Original method and wallet credits"
           icon="refresh"
         />
       </div>
       <Panel
         title="Invoice register"
-        description={`${rows.length} matching invoices · documents, not legal tax invoices.`}
+        description={admin.ordersLoading ? '' : `${rows.length} matching invoices`}
       >
         <div className="admin-toolbar">
           <SearchBox
@@ -159,8 +164,11 @@ export function BillingPage() {
               <option key={value}>{value}</option>
             ))}
           </select>
+          <input type="date" aria-label="Booked from date (IST)" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <input type="date" aria-label="Booked through date (IST)" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
         </div>
-        <DataTable rows={rows} columns={columns} label="Invoice register" />
+        {admin.ordersError && <p role="alert" className="admin-form-error">{admin.ordersError}</p>}
+        {admin.ordersLoading ? <AdminSkeleton variant="table" /> : <DataTable key={`${admin.branchId}-${query}-${status}-${from}-${to}`} rows={rows} columns={columns} label="Invoice register" />}
       </Panel>
     </>
   )

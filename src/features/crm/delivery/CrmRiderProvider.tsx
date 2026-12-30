@@ -1,10 +1,14 @@
 import { branchSlots, closureReason, orderWorkflow, saveOrderWorkflow } from '../branch/store'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AdminContext, useAdmin, type AdminStore } from '@/features/admin/context/AdminContext'
-import type { DeliveryTask, NewOrderInput, OrderEvent } from '@/types/admin'
+import type { AdminOrder, DeliveryTask, NewOrderInput, OrderEvent } from '@/types/admin'
 import type { Operation } from '@/features/operations/utils/commands'
 import { dayKey, makeId, shiftDay } from '@/utils/date'
 import { useCrmAccess } from '../access/CrmAccessContext'
+import { getSupabaseClient } from '@/lib/supabase/client'
+import { assignCrmRider, readCrmDelivery, windowForTime, type CrmRoute } from './crmDeliveryRepository'
+export { windowForTime } from './crmDeliveryRepository'
+export type DeliveryAssignmentMode = 'Pickup' | 'Drop' | 'Both'
 
 export const bookingWindows: DeliveryTask['window'][] = ['Morning · 9 AM–12 PM', 'Afternoon · 12–4 PM', 'Evening · 4–8 PM']
 export interface BookingSlot { date: string; time: string; window: DeliveryTask['window'] }
@@ -24,11 +28,13 @@ interface RiderStore extends Workflow {
   requestedSlot: (orderId: string) => BookingSlot | undefined
   changeBooking: (orderId: string, date: string, time: string, reason: string) => string | null
   createOrder: (id: string, input: NewOrderInput, booking: BookingSlot | undefined) => { error: string | null; id: string }
-  assignRoute: (action: Extract<Operation, { type: 'assign' | 'reassign' }>, time: string) => { error: string | null; id: string }
+  assignRoute: (input: { order: AdminOrder; task?: DeliveryTask; mode: DeliveryAssignmentMode; agentId: string; date: string; time: string; notes: string; requestId: string }) => Promise<void>
+  deliveryError: string
+  deliveryReady: boolean
+  refreshAssignment: (orderId?: string) => Promise<void>
 }
 const RiderContext = createContext<RiderStore | null>(null)
 export function useCrmRiders() { const context = useContext(RiderContext); if (!context) throw new Error('CRM rider provider is required'); return context }
-export function windowForTime(time: string) { return bookingWindows[time < '12:00' ? 0 : time < '16:00' ? 1 : 2]! }
 export function riderStatus(task: DeliveryTask, response?: RiderResponse, route?: RouteProgress) {
   if (task.status === 'Completed') return 'Completed'
   if (task.status === 'On route') return route?.arrivedAt && !task.handover ? 'Arrived' : 'In Progress'
@@ -43,23 +49,132 @@ function slotError(date: string, time: string, days: number) {
   return null
 }
 export function CrmRiderProvider({ children }: { children: ReactNode }) {
-  const admin = useAdmin(), access = useCrmAccess()
+  const source = useAdmin(), access = useCrmAccess()
+  const orderSnapshot = source.state.orders
+  const orderIdentity = JSON.stringify(orderSnapshot.map(order => [order.id, order.backendId, order.branchId]).sort())
+  const scope = JSON.stringify([access.profile, source.state.branches.filter(branch =>
+    access.can('delivery', 'view', branch.id)).map(branch => branch.id).sort()])
+  const latestOrders = useRef(orderSnapshot)
+  latestOrders.current = orderSnapshot
+  const knownOrderIds = new Set(orderSnapshot.map(order => order.id))
+  const [remote, setRemote] = useState<{ scope: string; result: Awaited<ReturnType<typeof readCrmDelivery>> }>()
+  const [deliveryError, setDeliveryError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const refreshOrders = source.refreshOrders
+  const live = remote?.scope === scope ? remote.result : null
+  const scopedRoutes = live?.routes.filter(task => knownOrderIds.has(task.orderId) && access.can('delivery', 'view', task.branchId)) ?? []
+  const scopedRiders = live?.riders.filter(rider => access.can('delivery', 'view', rider.branchId)) ?? []
+  const admin: AdminStore = { ...source, state: { ...source.state, agents: scopedRiders, deliveries: scopedRoutes } }
   const [workflow, setWorkflow] = useState<Workflow>({ responses: {}, routes: {}, bookings: {} }), ref = useRef(workflow)
-  // Deterministic sample rider acknowledgements; CRM never submits a rider response.
   useEffect(() => {
-    const waiting = admin.state.deliveries.filter(task => task.status === 'Scheduled' && !workflow.responses[task.id])
-    if (!waiting.length) return
-    const timer = setTimeout(() => {
-      const responses = { ...ref.current.responses }
-      for (const task of waiting) responses[task.id] = { agentId: task.agentId, status: 'Accepted', at: new Date().toISOString(), reason: 'Sample rider acknowledgement' }
-      const next = { ...ref.current, responses }
-      ref.current = next
-      setWorkflow(next)
-    }, 1600)
-    return () => clearTimeout(timer)
-  }, [admin.state.deliveries, workflow.responses])
+    const client = getSupabaseClient()
+    let timer: number | undefined
+    let reading = false
+    let active = true
+    let subscribed = false
+    let resync = false
+    const orderIds = new Set<string>()
+    const refresh = () => {
+      if (!active) return
+      window.clearTimeout(timer)
+      timer = window.setTimeout(async () => {
+        if (!active || reading) return
+        const ids = [...orderIds]
+        const all = resync
+        orderIds.clear()
+        resync = false
+        if (!all && !ids.length) return
+        reading = true
+        try {
+          await refreshOrders(all ? { silent: true } : { silent: true, orderIds: ids })
+          if (active) setRevision(value => value + 1)
+        } finally {
+          reading = false
+          if (active && (resync || orderIds.size)) refresh()
+        }
+      }, 120)
+    }
+    const channel = client.channel(`crm-assignment-updates:${access.profile}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_order_live_updates' }, payload => {
+        if ('order_id' in payload.new && typeof payload.new.order_id === 'string') {
+          orderIds.add(payload.new.order_id)
+          refresh()
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_terms' }, () => {
+        resync = true
+        refresh()
+      })
+      .subscribe(status => {
+        subscribed = status === 'SUBSCRIBED'
+        if (subscribed) { resync = true; refresh() }
+      })
+    const fallback = window.setInterval(() => {
+      if (!subscribed && document.visibilityState === 'visible') {
+        resync = true
+        refresh()
+      }
+    }, 30000)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      window.clearInterval(fallback)
+      void client.removeChannel(channel)
+    }
+  }, [access.profile, refreshOrders])
+  useEffect(() => {
+    let current = true
+    void readCrmDelivery(latestOrders.current).then(result => {
+      if (!current) return
+      setRemote(previous => {
+        if (previous?.scope !== scope) return { scope, result }
+        const reconcile = <T extends { id: string; branchId: string }>(before: T[], after: T[]) => {
+          const previousRows = new Map(before.map(row => [`${row.branchId}:${row.id}`, row]))
+          const rows = after.map(row => {
+            const old = previousRows.get(`${row.branchId}:${row.id}`)
+            return old && JSON.stringify(old) === JSON.stringify(row) ? old : row
+          })
+          return rows.length === before.length && rows.every((row, index) => row === before[index]) ? before : rows
+        }
+        const routes = reconcile(previous.result.routes, result.routes)
+        const riders = reconcile(previous.result.riders, result.riders)
+        return routes === previous.result.routes && riders === previous.result.riders
+          ? previous : { scope, result: { routes, riders } }
+      })
+      setDeliveryError('')
+    }).catch(() => {
+      if (!current) return
+      setDeliveryError('Unable to load branch rider assignments from Supabase.')
+    })
+    return () => { current = false }
+  }, [scope, orderIdentity, revision])
+  const routeDetails = Object.fromEntries(scopedRoutes.map(task => [task.id, {
+    events: task.history, time: task.time, ...(task.arrivedAt ? { arrivedAt: task.arrivedAt } : {}),
+  } satisfies RouteProgress]))
+  const routeResponses = Object.fromEntries(scopedRoutes.flatMap(task => {
+    const status = task.remoteStatus
+    if (!task.responseAt || !['accepted', 'rejected', 'on_the_way', 'arrived', 'customer_handover', 'completed', 'branch_received'].includes(status)) return []
+    return [[task.id, { agentId: task.agentId, status: status === 'rejected' ? 'Rejected' : 'Accepted', at: task.responseAt, reason: task.responseReason } satisfies RiderResponse] as const]
+  }))
   function save(next: Workflow) { ref.current = next; setWorkflow(next) }
-  function statusFor(task: DeliveryTask) { return riderStatus(task, ref.current.responses[task.id], ref.current.routes[task.id]) }
+  async function refreshAssignment(orderId?: string) {
+    await refreshOrders(orderId ? { silent: true, orderIds: [orderId] } : { silent: true })
+    setRevision(value => value + 1)
+  }
+  function statusFor(task: DeliveryTask) {
+    const remoteStatus = (task as CrmRoute).remoteStatus
+    if (remoteStatus === 'pending') return task.kind === 'Delivery' && !(task as CrmRoute).bookingSlotId ? 'Awaiting Ready' : 'Pending'
+    if (remoteStatus === 'accepted') return 'Accepted'
+    if (remoteStatus === 'on_the_way') return 'In Progress'
+    if (remoteStatus === 'arrived') return 'Arrived'
+    if (remoteStatus === 'customer_handover') return task.kind === 'Pickup' ? 'Awaiting branch receipt' : 'Customer handover'
+    if (remoteStatus === 'branch_received' || remoteStatus === 'completed') return 'Completed'
+    if (remoteStatus === 'rescheduled') return 'Rescheduled'
+    if (remoteStatus === 'rejected') return 'Rejected'
+    if (remoteStatus === 'failed') return 'Failed'
+    if (remoteStatus === 'cancelled') return 'Cancelled'
+    return riderStatus(task, routeResponses[task.id], routeDetails[task.id])
+  }
   function permittedTask(id: string) { return admin.state.deliveries.find(row => row.id === id && access.can('delivery', 'manage') && access.canBranch(row.branchId)) }
   function addEvent(id: string, title: string, detail: string, patch: Partial<RouteProgress> = {}) {
     const previous = ref.current.routes[id] ?? { events: [] }
@@ -67,6 +182,7 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
   }
   function respond(id: string, response: 'Accepted' | 'Rejected', reason = '') {
     const task = permittedTask(id), order = admin.state.orders.find(row => row.id === task?.orderId)
+    if (task?.backendId) return 'Assignments can only receive a response from their assigned rider.'
     if (!task || !order || order.status === 'Cancelled' || task.handover || statusFor(task) !== 'Pending') return 'Only pending assignments in your branch can receive a response.'
     if (response === 'Rejected' && (reason.trim().length < 3 || reason.trim().length > 300)) return 'Enter a rejection reason of 3–300 characters.'
     if (response === 'Rejected') { const result = admin.operate({ type: 'deliveryAction', id, action: 'cancel', reason: `Rider rejected: ${reason.trim()}`, allowDue: false }); if (result.error) return result.error }
@@ -77,6 +193,7 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
   }
   function arrive(id: string) {
     const task = permittedTask(id)
+    if (task?.backendId) return 'Arrival must be recorded by the assigned rider workflow.'
     if (!task || task.status !== 'On route' || task.handover || ref.current.routes[id]?.arrivedAt) return 'Start an active route before recording arrival.'
     addEvent(id, 'Arrived', 'Rider arrived at the customer address.', { arrivedAt: new Date().toISOString() })
     admin.notify('Arrival recorded. Customer handover is now available.')
@@ -84,6 +201,7 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
   }
   function reschedule(id: string, date: string, time: string, reason: string) {
     const task = permittedTask(id)
+    if (task?.backendId) return 'Use the protected delivery workflow to reschedule this route.'
     if (!task || !['Scheduled', 'On route'].includes(task.status) || task.handover) return 'Only active routes without a confirmed handover can be rescheduled.'
     if (reason.trim().length < 3 || reason.trim().length > 300) return 'Enter a reschedule reason of 3–300 characters.'
     const error = slotError(date, time, 14); if (error) return error
@@ -94,7 +212,11 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
     return null
   }
   function requestedSlot(orderId: string) {
-    const kind = admin.state.orders.find(order => order.id === orderId)?.status === 'Pending' ? 'Pickup' : 'Delivery'
+    const order = admin.state.orders.find(row => row.id === orderId)
+    const kind = order?.status === 'Pending' ? 'Pickup' : 'Delivery'
+    const routes = live?.routes.filter(task => task.orderId === orderId && task.kind === kind && ['Scheduled', 'On route'].includes(task.status))
+    const booked = routes?.find(task => !task.agentId) ?? routes?.[0]
+    if (booked) return { date: booked.date, time: booked.time, window: booked.window }
     const task = admin.state.deliveries.find(task => task.orderId === orderId && task.kind === kind && ref.current.routes[task.id]?.rescheduled && !ref.current.routes[task.id]?.rescheduled?.replacementId)
     const rescheduled = task ? ref.current.routes[task.id]?.rescheduled : undefined
     return rescheduled ? { date: rescheduled.date, time: rescheduled.time, window: windowForTime(rescheduled.time) } : kind === 'Pickup' ? ref.current.bookings[orderId] : undefined
@@ -106,6 +228,7 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
     }
     if (action.type === 'deliveryAction' || action.type === 'crmCustomerHandover' || action.type === 'customerHandover') {
       const task = admin.state.deliveries.find(row => row.id === action.id)
+      if (task?.backendId) return { error: 'This route must be updated through its Supabase fulfillment workflow.', id: task.id }
       if (task && action.type === 'deliveryAction' && action.action === 'start') {
         if (statusFor(task) !== 'Accepted') return { error: 'Awaiting the rider acknowledgement before the route can start.', id: '' }
         const time = ref.current.routes[task.id]?.time
@@ -162,11 +285,27 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
     if (!result.error) save({ ...ref.current, bookings: { ...ref.current.bookings, [result.id]: { ...booking } } })
     return result
   }
-  function assignRoute(action: Extract<Operation, { type: 'assign' | 'reassign' }>, time: string) {
-    const error = slotError(action.date, time, 14); if (error) return { error, id: '' }
-    const result = operate({ ...action, window: windowForTime(time) })
-    if (!result.error) addEvent(result.id, 'Appointment scheduled', `${action.date} ${time} IST`, { time })
-    return result
+  async function assignRoute(input: Parameters<RiderStore['assignRoute']>[0]) {
+    const { order, task, mode, agentId, date, time, notes, requestId } = input
+    const kind: DeliveryTask['kind'] = mode === 'Pickup' ? 'Pickup' : 'Delivery'
+    const appointment = new Date(`${date}T${time}:00+05:30`)
+    if (!Number.isFinite(appointment.getTime()) || dayKey(appointment) !== date || appointment.getTime() <= Date.now()) {
+      throw new Error('Choose a future branch appointment.')
+    }
+    if (!access.can('delivery','manage',order.branchId) || !access.canBranch(order.branchId) ||
+      !live || !live.riders.some(rider => rider.id === agentId && rider.branchId === order.branchId && rider.status === 'Available')) {
+      throw new Error('Choose an available rider assigned to this branch.')
+    }
+    if (mode === 'Both' && task) throw new Error('Refresh this assignment before choosing Both.')
+    if (mode === 'Both' && live.routes.some(route => route.orderId === order.id && route.agentId && !['Cancelled', 'Failed'].includes(route.status))) {
+      throw new Error('This order already has a pickup or drop assignment.')
+    }
+    const current = live.routes.find(route => task?.status === 'Scheduled' ? route.id === task.id
+      : route.orderId === order.id && route.kind === kind && route.remoteStatus === 'pending' && !route.agentId)
+    if (task?.status === 'Scheduled' && !current) throw new Error('Refresh this assignment and try again.')
+    await assignCrmRider({ order, mode, staffId: agentId, date, time, notes, requestId, ...(current ? { task: current } : {}) })
+    setRevision(value => value + 1)
+    admin.notify('Rider assignment saved.')
   }
-  return <RiderContext.Provider value={{ ...workflow, statusFor, respond, arrive, reschedule, requestedSlot, changeBooking, createOrder, assignRoute }}><AdminContext.Provider value={{ ...admin, operate, advanceOrder: id => { const result = operate({ type: 'advance', id }); if (result.error) admin.notify(result.error) } }}>{children}</AdminContext.Provider></RiderContext.Provider>
+  return <RiderContext.Provider value={{ ...workflow, routes: { ...workflow.routes, ...routeDetails }, responses: { ...workflow.responses, ...routeResponses }, deliveryError, deliveryReady: live !== null, refreshAssignment, statusFor, respond, arrive, reschedule, requestedSlot, changeBooking, createOrder, assignRoute }}><AdminContext.Provider value={{ ...admin, operate, advanceOrder: id => { const result = operate({ type: 'advance', id }); if (result.error) admin.notify(result.error) } }}>{children}</AdminContext.Provider></RiderContext.Provider>
 }

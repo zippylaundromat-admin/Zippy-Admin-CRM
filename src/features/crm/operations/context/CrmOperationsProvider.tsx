@@ -33,15 +33,17 @@ export function CrmOperationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => resetBranchWorkflows(), [])
   function mergedLedger(current: AdminState): AdminState {
     const merge = <T extends { id: string }>(local: T[], incoming: T[]): T[] => { const ids = new Set(local.map(row => row.id)); return [...local, ...incoming.filter(row => !ids.has(row.id))] }
-    return { ...current, branches: source.state.branches, catalogue: source.state.catalogue, tasks: source.state.tasks, profileName: source.state.profileName, orders: merge(current.orders, source.state.orders), customers: merge(current.customers, source.state.customers), payments: merge(current.payments, source.state.payments), refunds: merge(current.refunds, source.state.refunds), ledger: merge(current.ledger, source.state.ledger), agents: merge(current.agents, source.state.agents), deliveries: merge(current.deliveries, source.state.deliveries), notices: merge(current.notices, source.state.notices) }
+    return { ...current, branches: source.state.branches, catalogue: source.state.catalogue, tasks: source.state.tasks, profileName: source.state.profileName, orders: source.state.orders, customers: source.state.customers, payments: merge(current.payments, source.state.payments), refunds: merge(current.refunds, source.state.refunds), ledger: merge(current.ledger, source.state.ledger), agents: merge(current.agents, source.state.agents), deliveries: merge(current.deliveries, source.state.deliveries), notices: merge(current.notices, source.state.notices) }
   }
   function scopedLedger(current: AdminState): AdminState {
     current = mergedLedger(current)
     const scopedCustomers = current.customers.filter(row => access.canBranch(row.branchId))
-    return { ...current, branches: source.state.branches, catalogue: source.state.catalogue, tasks: source.state.tasks, profileName: source.state.profileName, notices: current.notices.filter(row => access.canBranch(row.branchId)), customers: scopedCustomers.map(row => ({ ...row, wallet: current.ledger.filter(entry => entry.customerId === row.id && access.canBranch(entry.branchId)).reduce((sum, entry) => sum + entry.amount, 0) })), orders: current.orders.filter(row => access.canBranch(row.branchId)), payments: current.payments.filter(row => access.canBranch(row.branchId)), refunds: current.refunds.filter(row => access.canBranch(row.branchId)), ledger: current.ledger.filter(row => access.canBranch(row.branchId)), agents: current.agents.filter(row => access.canBranch(row.branchId)), deliveries: current.deliveries.filter(row => access.canBranch(row.branchId)) }
+    return { ...current, branches: source.state.branches, catalogue: source.state.catalogue, tasks: source.state.tasks, profileName: source.state.profileName, notices: current.notices.filter(row => access.canBranch(row.branchId)), customers: scopedCustomers, orders: current.orders.filter(row => access.canBranch(row.branchId) && access.can('orders', 'view', row.branchId)), payments: current.payments.filter(row => access.canBranch(row.branchId)), refunds: current.refunds.filter(row => access.canBranch(row.branchId)), ledger: current.ledger.filter(row => access.canBranch(row.branchId)), agents: current.agents.filter(row => access.canBranch(row.branchId)), deliveries: current.deliveries.filter(row => access.canBranch(row.branchId)) }
   }
   function saveLedger(next: AdminState) { ledgerRef.current = next; setLedger(next) }
   const admin: AdminStore = { ...source, state: ledger ? scopedLedger(ledger) : source.state, operate: action => {
+    const target = 'orderId' in action ? action.orderId : action.id
+    if (action.type === 'createOrder' || source.state.orders.some(order => order.backendId && order.id === target)) return source.operate(action)
     if (!ledgerRef.current) return source.operate(action)
     const current = scopedLedger(ledgerRef.current)
 
@@ -69,6 +71,7 @@ export function CrmOperationsProvider({ children }: { children: ReactNode }) {
   function assessOrder(id: string, assessment: Assessment) {
     const current = ledgerRef.current ? mergedLedger(ledgerRef.current) : source.state, order = current.orders.find(row => row.id === id)
     if (!order || !access.can('orders', 'manage') || !access.canBranch(order.branchId)) return 'You cannot assess this branch order.'
+    if (order.backendId) return 'This local assessment cannot change a Supabase booking.'
     if (!['Pending', 'In progress'].includes(order.status) || order.invoiceIssued) return 'Only open orders with an unissued invoice can be assessed.'
     if (order.mode === 'Pickup & delivery' && order.status === 'Pending' && !current.deliveries.some(route => route.orderId === id && route.kind === 'Pickup' && route.branchReceivedAt)) return 'Pickup must be received at the branch before confirming assessment.'
     if (orderWorkflow(order).assessment) return 'This assessment is already confirmed.'
@@ -91,12 +94,14 @@ export function CrmOperationsProvider({ children }: { children: ReactNode }) {
   }), ref = useRef(state)
   function save(next: State) { ref.current = next; setState(next) }
   function addresses(customerId: string): AddressBook {
-    const saved = ref.current.books[customerId]; if (saved) return saved
     const customer = admin.state.customers.find(row => row.id === customerId)
+    if (customer?.remote) { const rows = customer.addresses ?? []; return { rows, defaultId: rows.find(row => row.isDefault)?.id ?? rows[0]?.id ?? '' } }
+    const saved = ref.current.books[customerId]; if (saved) return saved
     const address = customer ? legacyAddress(customer) : undefined
     return { rows: address ? [address] : [], defaultId: address?.id ?? '' }
   }
   function saveAddress(customerId: string, value: CrmAddress, makeDefault: boolean) {
+    if (admin.state.customers.some(row => row.id === customerId && row.remote)) return 'This local action cannot change Supabase customer addresses.'
     const customer = admin.state.customers.find(row => row.id === customerId)
     if (!customer || !access.can('customers', 'manage') || !access.canBranch(customer.branchId)) return 'Your role cannot manage these customer addresses.'
     const address = Object.fromEntries(Object.entries(value).map(([key, value]) => [key, value.trim()])) as unknown as CrmAddress
@@ -109,12 +114,14 @@ export function CrmOperationsProvider({ children }: { children: ReactNode }) {
     return null
   }
   function defaultAddress(customerId: string, addressId: string) {
+    if (admin.state.customers.some(row => row.id === customerId && row.remote)) return 'This local action cannot change Supabase customer addresses.'
     const book = addresses(customerId), address = book.rows.find(row => row.id === addressId), customer = admin.state.customers.find(row => row.id === customerId)
     if (!address || !customer) return 'Choose a saved customer address.'
     const error = admin.saveCustomer({ ...customer, address: addressText(address) }); if (error) return error
     save({ ...ref.current, books: { ...ref.current.books, [customerId]: { ...book, defaultId: addressId } } }); return null
   }
   function removeAddress(customerId: string, addressId: string) {
+    if (admin.state.customers.some(row => row.id === customerId && row.remote)) return 'This local action cannot change Supabase customer addresses.'
     const book = addresses(customerId)
     if (!access.can('customers', 'manage') || !admin.state.customers.some(customer => customer.id === customerId && access.canBranch(customer.branchId))) return 'Your role cannot remove this address.'
     if (book.defaultId === addressId) return 'Choose another default address before removing this one.'

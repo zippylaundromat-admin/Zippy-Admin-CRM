@@ -45,6 +45,7 @@ export function seedOperations(
       notes: '',
       cancellationReason:
         row.status === 'Cancelled' ? 'Customer changed the pickup plan.' : '',
+      rejectionReason: '',
       snapshot: {
         customer: customer.name,
         phone: customer.phone,

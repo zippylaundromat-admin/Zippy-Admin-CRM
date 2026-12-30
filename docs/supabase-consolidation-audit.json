@@ -1,0 +1,1033 @@
+{
+  "audit_date": "2026-12-07",
+  "project_ref": "nriywprdmcgqxkukrkla",
+  "status": "pre_production_review_only",
+  "production_changes_applied": false,
+  "ui_or_feature_files_modified": false,
+  "recommendation": "Retain all 51 application tables. No duplicate role records, duplicate permission tuples or dispensable business table has been established. Simplify names and obsolete columns; conditionally retire the two legacy catalogue views after consumer migration is proven.",
+  "counts": {
+    "before": {
+      "application_tables": 51,
+      "managed_tables": 43,
+      "all_non_system_tables": 94,
+      "application_views": 2,
+      "managed_views": 5,
+      "application_relations": 53
+    },
+    "recommended_after": {
+      "application_tables": 51,
+      "managed_tables": 43,
+      "all_non_system_tables": 94,
+      "application_views": 0,
+      "managed_views": 5,
+      "application_relations": 51
+    },
+    "after_conditions": [
+      "The two legacy views remain until all known consumers have migrated; zero matches in one 24-hour log window is not proof of universal disuse.",
+      "No table deletion or role-permission embedding is included in the recommended plan."
+    ]
+  },
+  "table_decisions": [
+    {
+      "schema": "auth",
+      "name": "audit_log_entries",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "audit_log_entries",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "custom_oauth_providers",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "custom_oauth_providers",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "flow_state",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "flow_state",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "identities",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "identities",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "instances",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "instances",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "mfa_amr_claims",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "mfa_amr_claims",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "mfa_challenges",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "mfa_challenges",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "mfa_factors",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "mfa_factors",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "mfa_recovery_code_sets",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "mfa_recovery_code_sets",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "mfa_recovery_codes",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "mfa_recovery_codes",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "oauth_authorizations",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "oauth_authorizations",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "oauth_client_states",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "oauth_client_states",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "oauth_clients",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "oauth_clients",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "oauth_consents",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "oauth_consents",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "one_time_tokens",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "one_time_tokens",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "refresh_tokens",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "refresh_tokens",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "saml_providers",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "saml_providers",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "saml_relay_states",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "saml_relay_states",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "schema_migrations",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "schema_migrations",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "scim_tokens",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "scim_tokens",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "scim_users",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "scim_users",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "sessions",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "sessions",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "sso_domains",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "sso_domains",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "sso_providers",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "sso_providers",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "users",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "users",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "webauthn_challenges",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "webauthn_challenges",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "auth",
+      "name": "webauthn_credentials",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "webauthn_credentials",
+      "reason": "Supabase Auth-managed identity/session/security/migration storage; retain even when an optional Auth feature is currently unused."
+    },
+    {
+      "schema": "extensions",
+      "name": "spatial_ref_sys",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "spatial_ref_sys",
+      "reason": "PostGIS spatial reference catalogue supports geography types and service-area calculations."
+    },
+    {
+      "schema": "private",
+      "name": "audit_events",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "audit_events",
+      "reason": "Private immutable actor/change history; 249 existing events must be retained independently of customer-visible timelines.",
+      "exact_row_count": 249
+    },
+    {
+      "schema": "private",
+      "name": "idempotency_requests",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "idempotency_requests",
+      "reason": "Actor/operation/request replay protection across complete multi-table business transactions.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "private",
+      "name": "integration_jobs",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "integration_jobs",
+      "reason": "Private external-job outbox, deduplication, leases and retry state; distinct from client RPC idempotency.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "access_role_permissions",
+      "scope": "application",
+      "decision": "retain_and_rename",
+      "proposed_name": "role_permissions",
+      "reason": "243 distinct normalized workspace/module/action grants with checked vocabularies, uniqueness, audit IDs and concurrency locks; retain rather than move security rules into unchecked profile flags or JSON.",
+      "exact_row_count": 243
+    },
+    {
+      "schema": "public",
+      "name": "access_roles",
+      "scope": "application",
+      "decision": "retain_and_rename",
+      "proposed_name": "roles",
+      "reason": "Reusable, protected role definitions; one existing Super Admin role is not a duplicate identity or branch assignment.",
+      "exact_row_count": 1
+    },
+    {
+      "schema": "public",
+      "name": "attendance_records",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "attendance_records",
+      "reason": "Dated punches, location accuracy and authorized corrections feed payroll.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "branch_booking_slots",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "branch_booking_slots",
+      "reason": "Capacity-limited, time-specific appointment inventory with cutoffs; opening hours alone cannot represent reservations.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "branch_service_areas",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "branch_service_areas",
+      "reason": "Multiple postal-code and geographical service boundaries per branch; used in booking eligibility.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "branches",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "branches",
+      "reason": "Operational and permission scope, legal/franchise configuration, booking policy and public contact data.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "cities",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "cities",
+      "reason": "Shared city identity and validated country/state data referenced by branches.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "company_holidays",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "company_holidays",
+      "reason": "Global/branch paid calendar exceptions feed attendance and payroll calculations.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "consent_events",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "consent_events",
+      "reason": "Append-only consent evidence; current preferences or content cannot replace consent history.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "content_pages",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "content_pages",
+      "reason": "Versioned published content and legal documents; consent events refer to specific document versions.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "coupon_scopes",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "coupon_scopes",
+      "reason": "Normalized coupon-to-branch/service targeting retains foreign keys and combination integrity.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "coupons",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "coupons",
+      "reason": "Discount definitions and eligibility periods; separate from redemption and scope.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "customer_addresses",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "customer_addresses",
+      "reason": "Multiple archived delivery addresses with recipient and location details; cannot collapse to one profile address.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "customer_balance_entries",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "customer_balance_entries",
+      "reason": "Append-only wallet, due and referral balance ledger with provenance, expiry and reversal links.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "customer_branch_accounts",
+      "scope": "application",
+      "decision": "retain_and_rename",
+      "proposed_name": "customer_branches",
+      "reason": "Branch-specific customer status, segment, credit limits and notes; supports the same customer across branches.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "expenses",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "expenses",
+      "reason": "Draft/approval/payment workflow and salary-linked expenditure; not an order payment.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "franchise_royalty_receipts",
+      "scope": "application",
+      "decision": "retain_and_rename",
+      "proposed_name": "royalty_receipts",
+      "reason": "Multiple partial receipts and reversals settle a royalty statement without altering its assessed amount.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "franchise_royalty_statements",
+      "scope": "application",
+      "decision": "retain_and_rename",
+      "proposed_name": "royalty_statements",
+      "reason": "Frozen monthly franchise assessment and calculation basis.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "inventory_items",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "inventory_items",
+      "reason": "Branch inventory identity, units, cost and reorder policy.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "inventory_movements",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "inventory_movements",
+      "reason": "Append-only opening/receipt/consumption/count/reversal ledger; current stock is derived from movements.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "invoices",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "invoices",
+      "reason": "Immutable issued invoice revisions, corrections and credit notes cannot be folded into the mutable order header.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "leave_entitlements",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "leave_entitlements",
+      "reason": "Per-year/type allowances and adjustments are independent of individual leave requests.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "leave_requests",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "leave_requests",
+      "reason": "Requested, approved, rejected and cancelled leave intervals with payroll treatment.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "notification_devices",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "notification_devices",
+      "reason": "Multiple installations and rotating/revocable push credentials per user/application; not notification history.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "notifications",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "notifications",
+      "reason": "Per-recipient notification history, read state, deduplication and delivery results.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "order_attachments",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "order_attachments",
+      "reason": "Order-specific proof metadata, hashes and storage authorization; distinct from private staff documents.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "order_events",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "order_events",
+      "reason": "Customer/operational order timeline with visibility rules; distinct from private administrative audit records.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "order_fulfillments",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "order_fulfillments",
+      "reason": "Multiple pickup/delivery/counter attempts, riders, schedules, handovers and reassignment versions per order.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "order_items",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "order_items",
+      "reason": "Multiple snapshotted service, tax, discount and adjustment lines; must survive later service repricing.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "order_reviews",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "order_reviews",
+      "reason": "Customer ownership, moderation and staff response lifecycle differs from order editing.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "orders",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "orders",
+      "reason": "Branch-scoped commercial order header and immutable customer/branch/coupon snapshots.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "organization_settings",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "organization_settings",
+      "reason": "Singleton organization, financial-policy and invoice configuration with controlled updates.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "payment_allocations",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "payment_allocations",
+      "reason": "Allocations and reversals connect receipts to order balances without conflating money movement and billing.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "payments",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "payments",
+      "reason": "Payment/refund attempts, provider reconciliation and immutable successful receipts.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "privacy_requests",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "privacy_requests",
+      "reason": "Identity-verified privacy request, review and retention lifecycle; distinct from ordinary account settings.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "profiles",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "profiles",
+      "reason": "One business identity, including walk-in customers without Auth accounts; retains anonymization and identity verification separately from authorization.",
+      "exact_row_count": 1
+    },
+    {
+      "schema": "public",
+      "name": "referrals",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "referrals",
+      "reason": "Referrer/referred attribution, qualification and reward decisions link to orders and the balance ledger.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "salary_advance_repayments",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "salary_advance_repayments",
+      "reason": "Multiple repayments and reversals, optionally linked to salary deductions, preserve allocation history.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "salary_advances",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "salary_advances",
+      "reason": "Advance request, approval and disbursement liability lifecycle.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "salary_statements",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "salary_statements",
+      "reason": "Frozen payroll calculations, approval and payout history by staff/branch/month.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "services",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "services",
+      "reason": "The single existing common-price service catalogue; preserves units, paise, minimum quantity and turnaround semantics.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "staff_documents",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "staff_documents",
+      "reason": "Private, versioned KYC/document evidence with review state and protected storage paths.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "staff_employment_terms",
+      "scope": "application",
+      "decision": "retain_and_rename",
+      "proposed_name": "staff_terms",
+      "reason": "Versioned salary, rider capacity and employment terms; financial history is independent of permission assignments.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "staff_memberships",
+      "scope": "application",
+      "decision": "retain_and_rename",
+      "proposed_name": "role_assignments",
+      "reason": "Many-to-many role assignments by profile and branch, including deliberate NULL-branch global scope, activation periods and last-admin protection.",
+      "exact_row_count": 1
+    },
+    {
+      "schema": "public",
+      "name": "support_messages",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "support_messages",
+      "reason": "Multiple public/internal messages per case with separate author and visibility rules.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "support_tickets",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "support_tickets",
+      "reason": "Branch-scoped case lifecycle, assignment and resolution.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "user_preferences",
+      "scope": "application",
+      "decision": "retain",
+      "proposed_name": "user_preferences",
+      "reason": "Owner-only notification and workspace preferences have a narrower privacy policy than staff-visible profiles.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "public",
+      "name": "work_tasks",
+      "scope": "application",
+      "decision": "retain_and_rename",
+      "proposed_name": "tasks",
+      "reason": "Branch-scoped staff/customer/order follow-up ownership, completion and optimistic versions.",
+      "exact_row_count": 0
+    },
+    {
+      "schema": "realtime",
+      "name": "messages",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "messages",
+      "reason": "Supabase Realtime-managed subscriptions/messages/migration state; retain platform-owned structures."
+    },
+    {
+      "schema": "realtime",
+      "name": "schema_migrations",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "schema_migrations",
+      "reason": "Supabase Realtime-managed subscriptions/messages/migration state; retain platform-owned structures."
+    },
+    {
+      "schema": "realtime",
+      "name": "subscription",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "subscription",
+      "reason": "Supabase Realtime-managed subscriptions/messages/migration state; retain platform-owned structures."
+    },
+    {
+      "schema": "storage",
+      "name": "bucket_lifecycle_states",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "bucket_lifecycle_states",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "buckets",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "buckets",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "buckets_analytics",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "buckets_analytics",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "buckets_vectors",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "buckets_vectors",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "lifecycle_abandoned_artifacts",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "lifecycle_abandoned_artifacts",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "migrations",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "migrations",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "objects",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "objects",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "s3_multipart_uploads",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "s3_multipart_uploads",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "s3_multipart_uploads_parts",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "s3_multipart_uploads_parts",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "storage",
+      "name": "vector_indexes",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "vector_indexes",
+      "reason": "Supabase Storage-managed asset, multipart, lifecycle and optional feature metadata; preserve engine migrations and bucket integrity."
+    },
+    {
+      "schema": "supabase_migrations",
+      "name": "schema_migrations",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "schema_migrations",
+      "reason": "Applied migration history is needed for reproducibility, rollback review and future migrations."
+    },
+    {
+      "schema": "vault",
+      "name": "secrets",
+      "scope": "managed",
+      "decision": "retain",
+      "proposed_name": "secrets",
+      "reason": "Supabase Vault encrypted secret storage; retain and do not copy secret values into application tables."
+    }
+  ],
+  "application_views": [
+    {
+      "name": "catalog_items",
+      "decision": "conditionally_retire",
+      "reason": "Read-only security-invoker projection of services; no application function reads this relation. Historical module-name strings are not relation dependencies."
+    },
+    {
+      "name": "branch_catalog_prices",
+      "decision": "conditionally_retire",
+      "reason": "Read-only security-invoker cross-join projection of common service prices and branches; it is no longer a price source."
+    }
+  ],
+  "user_type_proposal": {
+    "column": "profiles.user_type",
+    "values": [
+      "customer",
+      "staff",
+      "super_admin"
+    ],
+    "meaning": "Primary account classification for direct visibility, not a role, branch membership or grant of authority. A staff profile may still have customer branch accounts.",
+    "maintenance": "Only trusted bootstrap/provisioning operations may set it. Default customer for new customer/walk-in profiles, staff for staff provisioning, super_admin for the protected global bootstrap. Preserve separate account status and identity verification.",
+    "security": "Exclude the column from authenticated self-update grants. Never authorize from this column or editable Auth user_metadata; continue using roles, role_permissions and role_assignments with branch/workspace/time checks."
+  },
+  "column_changes": [
+    {
+      "table": "order_items",
+      "from": "catalog_item_id",
+      "to": "service_id",
+      "decision": "rename_after_dependency_migration"
+    },
+    {
+      "table": "coupon_scopes",
+      "from": "catalog_item_id",
+      "to": "service_id",
+      "decision": "rename_after_dependency_migration"
+    },
+    {
+      "table": "order_items",
+      "from": "catalog_code_snapshot",
+      "to": "service_code_snapshot",
+      "decision": "rename_after_dependency_migration"
+    },
+    {
+      "table": "order_items",
+      "column": "price_id",
+      "decision": "remove_after_rpc_insert_and_response_contract_review",
+      "reason": "Legacy nullable identifier has no backing price table and there are no order-item rows. Preserve any required deprecated JSON response key until clients migrate."
+    }
+  ],
+  "names_to_preserve": [
+    "branch_id (including explicit global NULL semantics)",
+    "auth_user_id",
+    "identity_status",
+    "status",
+    "unit_price_paise and other _paise amounts",
+    "tax_rate_bps and royalty_rate_bps",
+    "all financial snapshots, lifecycle timestamps and version fields"
+  ],
+  "findings": [
+    {
+      "severity": "workflow_blocker",
+      "finding": "The bootstrapped Admin Auth email is confirmed, but profiles.identity_status is unverified. private.rpc_verified requires verified profile status and confirmed Auth identity.",
+      "proposed_action": "After identity recheck, include a targeted verified-state correction for that one profile; do not relax rpc_verified or let clients update identity_status."
+    },
+    {
+      "severity": "design",
+      "finding": "One role, one global membership and 243 distinct permission tuples exist; there are no duplicate role definitions or duplicate grant tuples.",
+      "proposed_action": "Retain normalized RBAC and clarify names. Role-permission JSON embedding could reduce count to 50 but is an authorization redesign requiring replacement constraints, locking, delegation and audit proofs; not recommended as duplicate cleanup."
+    },
+    {
+      "severity": "security_boundary",
+      "finding": "Preferences are owner-only; profiles can also be visible to authorized branch staff. Payroll terms, staff access and customer branch accounts likewise have different policies and lifecycles.",
+      "proposed_action": "Do not flatten these into profiles to reduce table count."
+    },
+    {
+      "severity": "consumer_gate",
+      "finding": "No compatibility-view endpoint matches were returned in the inspected 24-hour API log window; this does not prove that offline or infrequent clients have migrated.",
+      "proposed_action": "Inventory deployed clients and verify a representative usage window before retirement."
+    }
+  ],
+  "current_validation": {
+    "application_tables_with_rls": 51,
+    "application_tables_without_rls": 0,
+    "public_policies": 88,
+    "storage_policies": 8,
+    "application_functions_inspected": 93,
+    "public_functions": 37,
+    "private_functions": 56,
+    "public_function_scope_note": "The public count includes the platform event-trigger function rls_auto_enable.",
+    "constraints_inspected": 557,
+    "unvalidated_constraints": 0,
+    "unresolved_schema_qualified_function_references": 0,
+    "exact_duplicate_indexes": 0,
+    "role_permission_rows": 243,
+    "distinct_role_permission_tuples": 243,
+    "private_table_browser_access": false,
+    "read_only_role_simulations": {
+      "anonymous": "denied",
+      "existing_super_admin": "global_admin_only",
+      "method": "database role simulation, not JWT signature or populated branch workflow validation",
+      "transaction_read_only": "on",
+      "unassigned_authenticated": "denied"
+    },
+    "role_simulation_limit": "Validates database policy/helper outcomes only; not client JWT signature validation, mutating RPC execution, or populated branch-workflow parity.",
+    "security_definer_search_path": "All inspected definer functions have fixed search_path settings; application functions use an empty path, and the platform event trigger uses pg_catalog."
+  },
+  "required_migration_sequence": [
+    "Approve the exact object/name/type plan and the view-retirement consumer gate before production mutation.",
+    "Capture schema/data backups and current role/permission/profile/audit hashes; preserve the existing migration history.",
+    "Build and validate the migration on an isolated schema/data clone; preserve role IDs, assignment IDs, 243 exact grant tuples, protected-role and last-admin behavior.",
+    "Add protected user_type classification and repair the confirmed Admin verified-state mismatch; preserve self-update column restrictions.",
+    "Rename tables and legacy service columns transactionally; rewrite all affected functions, policies, triggers, composite row types, dynamic table-name allowlists, backend configuration and bootstrap scripts. Do not rewrite historical audit JSON or financial snapshots.",
+    "Preserve existing RPC request/response contracts or add explicit validated field translation; reject conflicting old/new ID fields.",
+    "Exercise anonymous/customer/branch-A/branch-B/global-admin/deactivated/revoked/expired access, cross-branch object IDs, storage permissions, delegation, last-admin protection, concurrent revocation and idempotent RPCs on the clone.",
+    "Validate order placement, repricing snapshots, invoice corrections, wallet/refund allocation, payroll/advance repayment, royalty partial receipts, notifications and privacy lifecycle on the clone.",
+    "Retire compatibility views only after database dependencies and deployed consumer usage pass the retirement gate, using DROP ... RESTRICT without CASCADE.",
+    "Apply the reviewed migration in one bounded-lock transaction with precondition/hash checks, run post-migration parity checks, retain a reviewed rollback path, and report actual final counts."
+  ],
+  "affected_function_inventory": {
+    "access_roles": [
+      "private.is_active_staff(uuid,uuid)",
+      "private.validate_record_relationships()",
+      "private.has_permission(uuid,text,text,text)",
+      "private.protect_last_access_admin()",
+      "private.protect_record_delete()",
+      "private.rpc_permission(uuid,text,text,text)",
+      "private.rpc_admin(text,jsonb,uuid,uuid)",
+      "private.edge_backend_operation(text,jsonb)",
+      "admin_session()"
+    ],
+    "access_role_permissions": [
+      "private.validate_record_relationships()",
+      "private.has_permission(uuid,text,text,text)",
+      "private.protect_last_access_admin()",
+      "private.rpc_permission(uuid,text,text,text)",
+      "private.rpc_orders(text,jsonb,uuid,uuid)",
+      "private.rpc_admin(text,jsonb,uuid,uuid)",
+      "private.edge_backend_operation(text,jsonb)"
+    ],
+    "staff_memberships": [
+      "private.is_active_staff(uuid,uuid)",
+      "private.validate_record_relationships()",
+      "private.has_permission(uuid,text,text,text)",
+      "private.protect_last_access_admin()",
+      "private.rpc_permission(uuid,text,text,text)",
+      "private.rpc_authorize(text,jsonb,uuid)",
+      "private.rpc_orders(text,jsonb,uuid,uuid)",
+      "private.rpc_admin(text,jsonb,uuid,uuid)",
+      "private.edge_backend_operation(text,jsonb)",
+      "admin_session()"
+    ],
+    "staff_employment_terms": [
+      "private.rpc_staff(text,jsonb,uuid,uuid)",
+      "private.rpc_orders(text,jsonb,uuid,uuid)",
+      "private.rpc_admin(text,jsonb,uuid,uuid)"
+    ],
+    "customer_branch_accounts": [
+      "private.can_access_customer_branch(uuid,uuid,text)",
+      "private.validate_record_relationships()",
+      "private.rpc_allow_due_handover(uuid,text)",
+      "private.rpc_authorize(text,jsonb,uuid)",
+      "private.rpc_finance(text,jsonb,uuid,uuid)",
+      "private.rpc_orders(text,jsonb,uuid,uuid)",
+      "private.rpc_admin(text,jsonb,uuid,uuid)",
+      "private.rpc_lock_customer(uuid,uuid)"
+    ],
+    "work_tasks": [
+      "private.validate_record_relationships()",
+      "private.rpc_admin(text,jsonb,uuid,uuid)"
+    ],
+    "franchise_royalty_statements": [
+      "private.validate_financial_totals()",
+      "private.rpc_authorize(text,jsonb,uuid)",
+      "private.rpc_admin(text,jsonb,uuid,uuid)"
+    ],
+    "franchise_royalty_receipts": [
+      "private.validate_financial_totals()",
+      "private.rpc_admin(text,jsonb,uuid,uuid)"
+    ],
+    "catalog_item_id": [
+      "private.rpc_quote(jsonb,uuid)",
+      "private.rpc_orders(text,jsonb,uuid,uuid)"
+    ],
+    "catalog_code_snapshot": [
+      "private.rpc_orders(text,jsonb,uuid,uuid)"
+    ],
+    "price_id": [
+      "private.rpc_quote(jsonb,uuid)",
+      "private.rpc_orders(text,jsonb,uuid,uuid)"
+    ]
+  },
+  "scope_limits": [
+    "Managed Auth/Storage/Realtime/Vault/extension internals were inventoried and excluded from manual consolidation.",
+    "There are no production branches, orders, payments or branch-scoped staff fixtures, so populated cross-branch and complete business-workflow parity is not established by this read-only audit.",
+    "No production tables, columns, policies, grants, functions, accounts or records were changed; no UI/features were modified."
+  ],
+  "implementation_report": "schema-simplification-validation.json",
+  "audit_snapshot_note": "This document retains the completed pre-migration audit. Production application and final verification are recorded in the linked implementation report."
+}

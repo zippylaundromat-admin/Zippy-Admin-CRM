@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AdminContext, useAdmin } from './AdminContext'
 import { ManagementContext, useManagement } from '@/features/management/context/ManagementContext'
 import { ServiceDeskContext, useServiceDesk } from '@/features/service-desk/context/ServiceDeskContext'
 import { StaffAccountsContext, useStaffAccounts } from '@/features/staff-accounts/context/StaffAccountsContext'
+import { useServices } from '@/features/catalogue/context/ServicesProvider'
+import { refreshRegisteredAdminData } from './adminRefreshRegistry'
 
 const RefreshContext = createContext<{ refreshing: boolean; refresh: () => void } | null>(null)
 export function useAdminRefresh() {
@@ -14,17 +16,29 @@ export function useAdminRefresh() {
 /** Refresh local Admin views without remounting forms or resetting workspace data. */
 export function AdminRefreshProvider({ children }: { children: ReactNode }) {
   const admin = useAdmin(), management = useManagement(), desk = useServiceDesk(), accounts = useStaffAccounts()
-  const [revision, setRevision] = useState(0), [refreshing, setRefreshing] = useState(false), frame = useRef<number | null>(null)
-  useEffect(() => () => { if (frame.current !== null) cancelAnimationFrame(frame.current) }, [])
-  function refresh() {
-    if (frame.current !== null) return
+  const services = useServices()
+  const [revision, setRevision] = useState(0), [refreshing, setRefreshing] = useState(false), refreshPending = useRef(false)
+  async function refresh() {
+    if (refreshPending.current) return
+    refreshPending.current = true
     setRefreshing(true)
-    frame.current = requestAnimationFrame(() => {
-      frame.current = null
+    try {
+      const baseResults = await Promise.all([
+        admin.refreshOrders(),
+        admin.refreshBranches(),
+        services.refresh(),
+        accounts.refresh(),
+      ])
+      const screenDataRefreshed = await refreshRegisteredAdminData()
+      const refreshed = baseResults.every(Boolean) && screenDataRefreshed
       setRevision(value => value + 1)
+      admin.notify(refreshed ? 'Connected workspace data refreshed.' : 'Some connected data could not be refreshed. Check the affected screen for details.')
+    } catch {
+      admin.notify('Workspace data could not be refreshed. Check your connection and retry.')
+    } finally {
+      refreshPending.current = false
       setRefreshing(false)
-      admin.notify('Current view refreshed.')
-    })
+    }
   }
   // Fresh context snapshots notify all Admin data consumers while retaining their local UI state.
   const adminView = useMemo(() => ({ ...admin, state: { ...admin.state } }), [admin, revision])

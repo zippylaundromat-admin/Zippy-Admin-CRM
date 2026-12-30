@@ -29,3 +29,4 @@ dist-ssr
 # Local browser audit output and isolated browser profile
 /test-results/
 /playwright-report/
+/supabase/.temp/

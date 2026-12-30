@@ -11,6 +11,15 @@
 .crm-assignments-filters label { flex:0 1 180px; }
 .crm-assignments-caption { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px 24px; background:#f8fafc; border-block:1px solid #e5ebf3; color:#64758b; font-size:11px; line-height:1.6; }
 .crm-assignments-caption > span:last-child { flex-shrink:0; font-weight:750; color:#20354b; }
+.crm-assignments-table-head { display:grid; grid-template-columns:minmax(120px,1.1fr) minmax(130px,1.1fr) minmax(150px,1.2fr) minmax(280px,1.4fr) auto; gap:18px; padding:8px 24px; border-bottom:1px solid #e5ebf3; color:#8191a3; background:#fbfcfe; font-size:10px; font-weight:750; letter-spacing:.04em; text-transform:uppercase; }
+.crm-assignments-table-head > span { min-width:0; }
+.crm-assignments-list { max-height:clamp(360px, 56vh, 680px); overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.crm-assignment-summary { display:grid; grid-template-columns:minmax(120px,1.1fr) minmax(130px,1.1fr) minmax(150px,1.2fr) minmax(280px,1.4fr) auto; align-items:center; gap:18px; width:100%; padding:17px 24px; border:0; border-radius:0; background:#fff; text-align:left; cursor:pointer; }
+.crm-assignment-summary:hover { background:#f8fafc; }
+.crm-assignment-summary:focus-visible { outline-offset:-3px; }
+.crm-assignment-summary > span { min-width:0; }
+.crm-assignment-summary strong { display:block; font-size:13px; font-weight:750; color:#20354b; overflow-wrap:anywhere; }
+.crm-assignment-summary small { display:block; margin-top:4px; color:#64758b; font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
 .crm-assignments-row { border-bottom:1px solid #e5ebf3; }
 .crm-assignments-row:last-child { border-bottom:0; }
 .crm-assignments-row > details > summary { display:grid; grid-template-columns:minmax(120px,1.1fr) minmax(130px,1.1fr) minmax(150px,1.2fr) auto auto; align-items:center; gap:18px; padding:17px 24px; list-style:none; cursor:pointer; }
@@ -69,10 +78,28 @@
 .crm-assignments-row .crm-rider-more > summary { display:block; padding:8px 10px; min-height:40px; color:#64758b; font-size:12px; font-weight:650; border-radius:7px; list-style:none; }
 .crm-rider-more > .crm-operation-actions { padding:8px; }
 .crm-assignments > .crm-error { margin:12px 24px; }
+.crm-rider-directory-filters { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; padding:0 24px 16px; }
+.crm-rider-directory-filters label { display:grid; gap:5px; min-width:170px; color:#64758b; font-size:11px; font-weight:650; }
+.crm-rider-directory-filters input,.crm-rider-directory-filters select { min-height:40px; border:1px solid #d6e1ed; border-radius:8px; padding:8px 11px; color:#20354b; background:#fff; font-size:12px; }
+.crm-rider-directory-head,.crm-rider-directory-row { display:grid; grid-template-columns:minmax(180px,1.5fr) minmax(140px,1fr) minmax(90px,.7fr) minmax(150px,1fr); align-items:center; gap:18px; padding:8px 24px; }
+.crm-rider-directory-head { border-bottom:1px solid #e5ebf3; color:#8191a3; background:#fbfcfe; font-size:10px; font-weight:750; letter-spacing:.04em; text-transform:uppercase; }
+.crm-rider-directory-row { min-height:72px; border-bottom:1px solid #e5ebf3; color:#365269; font-size:12px; }
+.crm-rider-directory-row > span { min-width:0; }
+.crm-rider-directory-row strong { display:block; color:#20354b; font-size:12px; overflow-wrap:anywhere; }
+.crm-rider-directory-row small { display:block; margin-top:4px; color:#64758b; font-size:11px; overflow-wrap:anywhere; }
+.crm-rider-directory-person { display:flex; align-items:center; gap:10px; }
+.crm-rider-directory-person > span:last-child { min-width:0; }
 @media(max-width:1200px) {
-  .crm-assignments-row > details > summary { gap:12px; grid-template-columns:minmax(120px,1fr) minmax(120px,1fr) minmax(135px,1fr) auto; }
+  .crm-assignments-table-head { display:none; }
+  .crm-assignment-summary { gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .crm-assignment-summary > .crm-both-status,
+  .crm-assignment-summary > .crm-completed-single-status,
+  .crm-assignment-summary > .crm-rider-status { grid-column:1 / -1; }
+  .crm-assignment-summary > .crm-completed-single-status,
+  .crm-assignment-summary > .crm-rider-status { justify-self:end; }
   .crm-assignments-expand { grid-column:1 / -1; justify-content:flex-end; }
   .crm-assignments-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .crm-rider-directory-head,.crm-rider-directory-row { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(78px,.7fr) minmax(0,1fr); gap:12px; padding-inline:16px; }
 }
 @media(max-width:719px) {
   .crm-assignments > header { padding:18px 16px 14px; }
@@ -82,8 +109,12 @@
   .crm-assignments-filters label { flex:1 1 calc(50% - 10px); }
   .crm-assignments select { font-size:16px; width:100%; }
   .crm-assignments-caption { padding:10px 16px; align-items:flex-start; }
-  .crm-assignments-row > details > summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:16px; }
-  .crm-assignments-row > details > summary > .crm-rider-status { justify-self:start; align-self:start; max-width:100%; white-space:normal; }
+  .crm-assignments-table-head { display:none; }
+  .crm-assignment-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:16px; }
+  .crm-assignment-summary > .crm-rider-status { justify-self:start; align-self:start; max-width:100%; white-space:normal; }
+  .crm-assignment-summary > .crm-both-status { grid-column:1 / -1; }
+  .crm-assignment-summary > .crm-both-status { min-width:0; }
+  .crm-assignment-route-status { grid-template-columns:44px minmax(0,1fr) max-content; }
   .crm-assignments-expand { grid-column:1 / -1; }
   .crm-assignments-detail { padding:18px 16px; }
   .crm-assignments-detail-grid { grid-template-columns:1fr; gap:22px; }
@@ -95,4 +126,64 @@
   .crm-rider-controls,.crm-rider-response { width:100%; }
   .crm-rider-response > small { flex-basis:100%; }
   .crm-rider-response > button { flex:1; }
+  .crm-rider-directory-filters { padding-inline:16px; }
+  .crm-rider-directory-filters label { flex:1 1 calc(50% - 10px); min-width:0; }
+  .crm-rider-directory-filters input,.crm-rider-directory-filters select { width:100%; font-size:16px; }
+  .crm-rider-directory-head { display:none; }
+  .crm-rider-directory-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; padding:14px 16px; }
+}
+.crm-assignments .crm-assignment-summary {
+  column-gap: clamp(8px, 1.3vw, 16px);
+  row-gap: 8px;
+}
+.crm-assignments .crm-assignment-summary > span,
+.crm-assignments .crm-assignments-filters select {
+  min-width: 0;
+}
+.crm-assignments .crm-rider-status {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.crm-assignment-route-status { display:grid; grid-template-columns:minmax(42px,auto) minmax(145px,max-content) max-content; align-items:center; gap:8px; min-width:0; }
+.crm-assignment-route-status small { margin-top:0; color:#64758b; font-size:11px; }
+.crm-assignment-route-status .crm-rider-status { justify-self:start; max-width:none; white-space:nowrap; }
+.crm-assignment-route-status .crm-text-button { width:max-content; min-width:max-content; padding:0; white-space:nowrap; }
+.crm-assignment-summary > .crm-both-status { min-width:280px; }
+.crm-assignment-summary.is-completed-tab > .crm-completed-single-status { justify-self:end; min-width:0; }
+.crm-completed-single-status { display:flex; align-items:center; justify-content:flex-end; min-width:0; }
+.crm-assignment-summary.is-completed-tab > .crm-completed-single-status .crm-rider-status { white-space:nowrap; flex-shrink:0; }
+.crm-assignment-summary.is-completed-tab > .crm-assignments-expand { justify-self:end; padding-left:clamp(8px, 1vw, 14px); }
+.crm-assignments .crm-assignments-tabs button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.crm-dialog.crm-assignment-view {
+  box-sizing: border-box;
+  width: min(940px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.crm-assignment-view .crm-assignments-detail-grid > section,
+.crm-assignment-view .crm-assignments-detail dd,
+.crm-assignment-view .crm-assignments-actions > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.crm-assignment-view .crm-assignments-actions .crm-button {
+  white-space: normal;
+}
+@media (max-width: 480px) {
+  .crm-assignments .crm-assignment-summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 110px);
+  }
+  .crm-assignments .crm-assignments-expand {
+    gap: 4px;
+  }
+  .crm-assignment-view .crm-assignment-essentials dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }

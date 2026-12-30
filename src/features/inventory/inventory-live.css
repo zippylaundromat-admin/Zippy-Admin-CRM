@@ -1,0 +1,19 @@
+.inventory-form { min-width: 0; }
+.inventory-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; }
+.inventory-fields label { display: grid; gap: 7px; min-width: 0; color: #415d73; font-weight: 600; }
+.inventory-fields input, .inventory-fields select, .inventory-fields textarea { box-sizing: border-box; width: 100%; min-width: 0; }
+.inventory-fields textarea { min-height: 90px; resize: vertical; }
+.admin-dialog .inventory-fields textarea { border: 1px solid #afc2d1; border-radius: 9px; padding: 10px 12px; background: #fff; color: #24475f; }
+.inventory-wide { grid-column: 1 / -1; }
+.inventory-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.inventory-actions button { white-space: nowrap; }
+.inventory-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; min-width: 0; }
+.inventory-toolbar input, .inventory-toolbar select { min-width: 0; max-width: 100%; }
+.inventory-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; min-width: 0; }
+.inventory-summary > div { display: grid; gap: 6px; min-width: 0; padding: 16px 20px; border: 1px solid #dbe6ec; border-radius: 16px; background: #fff; }
+.inventory-summary small { color: #64798c; }
+.inventory-summary strong { color: #17354b; font-size: 1.4rem; overflow-wrap: anywhere; }
+.inventory-detail { min-width: 0; }
+.inventory-detail .inventory-actions { padding: 0 24px 24px; }
+@media (max-width: 640px) { .inventory-fields { grid-template-columns: minmax(0, 1fr); } .inventory-wide { grid-column: auto; } }
+@media (max-width: 640px) { .inventory-summary { grid-template-columns: minmax(0, 1fr); } .inventory-detail .inventory-actions { padding: 0 16px 16px; } }

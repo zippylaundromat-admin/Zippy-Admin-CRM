@@ -1,8 +1,11 @@
+import { AdminSkeleton } from '@/components/admin/Primitives'
 import { BranchBookingSettings } from '@/features/admin/operations/ConfigurationPanels'
 import { RecordActions } from '@/components/admin/RecordActions'
 import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { BranchPaymentPolicyPanel } from '../components/BranchPaymentPolicyPanel'
-import { netCollections } from '@/features/payments/utils/finance'
+import { useCrmFinance } from '@/features/crm/payments/data/useCrmFinance'
+import { scopeCustomers } from '@/features/customers/data/customersRepository'
+import { branchCollections } from '../data/branchCollections'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
@@ -25,7 +28,10 @@ export function BranchDetailPage() {
   const { id } = useParams<'id'>(),
     admin = useAdmin()
   const [editing, setEditing] = useState(false)
+  const finance = useCrmFinance()
   const branch = admin.state.branches.find((row) => row.id === id)
+  if (admin.branchesLoading) return <AdminSkeleton variant="detail" />
+  if (admin.branchesError) return <p role="alert">{admin.branchesError} <button onClick={() => void admin.refreshBranches()}>Retry</button></p>
   if (!branch)
     return (
       <EmptyState
@@ -39,7 +45,7 @@ export function BranchDetailPage() {
   const orders = admin.state.orders.filter(
     (row) => row.branchId === id && row.status !== 'Cancelled',
   )
-  const customers = admin.state.customers.filter((row) => row.branchId === id)
+  const customers = scopeCustomers(admin.state.customers, branch.id)
   const columns: Column<AdminCustomer>[] = [
     {
       key: 'name',
@@ -103,12 +109,13 @@ export function BranchDetailPage() {
         />
         <MetricCard
           label="Collections"
-          value={money(netCollections(admin.state, branch.id))}
-          note="30-day history"
+          value={finance.loading ? 'Loading…' : finance.error ? 'Unavailable' : money(branchCollections(finance.payments, finance.refunds, branch.id))}
+          note="Past 30 days"
           icon="wallet"
           tone="green"
         />
       </div>
+      {finance.error && <p role="alert" className="admin-form-error">Collections unavailable: {finance.error}</p>}
       <div className="admin-two-column">
         <Panel
           title="Branch essentials"
@@ -121,7 +128,9 @@ export function BranchDetailPage() {
               ['Email', branch.email],
               ['City', branch.city],
               ['Opened', displayDate(branch.openedOn)],
-              ['GSTIN', branch.gst || 'Not recorded'],
+              ['State', branch.cityState || 'Not recorded'],
+              ['Opening time', branch.opensAt || 'Not recorded'],
+              ['Closing time', branch.closesAt || 'Not recorded'],
               ['Address', branch.address],
             ]}
           />
@@ -150,10 +159,7 @@ export function BranchDetailPage() {
                   ]
             }
           />
-          <p className="admin-callout">
-            Franchise details are sample administrative records. No agreement,
-            royalty calculation or payout is executed.
-          </p>
+
         </Panel>
       </div>
       <Panel

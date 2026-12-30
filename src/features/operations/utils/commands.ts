@@ -250,6 +250,7 @@ export function applyOperation(
       bagCount: input.bagCount,
       notes: input.notes.trim(),
       cancellationReason: '',
+      rejectionReason: '',
       snapshot: {
         customer: customer.name,
         phone: customer.phone,

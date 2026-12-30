@@ -1,0 +1,62 @@
+.crm-order-summary { min-width: 0; }
+.crm-order-summary .crm-order-route-summary {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #cde6f0;
+  border-radius: 10px;
+  background: #f4fbfe;
+}
+.crm-order-summary dl { margin: 0; }
+.crm-order-summary :is(dt, dd, h3, .crm-error) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.crm-order-summary .crm-order-popup-heading { flex-wrap: wrap; }
+.crm-order-summary .crm-operation-actions { min-width: 0; }
+.crm-order-summary .crm-order-financial-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e1e9ee;
+  border-radius: 10px;
+  background: #fbfdfe;
+}
+.crm-order-summary .crm-order-financial-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.crm-order-summary .crm-order-financial-card h3 { margin: 0; font-size: 15px; }
+.crm-order-summary .crm-order-financial-card :is(dt, dd) { min-width: 0; overflow-wrap: anywhere; }
+.crm-order-summary .crm-order-financial-card .crm-text-button { width: fit-content; max-width: 100%; white-space: normal; }
+.crm-order-popup.crm-dialog { max-height: calc(100dvh - 24px); }
+.crm-orders-payment-dialog .crm-financial-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.crm-orders-payment-dialog .crm-financial-cards > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dce7f2;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.crm-orders-payment-dialog .crm-financial-cards span,
+.crm-orders-payment-dialog .crm-financial-cards strong { display: block; overflow-wrap: anywhere; }
+.crm-orders-payment-dialog .crm-financial-cards span { color: #64758b; font-size: 12px; }
+.crm-orders-payment-dialog .crm-financial-cards strong { margin-top: 5px; color: #20354b; font-size: 18px; }
+.crm-orders-payment-dialog .crm-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.crm-orders-payment-dialog .crm-dialog-actions { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .crm-order-summary .crm-order-route-summary { padding: 10px; }
+  .crm-order-summary .crm-details > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .crm-order-summary .crm-order-financial-card { padding: 12px; }
+  .crm-orders-payment-dialog .crm-form-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,56 @@
+.crm-dialog.crm-booking-address-dialog {
+  box-sizing: border-box;
+  width: min(700px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.crm-dialog.crm-booking-address-dialog :is(.crm-form, .crm-form-grid, label, .branch-location-search, .branch-map-frame) {
+  min-width: 0;
+}
+
+.crm-dialog.crm-booking-address-dialog .crm-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.crm-dialog.crm-booking-address-dialog :is(input, textarea) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.crm-dialog.crm-booking-address-dialog .branch-location-search input {
+  flex: 1;
+  width: auto;
+}
+
+.crm-dialog.crm-booking-address-dialog .branch-location-bottom {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.crm-dialog.crm-booking-address-dialog .branch-map-frame {
+  height: clamp(155px, 44dvh, 280px);
+}
+
+.crm-dialog.crm-booking-address-dialog :is(.crm-error, .branch-location-feedback, .branch-map-state) {
+  overflow-wrap: anywhere;
+}
+
+.crm-dialog.crm-booking-address-dialog .crm-dialog-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 560px) {
+  .crm-dialog.crm-booking-address-dialog .crm-form {
+    padding: 14px;
+  }
+
+  .crm-dialog.crm-booking-address-dialog .crm-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crm-dialog.crm-booking-address-dialog .crm-dialog-actions > button {
+    flex: 1 1 auto;
+  }
+}

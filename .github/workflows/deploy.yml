@@ -26,7 +26,21 @@ jobs:
 
       - run: npm ci
 
+      - name: Require Supabase configuration
+        env:
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: test -n "$VITE_SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Verify Services migration before deployment
+        run: node scripts/check-services-schema.mjs
+        env:
+          VITE_SUPABASE_URL: https://nriywprdmcgqxkukrkla.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://nriywprdmcgqxkukrkla.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
       - uses: actions/configure-pages@v5
 

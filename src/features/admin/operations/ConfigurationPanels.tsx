@@ -50,13 +50,14 @@ export function OfferEligibilitySettings({ id }: { id: string }) {
 }
 export function OrderOriginSettings({ order, index }: { order: AdminOrder; index: number }) {
   useOperationsRevision()
-  const admin = useAdmin(), origin = orderOrigin(order.id, index, order.status)
+  const admin = useAdmin(), origin = orderOrigin(order.id, index, order.status, order)
   const partners = admin.state.agents.filter(agent => agent.branchId === order.branchId)
   return <OperationalSettings storageKey={`origin:${order.id}`} title="Order origin & confirmation" summary={`${origin.source} · ${origin.partner ? `${origin.partner} · ` : ''}${origin.confirmation}`} defaults={{ ...origin }} fields={[
     { key: 'source', label: 'Order source', type: 'select', options: options(['Customer App', 'Partner App', 'Counter']), required: true },
     { key: 'partnerId', label: 'Originating partner', type: 'select', options: [{ value: '', label: 'Not applicable' }, ...(origin.partnerId === 'PARTNER-SAMPLE' ? [{ value: 'PARTNER-SAMPLE', label: origin.partner }] : []), ...partners.map(partner => ({ value: partner.id, label: partner.name }))] },
     { key: 'confirmation', label: 'Confirmation state', type: 'select', options: options(['Unconfirmed', 'Confirmed']), required: true },
   ]} validate={value => {
+    if (order.backendId) return 'Supabase booking source and confirmation cannot be changed by local settings.'
     if (value['source'] === 'Partner App' && !value['partnerId']) return 'Select the originating partner.'
     value['partner'] = value['source'] === 'Partner App' ? partners.find(partner => partner.id === value['partnerId'])?.name ?? origin.partner : ''
     if (value['source'] !== 'Partner App') value['partnerId'] = ''

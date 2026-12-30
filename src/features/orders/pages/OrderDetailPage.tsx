@@ -1,5 +1,5 @@
 import { OrderOriginSettings } from '@/features/admin/operations/ConfigurationPanels'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
 import {
@@ -9,15 +9,31 @@ import {
   StatusBadge,
   Badge,
   EmptyState,
+  AdminSkeleton,
 } from '@/components/admin/Primitives'
 import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import './orders.css'
 import './order-detail.css'
 import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
-import { PaymentDialog } from '@/features/payments/components/PaymentDialog'
+import { AdminOrderPaymentDialog } from '../components/AdminOrderPaymentDialog'
+import { updateCrmOrderProcessing } from '../data/ordersRepository'
 import { orderDue, refundable, invoiceStatus } from '../utils/orderPricing'
 import { displayDate, money } from '@/utils/date'
+type AdminOrderAction = 'confirm' | 'receive' | 'start_cleaning' | 'quality_check' | 'ready' | 'complete_counter'
+
+function nextAdminOrderAction(order: { processingStatus?: string; mode: string }): { action: AdminOrderAction; label: string } | null {
+  switch (order.processingStatus) {
+    case 'placed': return { action: 'confirm', label: 'Accept order' }
+    case 'confirmed': return order.mode === 'Branch drop-off' ? { action: 'receive', label: 'Confirm receipt' } : null
+    case 'received': return { action: 'start_cleaning', label: 'Start processing' }
+    case 'cleaning': return { action: 'quality_check', label: 'Complete quality check' }
+    case 'quality_check': return { action: 'ready', label: 'Mark ready' }
+    case 'ready': return order.mode === 'Branch drop-off' ? { action: 'complete_counter', label: 'Confirm handover' } : null
+    default: return null
+  }
+}
+
 export function OrderDetailPage() {
   const { id } = useParams<'id'>(),
     admin = useAdmin(),
@@ -25,29 +41,68 @@ export function OrderDetailPage() {
   const [pay, setPay] = useState(false),
     [cancel, setCancel] = useState(false),
     [reason, setReason] = useState(''),
-    [error, setError] = useState('')
+    [error, setError] = useState(''),
+    [cancelSaving, setCancelSaving] = useState(false)
   const [showAllHistory, setShowAllHistory] = useState(false)
+  const [advance, setAdvance] = useState(false)
+  const [advanceError, setAdvanceError] = useState('')
+  const [advanceSaving, setAdvanceSaving] = useState(false)
+  const [handoverConfirmed, setHandoverConfirmed] = useState(false)
+  if (!order && admin.ordersLoading) return <Panel title="Order details"><AdminSkeleton variant="detail" rows={6} /></Panel>
   if (!order)
     return (
       <EmptyState
         as="h1"
         title="This order isn’t here."
-        action={<AdminBackButton to="/orders">Back to orders</AdminBackButton>}
+        description={admin.ordersError || 'Refresh the order list or return to all orders.'}
+        action={admin.ordersError
+          ? <Button onClick={() => void admin.refreshOrders()}>Retry</Button>
+          : <AdminBackButton to="/orders">Back to orders</AdminBackButton>}
       />
     )
   const assignments = admin.state.deliveries.filter(
     (row) => row.orderId === order.id,
   )
+  const nextAction = nextAdminOrderAction(order)
+
+  async function saveNextAction(event: FormEvent) {
+    event.preventDefault()
+    if (advanceSaving || !nextAction || !order.backendId) return
+    if (nextAction.action === 'complete_counter' && !handoverConfirmed) {
+      setAdvanceError('Confirm the customer handover before completing this order.')
+      return
+    }
+    setAdvanceSaving(true)
+    setAdvanceError('')
+    try {
+      await updateCrmOrderProcessing({
+        orderId: order.backendId,
+        expectedVersion: order.version ?? 1,
+        action: nextAction.action,
+        ...(nextAction.action === 'complete_counter' ? { counterHandoverConfirmed: true } : {}),
+      })
+      const refreshed = await admin.refreshOrders()
+      admin.notify(refreshed
+        ? `${nextAction.label} saved.`
+        : `${nextAction.label} saved. Refresh the order book to load the latest details.`)
+      setAdvance(false)
+      setHandoverConfirmed(false)
+    } catch (problem) {
+      setAdvanceError(problem instanceof Error ? problem.message : 'Unable to save this order stage. Refresh and try again.')
+    } finally {
+      setAdvanceSaving(false)
+    }
+  }
   return (
     <div className="admin-orders admin-order-detail">
       <AdminBackButton to="/orders">Back to orders</AdminBackButton>
       <PageHeading
         eyebrow={`${order.snapshot.branch} · ${displayDate(order.createdAt)}`}
         title={`Order ${order.id}`}
-        description={`${order.snapshot.customer} · ${order.mode}`}
+        description={`${order.snapshot.customer} · ${order.mode}${order.sourceApplication === 'partner' ? ` · Rider Booking${order.creatorName ? ` – Created by ${order.creatorName}` : ''}` : ''}`}
         actions={
           <>
-            <StatusBadge status={order.status} />
+            <StatusBadge status={order.processingStatus === 'confirmed' ? 'Accepted' : order.status} />
             <Link className="ops-primary-button" to={`/billing/${order.id}`}>
               Invoice &amp; billing
             </Link>
@@ -139,6 +194,10 @@ export function OrderDetailPage() {
               <dt>Additional charges</dt>
               <dd>{money(order.extraCharge)}</dd>
             </div>
+            <div>
+              <dt>Tax</dt>
+              <dd>{money(order.tax ?? 0)}</dd>
+            </div>
             <div className="ops-grand-total">
               <dt>Total</dt>
               <dd>{money(order.total)}</dd>
@@ -166,15 +225,17 @@ export function OrderDetailPage() {
             {orderDue(order) > 0 && (
               <Button onClick={() => setPay(true)}>Record payment</Button>
             )}
-            {!['Cancelled', 'Delivered'].includes(order.status) && (
+            {nextAction && order.backendId && (
               <Button
                 variant="secondary"
-                onClick={() => admin.advanceOrder(order.id)}
+                onClick={() => { setAdvanceError(''); setAdvance(true) }}
               >
-                Advance stage
+                {nextAction.label}
               </Button>
             )}
-            {['Pending', 'In progress'].includes(order.status) && (
+            {(order.backendId
+              ? ['placed', 'confirmed', 'scheduled'].includes(order.processingStatus ?? '')
+              : ['Pending', 'In progress'].includes(order.status)) && (
               <Button variant="ghost" onClick={() => setCancel(true)}>
                 Cancel order
               </Button>
@@ -255,7 +316,18 @@ export function OrderDetailPage() {
         </Panel>
       </div>
       {pay && (
-        <PaymentDialog orderId={order.id} onClose={() => setPay(false)} />
+        <AdminOrderPaymentDialog order={order} onClose={() => setPay(false)} />
+      )}
+      {advance && nextAction && (
+        <Dialog title={nextAction.label} onClose={() => { if (!advanceSaving) { setAdvance(false); setHandoverConfirmed(false) } }} className="admin-dialog">
+          <form className="admin-dialog-body" onSubmit={event => void saveNextAction(event)}>
+            <p>{order.orderNumber || order.id} · {order.snapshot.customer}</p>
+            <p className="admin-callout">Current stage: {order.processingStatus?.replace(/_/g, ' ') || order.status}. This update uses the existing Supabase order workflow.</p>
+            {nextAction.action === 'complete_counter' && <label className="admin-check-row"><input type="checkbox" required checked={handoverConfirmed} disabled={advanceSaving} onChange={event => setHandoverConfirmed(event.target.checked)} /><span>{orderDue(order) > 0 ? `I confirm customer handover with ${money(orderDue(order))} still outstanding.` : 'I confirm the customer handover.'}</span></label>}
+            {advanceError && <p role="alert" className="admin-form-error">{advanceError}</p>}
+            <div className="admin-form-actions"><Button variant="secondary" disabled={advanceSaving} onClick={() => setAdvance(false)}>Cancel</Button><Button type="submit" disabled={advanceSaving || (nextAction.action === 'complete_counter' && !handoverConfirmed)}>{advanceSaving ? 'Saving…' : 'Confirm update'}</Button></div>
+          </form>
+        </Dialog>
       )}
       {cancel && (
         <Dialog
@@ -263,22 +335,44 @@ export function OrderDetailPage() {
           onClose={() => setCancel(false)}
           className="admin-dialog"
         >
-          <form
-            className="admin-dialog-body"
-            onSubmit={(event) => {
-              event.preventDefault()
-              const result = admin.operate({
-                type: 'cancelOrder',
-                id: order.id,
-                reason,
-              })
-              if (result.error) {
-                setError(result.error)
-                return
+          <form className="admin-dialog-body" onSubmit={async (event) => {
+            event.preventDefault()
+            if (cancelSaving) return
+            const cancellationReason = reason.trim()
+            if (cancellationReason.length < 3) {
+              setError('Enter a cancellation reason of at least 3 characters.')
+              return
+            }
+            setCancelSaving(true)
+            setError('')
+            try {
+              if (order.backendId) {
+                await updateCrmOrderProcessing({
+                  orderId: order.backendId,
+                  expectedVersion: order.version ?? 1,
+                  action: 'cancel',
+                  reason: cancellationReason,
+                })
+                const refreshed = await admin.refreshOrders()
+                admin.notify(refreshed
+                  ? 'Order cancelled. Recorded payments remain in history; any refund must be recorded separately in Billing.'
+                  : 'Order cancelled. Refresh the order book to load the latest details.')
+              } else {
+                const result = admin.operate({
+                  type: 'cancelOrder',
+                  id: order.id,
+                  reason: cancellationReason,
+                })
+                if (result.error) throw new Error(result.error)
               }
+              setReason('')
               setCancel(false)
-            }}
-          >
+            } catch (problem) {
+              setError(problem instanceof Error ? problem.message : 'Unable to cancel this order. Refresh and try again.')
+            } finally {
+              setCancelSaving(false)
+            }
+          }}>
             <label className="admin-field">
               <span>Cancellation reason</span>
               <textarea
@@ -301,10 +395,12 @@ export function OrderDetailPage() {
               </p>
             )}
             <div className="admin-form-actions">
-              <Button variant="secondary" onClick={() => setCancel(false)}>
+              <Button variant="secondary" disabled={cancelSaving} onClick={() => setCancel(false)}>
                 Keep order
               </Button>
-              <Button type="submit">Confirm cancellation</Button>
+              <Button type="submit" disabled={cancelSaving}>
+                {cancelSaving ? 'Cancelling…' : 'Confirm cancellation'}
+              </Button>
             </div>
           </form>
         </Dialog>

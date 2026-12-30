@@ -3,15 +3,14 @@ import { readSupabaseConfig } from './config'
 
 let client: SupabaseClient | undefined
 
-// Lazy initialization keeps the existing demo app independent of backend setup.
+// Admin and CRM share one persisted Supabase Auth session.
 export function getSupabaseClient(): SupabaseClient {
   if (!client) {
     const { url, key } = readSupabaseConfig(import.meta.env)
     client = createClient(url, key, {
       auth: {
-        // Real authentication is deliberately deferred; preserve demo sessions.
-        persistSession: false,
-        autoRefreshToken: false,
+        persistSession: true,
+        autoRefreshToken: true,
         detectSessionInUrl: false,
       },
     })

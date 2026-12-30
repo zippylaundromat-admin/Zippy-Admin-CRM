@@ -1,22 +1,30 @@
 import { useState } from 'react'
-import { Badge, DetailList, Panel, StatusBadge } from '@/components/admin/Primitives'
+import { AdminSkeleton, Badge, DetailList, Panel, StatusBadge } from '@/components/admin/Primitives'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/admin/AdminDialog'
 import { Icon } from '@/components/ui/Icon'
 import { money } from '@/utils/date'
-import { recentActivity, type ActivityEntry } from '../data/recentActivity'
+import type { ActivityEntry } from '../data/recentActivity'
 
 const timestamp = (value: string) => `${new Intl.DateTimeFormat('en-IN', {
   day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
   timeZone: 'Asia/Kolkata',
 }).format(new Date(value))} IST`
 
-export function RecentActivity({ branchId }: { branchId: string }) {
+export function RecentActivity({
+  branchId,
+  entries,
+  loading = false,
+}: {
+  branchId: string
+  entries: ActivityEntry[]
+  loading?: boolean
+}) {
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState<ActivityEntry | null>(null)
-  const entries = recentActivity.filter((entry) => branchId === 'all' || entry.branchId === branchId)
+  const scopedEntries = entries.filter((entry) => branchId === 'all' || entry.branchId === branchId)
   const pageSize = 4
-  const pages = Math.max(1, Math.ceil(entries.length / pageSize))
+  const pages = Math.max(1, Math.ceil(scopedEntries.length / pageSize))
   const current = Math.min(page, pages - 1)
   const start = current * pageSize
 
@@ -24,12 +32,12 @@ export function RecentActivity({ branchId }: { branchId: string }) {
     <Panel
       title="Recent Activity"
       className="dashboard-activity"
-      action={<Badge tone="neutral">Sample activity</Badge>}
+      action={<Badge tone="neutral">Live activity</Badge>}
     >
-      {entries.length ? (
+      {scopedEntries.length ? (
         <>
           <ol className="dashboard-activity-list" aria-label="Recent activity">
-            {entries.slice(start, start + pageSize).map((entry) => (
+            {scopedEntries.slice(start, start + pageSize).map((entry) => (
               <li key={entry.id}>
                 <dl className="dashboard-activity-fields">
                   <div className="dashboard-activity-customer">
@@ -80,7 +88,7 @@ export function RecentActivity({ branchId }: { branchId: string }) {
           </ol>
           <footer className="dashboard-activity-footer">
             <span role="status" aria-live="polite">
-              {start + 1}–{Math.min(start + pageSize, entries.length)} of {entries.length}
+              {start + 1}–{Math.min(start + pageSize, scopedEntries.length)} of {scopedEntries.length}
             </span>
             <nav aria-label="Activity pages">
               <button type="button" aria-label="Previous activity page" disabled={current === 0} onClick={() => setPage(current - 1)}>
@@ -92,11 +100,11 @@ export function RecentActivity({ branchId }: { branchId: string }) {
             </nav>
           </footer>
         </>
-      ) : <p className="dashboard-activity-empty">No sample activity for this branch.</p>}
+      ) : loading ? <AdminSkeleton variant="list" rows={2} /> : <p className="dashboard-activity-empty">No recent activity for this branch.</p>}
       {selected && (
         <Dialog title={`Order ${selected.orderId}`} onClose={() => setSelected(null)} className="admin-dialog dashboard-order-dialog dashboard-activity-dialog">
           <div className="dashboard-order-content">
-            <Badge tone={selected.tone}>Sample activity</Badge>
+            <Badge tone={selected.tone}>Live activity</Badge>
             <DetailList items={[
               ['Customer', selected.customer],
               ['Order ID', selected.orderId],

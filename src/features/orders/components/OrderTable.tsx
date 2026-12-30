@@ -47,7 +47,7 @@ export function OrderTable({
     {
       key: 'status',
       label: 'Status',
-      render: (row) => { const origin = orderOrigin(row.id, admin.state.orders.indexOf(row), row.status); return <span className="admin-cell-stack"><StatusBadge status={row.status} /><small>{origin.source} · {origin.confirmation}</small>{origin.partner && <small>{origin.partner}</small>}</span> },
+      render: (row) => { const origin = orderOrigin(row.id, admin.state.orders.indexOf(row), row.status, row); return <span className="admin-cell-stack"><StatusBadge status={row.processingStatus === 'confirmed' ? 'Accepted' : row.status} /><small>{origin.source}{origin.partner ? ` – ${origin.partner}` : ''} · {origin.confirmation}</small></span> },
     },
     {
       key: 'date',

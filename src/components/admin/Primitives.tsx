@@ -3,6 +3,14 @@ import { adminContent, adminText } from './adminText'
 import type { ReactNode, ComponentPropsWithoutRef } from 'react'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { classNames } from '@/utils/classNames'
+import './admin-skeleton.css'
+export function AdminSkeleton({ variant = 'table', rows = 4 }: { variant?: 'table' | 'cards' | 'list' | 'detail'; rows?: number }) {
+  return <div className={`admin-skeleton admin-skeleton-${variant}`} role="status" aria-label="Loading content">
+    <span className="sr-only">Loading content</span>
+    {variant === 'cards' ? Array.from({ length: rows }, (_, index) => <div className="admin-skeleton-card" key={index}><span className="admin-skeleton-bar short" /><span className="admin-skeleton-bar value" /><span className="admin-skeleton-bar medium" /></div>)
+      : Array.from({ length: rows }, (_, index) => <div className="admin-skeleton-row" key={index}><span className="admin-skeleton-bar medium" /><span className="admin-skeleton-bar" /><span className="admin-skeleton-bar short" /></div>)}
+  </div>
+}
 export function PageHeading({
   eyebrow,
   title,
@@ -189,7 +197,7 @@ export function MetricCard({
         <Icon name={icon} size={21} />
       </span>
       <span className="metric-label">{adminText(label)}</span>
-      <strong>{value}</strong>
+      <strong>{typeof value === 'string' && /^Loading(?:…|\.\.\.)$/.test(value) ? <span className="admin-skeleton-bar value" role="status" aria-label="Loading value" /> : value}</strong>
       <small>{adminText(note)}</small>
       {onClick && <span className="metric-hint">View queue</span>}
     </>

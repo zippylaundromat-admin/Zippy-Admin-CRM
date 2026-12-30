@@ -1,4 +1,3 @@
-import { crmCredentials, demoCredentials, type DemoWorkspace } from '../data/demoCredentials'
 export type LoginField = 'identity' | 'password'
 export type LoginValues = Record<LoginField, string>
 export function normalizeMobile(value: string) {
@@ -21,18 +20,6 @@ export function validateIdentity(value: string) {
     : 'Use a 3–32 character username starting with a letter.'
 }
 export function validateField(field: LoginField, value: string) {
-  if (field === 'identity') return validateIdentity(value)
-  if (!value) return 'Enter your password.'
-  return value.length < 5
-    ? 'Enter the five-character demo password shown below.'
-    : ''
+  if (field === 'identity') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? '' : 'Enter your work email address.'
+  return value ? '' : 'Enter your password.'
 }
-export function workspaceForDemo(values: LoginValues): DemoWorkspace | null {
-  const identity = values.identity.trim().toLowerCase()
-  if (identity === crmCredentials.email && values.password === crmCredentials.password) return 'crm'
-  if ((identity === demoCredentials.email || identity === demoCredentials.username || normalizeMobile(identity) === demoCredentials.mobile) && values.password === demoCredentials.password) return 'admin'
-  // Keep the original public Admin preview account compatible.
-  if (identity === 'admin@zippy.demo' && values.password === 'Zippy@123') return 'admin'
-  return null
-}
-export function matchesDemo(values: LoginValues) { return workspaceForDemo(values) !== null }

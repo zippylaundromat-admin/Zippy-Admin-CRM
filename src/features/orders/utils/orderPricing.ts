@@ -4,7 +4,7 @@ export const roundMoney = (value: number) =>
 export const orderDue = (order: AdminOrder) =>
   order.status === 'Cancelled'
     ? 0
-    : roundMoney(Math.max(0, order.total - order.paid))
+    : roundMoney(order.balanceDue ?? Math.max(0, order.total - order.paid))
 export const refundable = (order: AdminOrder) =>
   roundMoney(Math.max(0, order.paid - order.refunded))
 export function invoiceStatus(order: AdminOrder) {

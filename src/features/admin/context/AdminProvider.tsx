@@ -1,10 +1,14 @@
+import { readWorkspaceCustomers, scopeCustomers } from '@/features/customers/data/customersRepository'
+import { readCrmOrderProgress, readWorkspaceOrders } from '@/features/orders/data/ordersRepository'
+import { readDeliveryWorkspace } from '@/features/delivery/data/deliveryRepository'
+import { getSupabaseClient } from '@/lib/supabase/client'
 import { seedOperations } from '@/features/operations/data/seedOperations'
 import {
   applyOperation,
   type Operation,
 } from '@/features/operations/utils/commands'
 import { orderDue } from '@/features/orders/utils/orderPricing'
-import { useState, useRef, type ReactNode, type SetStateAction } from 'react'
+import { useCallback, useEffect, useState, useRef, type ReactNode, type SetStateAction } from 'react'
 import { AdminContext } from './AdminContext'
 import type {
   AdminBranch,
@@ -13,41 +17,44 @@ import type {
   CatalogueItem,
 } from '@/types/admin'
 import { seedBranches } from '@/features/branches/data/seedBranches'
+import { readBranches, persistBranch, deleteBranch, branchProblem } from '@/features/branches/data/branchesRepository'
 import { seedCustomers } from '@/features/customers/data/seedCustomers'
 import { seedCatalogue } from '@/features/catalogue/data/seedCatalogue'
 import { createSeedOrders } from '@/features/dashboard/data/seedOrders'
 import { makeId } from '@/utils/date'
-function initialState(cleanLabels = false): AdminState {
+function initialState(cleanLabels = false, profileName?: string): AdminState {
   const operations = seedOperations(
     createSeedOrders(),
     seedCustomers,
     seedBranches,
     seedCatalogue,
   )
-  const orders = operations.orders
+  const orders: AdminState['orders'] = []
   return {
     ...operations,
-    branches: seedBranches.map((row) => ({ ...row, email: cleanLabels ? row.email.replace(/\.demo$/i, '.example') : row.email })),
-    customers: seedCustomers.map((row) => ({ ...row, email: cleanLabels ? row.email.replace(/\.demo$/i, '.example') : row.email })),
-    catalogue: seedCatalogue.map((row) => ({ ...row })),
+    branches: [],
+    customers: [],
+    catalogue: cleanLabels ? [] : seedCatalogue.map((row) => ({ ...row })),
     orders,
-    profileName: 'Nishant ingle',
-    notices: orders
+    payments: cleanLabels ? [] : operations.payments,
+    refunds: cleanLabels ? [] : operations.refunds,
+    ledger: cleanLabels ? [] : operations.ledger,
+    agents: cleanLabels ? [] : operations.agents,
+    deliveries: cleanLabels ? [] : operations.deliveries,
+    profileName: profileName ?? 'Nishant ingle',
+    notices: cleanLabels ? [] : orders
       .filter((order) => order.status === 'Ready' || order.status === 'Pending')
       .slice(0, 5)
       .map((order, index) => ({
         id: `NT-${index}`,
-        title:
-          order.status === 'Ready'
-            ? 'An order is ready for its next step'
-            : 'A new order needs your attention',
+        title: order.status === 'Ready' ? 'An order is ready for its next step' : 'A new order needs your attention',
         detail: `${order.id} · ${order.serviceName}`,
         branchId: order.branchId,
         orderId: order.id,
         read: false,
         createdAt: order.createdAt,
       })),
-    tasks: [
+    tasks: cleanLabels ? [] : [
       {
         id: 'TK-1',
         branchId: 'BR-001',
@@ -79,9 +86,17 @@ function initialState(cleanLabels = false): AdminState {
     ],
   }
 }
-export function AdminProvider({ children, cleanLabels = false }: { children: ReactNode; cleanLabels?: boolean }) {
-  const [state, setReactState] = useState(() => initialState(cleanLabels))
+export function AdminProvider({ children, cleanLabels = false, allowedBranchIds = null, profileName }: { children: ReactNode; cleanLabels?: boolean; allowedBranchIds?: string[] | null; profileName?: string }) {
+  const [state, setReactState] = useState(() => initialState(cleanLabels, profileName))
   const stateRef = useRef(state)
+  const hydrateCatalogue = useCallback((catalogue: CatalogueItem[]) => {
+    // Server hydration updates command inputs without repricing historical snapshots
+    // or producing an audit event for a read.
+    if (stateRef.current.catalogue === catalogue) return
+    const next = { ...stateRef.current, catalogue }
+    stateRef.current = next
+    setReactState(next)
+  }, [])
   function setState(update: SetStateAction<AdminState>) {
     const next =
       typeof update === 'function' ? update(stateRef.current) : update
@@ -103,10 +118,19 @@ export function AdminProvider({ children, cleanLabels = false }: { children: Rea
       window.dispatchEvent(new CustomEvent('zippy:admin-audit', { detail: { id: makeId('AU'), at: new Date().toISOString(), actor: previous.profileName, module: String(keys[0]), action: `Updated ${keys.join(', ')}`, entityId: changedRows[0]?.id ?? 'workspace', branchId: auditBranch, before: JSON.stringify(before, null, 2), after: JSON.stringify(after, null, 2) } }))
     }
   }
-  const [branchId, setBranchId] = useState('all')
+  const [branchId, setBranchId] = useState(() => allowedBranchIds?.[0] ?? 'all')
+  const allowedBranchKey = allowedBranchIds?.join(',') ?? 'all'
+  useEffect(() => {
+    if (allowedBranchIds && !allowedBranchIds.includes(branchId)) setBranchId(allowedBranchIds[0] ?? 'all')
+  }, [allowedBranchKey, branchId])
   const [message, notify] = useState('')
   const [orderId, openOrder] = useState<string | null>(null)
   function operate(action: Operation) {
+    // Existing demo commands must never pretend to persist a server booking.
+    const target = 'orderId' in action ? action.orderId : action.id
+    if (action.type === 'createOrder' || stateRef.current.orders.some(order => order.backendId && order.id === target)) {
+      return { error: 'This local action cannot save a Supabase booking. No booking was changed.', id: target }
+    }
     const result = applyOperation(stateRef.current, action)
     if (!result.error) {
       const order = result.state.orders.find((row) => row.id === result.id)
@@ -133,77 +157,176 @@ export function AdminProvider({ children, cleanLabels = false }: { children: Rea
     }
     return { error: result.error, id: result.id }
   }
-  function notice(title: string, detail: string, branch: string) {
-    return {
-      id: makeId('NT'),
-      title,
-      detail,
-      branchId: branch,
-      orderId: '',
-      read: false,
-      createdAt: new Date().toISOString(),
+  const [ordersLoading, setOrdersLoading] = useState(true)
+  const [ordersError, setOrdersError] = useState('')
+  const [customersError, setCustomersError] = useState('')
+  const orderGeneration = useRef(0)
+  const orderSessionGeneration = useRef(0)
+  const foregroundRefresh = useRef(false)
+  const refreshOrders = useCallback(async ({ silent = false, orderIds }: { silent?: boolean; orderIds?: string[] } = {}) => {
+    if (!cleanLabels && orderIds?.length && orderIds.every(id => stateRef.current.orders.some(order => order.backendId === id))) {
+      const sessionGeneration = orderSessionGeneration.current
+      try {
+        const changes = new Map((await readCrmOrderProgress(orderIds)).map(order => [order.backendId, order]))
+        if (sessionGeneration !== orderSessionGeneration.current) return false
+        let changed = false
+        const orders = stateRef.current.orders.map(order => {
+          const patch = order.backendId ? changes.get(order.backendId) : undefined
+          if (!patch || patch.version < (order.version ?? 0) ||
+               (patch.version === order.version && patch.processingStatus === order.processingStatus &&
+               patch.cancellationReason === order.cancellationReason && patch.rejectionReason === order.rejectionReason && patch.dueDate === order.dueDate)) return order
+          changed = true
+          return { ...order, ...patch, dueDate: patch.dueDate || order.dueDate }
+        })
+        if (changed) {
+          const next = { ...stateRef.current, orders }
+          stateRef.current = next
+          setReactState(next)
+        }
+        return true
+      } catch { return false }
     }
-  }
-  function saveBranch(value: AdminBranch) {
-    if (
-      stateRef.current.branches.some(
-        (row) =>
-          row.id !== value.id &&
-          row.code.toLowerCase() === value.code.toLowerCase(),
-      )
-    )
-      return 'A branch already uses this code. Choose a unique code.'
-    const existing = stateRef.current.branches.some(
-      (row) => row.id === value.id,
-    )
-    setState((previous) => ({
-      ...previous,
-      branches: existing
-        ? previous.branches.map((row) => (row.id === value.id ? value : row))
-        : [...previous.branches, value],
-      notices: [
-        notice(
-          existing ? 'Branch updated' : 'New branch added',
-          value.name,
-          value.id,
-        ),
-        ...previous.notices,
-      ].slice(0, 30),
-    }))
-    notify(
-      `${value.name} ${existing ? 'updated' : 'added'} to the demo workspace.`,
-    )
-    return null
+    if (silent && foregroundRefresh.current) return false
+    const generation = ++orderGeneration.current
+    if (!silent) {
+      foregroundRefresh.current = true
+      setOrdersLoading(true)
+    }
+    try {
+      const [orders, customers] = await Promise.allSettled([readWorkspaceOrders(cleanLabels ? 'admin' : 'crm'), readWorkspaceCustomers(cleanLabels ? 'admin' : 'crm')])
+      if (generation !== orderGeneration.current) return false
+      const problem = (result: PromiseSettledResult<unknown>, fallback: string) => result.status === 'fulfilled' ? '' : result.reason instanceof Error ? result.reason.message : fallback
+      const orderError = problem(orders, 'Unable to load Supabase bookings.')
+      const customerError = problem(customers, 'Unable to load Supabase customers.')
+      let deliveryError = ''
+      let deliveryData = { deliveries: stateRef.current.deliveries, agents: stateRef.current.agents }
+      if (cleanLabels) {
+        try {
+          deliveryData = await readDeliveryWorkspace(orders.status === 'fulfilled' ? orders.value : [])
+        } catch (problem) {
+          deliveryError = problem instanceof Error ? problem.message : 'Unable to load Supabase delivery assignments.'
+          deliveryData = { deliveries: [], agents: [] }
+        }
+      }
+      if (generation !== orderGeneration.current) return false
+      const next = {
+        ...stateRef.current,
+        orders: orders.status === 'fulfilled' ? orders.value.map(order => {
+          if (!silent) return order
+          const current = stateRef.current.orders.find(row => row.id === order.id)
+          if (!current) return order
+          if ((current.version ?? 0) > (order.version ?? 0)) return current
+          return JSON.stringify(current) === JSON.stringify(order) ? current : order
+        }) : silent ? stateRef.current.orders : [],
+        customers: customers.status === 'fulfilled' ? customers.value : silent ? stateRef.current.customers : [],
+        deliveries: deliveryData.deliveries,
+        agents: deliveryData.agents,
+        notices: cleanLabels && orders.status === 'fulfilled'
+          ? orders.value.flatMap(order => order.history.map(event => ({
+              id: event.id,
+              title: event.title || event.eventType.replace(/_/g, ' '),
+              detail: `${order.orderNumber || order.id} · ${order.snapshot.customer || 'Customer'}`,
+              branchId: order.branchId,
+              orderId: order.id,
+              read: stateRef.current.notices.find(notice => notice.id === event.id)?.read ?? false,
+              createdAt: event.at,
+            })))
+            .filter(notice => !!notice.id && !!notice.createdAt)
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .slice(0, 30)
+          : stateRef.current.notices,
+      }
+      stateRef.current = next; setReactState(next); setOrdersError(orderError); setCustomersError(customerError)
+      if (!silent && (orderError || customerError || deliveryError)) notify(orderError || customerError || deliveryError)
+      return !orderError && !customerError && !deliveryError
+    } catch (problem) {
+      if (generation !== orderGeneration.current) return false
+      if (silent) return false
+      const error = problem instanceof Error ? problem.message : 'Unable to load Supabase bookings.'
+      const next = { ...stateRef.current, orders: [], customers: [] }
+      stateRef.current = next; setReactState(next); setOrdersError(error); setCustomersError(error); notify(error)
+      return false
+    } finally {
+      if (generation === orderGeneration.current && !silent) {
+        foregroundRefresh.current = false
+        setOrdersLoading(false)
+      }
+    }
+  }, [cleanLabels])
+  useEffect(() => {
+    let live = true
+    let crmAuthUser: string | null | undefined
+    const refresh = (silent = false) => { if (live) void refreshOrders({ silent }) }
+    const visibility = () => { if (document.visibilityState === 'visible') refresh(!cleanLabels) }
+    const initial = setTimeout(() => refresh(), 0)
+    const interval = setInterval(visibility, 30000)
+    let subscription: { unsubscribe: () => void } | undefined
+    try {
+      subscription = getSupabaseClient().auth.onAuthStateChange((_event, session) => {
+        if (!cleanLabels) {
+          const user = session?.user.id ?? null
+          if (crmAuthUser === user) return
+          crmAuthUser = user
+        }
+        // Invalidate pending reads before deferring Supabase calls out of the auth callback.
+        ++orderGeneration.current
+        ++orderSessionGeneration.current
+        foregroundRefresh.current = false
+        const next = cleanLabels
+          ? { ...stateRef.current, orders: [], customers: [], deliveries: [], agents: [] }
+          : { ...stateRef.current, orders: [], customers: [] }
+        stateRef.current = next; setReactState(next)
+        setTimeout(refresh, 0)
+      }).data.subscription
+    } catch { refresh() }
+    document.addEventListener('visibilitychange', visibility)
+    const accountChanged = () => refresh()
+    window.addEventListener('zippy:crm-accounts-changed', accountChanged)
+    return () => { live = false; ++orderGeneration.current; ++orderSessionGeneration.current; foregroundRefresh.current = false; clearTimeout(initial); clearInterval(interval); subscription?.unsubscribe(); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('zippy:crm-accounts-changed', accountChanged) }
+  }, [cleanLabels, refreshOrders])
+  useEffect(() => {
+    const client = getSupabaseClient()
+    let active = true
+    let timer: number | undefined
+    const refresh = () => {
+      if (!active) return
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => { if (active) void refreshOrders({ silent: true }) }, 150)
+    }
+    const channel = client.channel(cleanLabels ? 'admin-booking-order-updates' : 'crm-booking-order-updates')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_order_live_updates' }, refresh)
+      .subscribe(status => { if (status === 'SUBSCRIBED') refresh() })
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      void client.removeChannel(channel)
+    }
+  }, [cleanLabels, refreshOrders])
+  const [branchesLoading, setBranchesLoading] = useState(true)
+  const [branchesError, setBranchesError] = useState('')
+  const refreshBranches = useCallback(async () => {
+    setBranchesLoading(true)
+    try {
+      const branches = (await readBranches()).filter(branch => !allowedBranchIds || allowedBranchIds.includes(branch.id))
+      const next = { ...stateRef.current, branches }
+      stateRef.current = next; setReactState(next); setBranchesError('')
+      return true
+    } catch (error) { setBranchesError(branchProblem(error)); return false }
+    finally { setBranchesLoading(false) }
+  }, [allowedBranchKey])
+  useEffect(() => {
+    const timer = setTimeout(() => void refreshBranches(), 0)
+    const refresh = () => { void refreshBranches() }
+    window.addEventListener('zippy:crm-accounts-changed', refresh)
+    return () => { clearTimeout(timer); window.removeEventListener('zippy:crm-accounts-changed', refresh) }
+  }, [refreshBranches])
+  async function saveBranch(value: AdminBranch): Promise<string | null> {
+    try { await persistBranch(value); await refreshBranches(); notify('Branch saved.'); return null }
+    catch (error) { return branchProblem(error) }
   }
   function saveCustomer(input: AdminCustomer) {
-    const value = {
-      ...input,
-      wallet:
-        stateRef.current.customers.find((row) => row.id === input.id)?.wallet ??
-        0,
-    }
-    if (
-      stateRef.current.customers.some(
-        (row) =>
-          row.id !== value.id &&
-          (row.phone === value.phone ||
-            row.email.toLowerCase() === value.email.toLowerCase()),
-      )
-    )
-      return 'A customer with this email or mobile number already exists.'
-    const existing = stateRef.current.customers.some(
-      (row) => row.id === value.id,
-    )
-    setState((previous) => ({
-      ...previous,
-      customers: existing
-        ? previous.customers.map((row) => (row.id === value.id ? value : row))
-        : [value, ...previous.customers],
-    }))
-    notify(
-      `${value.name} ${existing ? 'updated' : 'added'}. Changes are local to this demo.`,
-    )
-    return null
+    if (input.remote || stateRef.current.customers.some(row => row.id === input.id && row.remote)) return 'This local form cannot update a Supabase customer. No profile was changed.'
+    return 'Customer creation requires a server-backed workflow. No local customer was added.'
   }
   function saveItem(value: CatalogueItem) {
     if (
@@ -228,7 +351,7 @@ export function AdminProvider({ children, cleanLabels = false }: { children: Rea
     )
     return null
   }
-  function removeRecord(kind: 'branch' | 'product', id: string) {
+  async function removeRecord(kind: 'branch' | 'product', id: string): Promise<string | null> {
     if (!cleanLabels) return 'This action is only available in the Admin workspace.'
     const current = stateRef.current
     if (kind === 'product') {
@@ -242,22 +365,17 @@ export function AdminProvider({ children, cleanLabels = false }: { children: Rea
     } else {
       const branch = current.branches.find(row => row.id === id)
       if (!branch) return 'This branch no longer exists.'
-      if (branch.status === 'Active') return 'Deactivate this branch before deleting it.'
-      const linked = [current.orders, current.customers, current.payments, current.refunds, current.ledger, current.agents, current.deliveries]
-      if (linked.some(rows => rows.some(row => row.branchId === id)))
-        return 'This branch has linked records. Keep it inactive to preserve its history.'
-      setState(previous => ({ ...previous, branches: previous.branches.filter(row => row.id !== id), notices: previous.notices.filter(row => row.branchId !== id), tasks: previous.tasks.filter(row => row.branchId !== id) }))
-      if (branchId === id) setBranchId('all')
-      notify(`${branch.name} deleted.`)
+      try { await deleteBranch(branch); await refreshBranches(); if (branchId === id) setBranchId('all'); notify('Branch deleted.'); return null }
+      catch (error) { return branchProblem(error) }
     }
     return null
   }
   return (
     <AdminContext.Provider
       value={{
-        state,
+        state: { ...state, customers: scopeCustomers(state.customers, branchId) },
         branchId,
-        setBranchId,
+        setBranchId: id => { if (!allowedBranchIds || allowedBranchIds.includes(id)) setBranchId(id) },
         message,
         notify,
         dismissMessage: () => notify(''),
@@ -266,8 +384,11 @@ export function AdminProvider({ children, cleanLabels = false }: { children: Rea
         closeOrder: () => openOrder(null),
         removeRecord,
         saveBranch,
+        branchesLoading, branchesError, refreshBranches,
+        ordersLoading, ordersError, refreshOrders, customersError,
         saveCustomer,
         saveItem,
+        hydrateCatalogue,
         operate,
         advanceOrder: (id) => {
           const result = operate({ type: 'advance', id })
@@ -316,10 +437,11 @@ export function AdminProvider({ children, cleanLabels = false }: { children: Rea
         },
         resetDemo: () => {
           window.dispatchEvent(new CustomEvent('zippy:management-reset'))
-          setState(initialState(cleanLabels))
+          setState({ ...initialState(cleanLabels, profileName), branches: stateRef.current.branches })
           setBranchId('all')
           openOrder(null)
-          notify('Demo workspace reset to its original sample records.')
+          void refreshOrders()
+          notify('Workspace view reset. Reloading Supabase bookings.')
         },
       }}
     >

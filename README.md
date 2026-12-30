@@ -1,6 +1,6 @@
 # Zippy Admin & CRM
 
-An isolated React + Vite foundation for the Zippy admin panel and CRM. This project is separate from `zippy-laundry-web`, the Flutter Customer App, and the Flutter Partner App. A common static/demo sign-in page is available at `/login`. Super Admin Parts 1–3 include operations, staff, inventory, expenses, offers, franchise royalties, reports, permissions, audit logs, and settings. Authentication and feature modules remain static/demo flows. A centralized Supabase client and read-only connectivity check are available; feature integration is deferred.
+An isolated React + Vite foundation for the Zippy admin panel and CRM. This project is separate from `zippy-laundry-web`, the Flutter Customer App, and the Flutter Partner App. `/login` uses Supabase Auth for Admin and preserves the existing CRM demo. Super Admin Parts 1–3 include operations, staff, inventory, expenses, offers, franchise royalties, reports, permissions, audit logs, and settings. Admin Services & Pricing uses Supabase; the remaining business modules retain their existing demo behavior.
 
 ## Supabase connection foundation
 
@@ -13,9 +13,35 @@ Only this repository targets the existing project `nriywprdmcgqxkukrkla`.
 
 `.env` and `.env.*` are ignored except for the key-free `.env.example`; do not commit local credentials. Vite's `VITE_*` values are visible in browser builds, so only a publishable key belongs here. Never use a secret key, service-role key, database password, or management token. Database access still depends on existing permissions and RLS policies; this setup does not change or audit those policies. See [Supabase client initialization](https://supabase.com/docs/reference/javascript/initializing).
 
-`src/lib/supabase/client.ts` provides the lazy singleton `getSupabaseClient()` for future explicitly authorized integration. Configuration rejects other project URLs and non-publishable keys. Auth persistence, automatic token refresh, and URL session detection are disabled while login remains a demo. No feature, route, or provider imports the client, so existing screens and demo state remain independent of credentials and backend availability.
+`src/lib/supabase/client.ts` provides the lazy singleton `getSupabaseClient()` shared by Admin Auth and Services. Configuration rejects other project URLs and non-publishable keys. Session persistence and automatic token refresh are enabled; URL-session detection remains disabled. CRM retains its own demo workspace marker and does not use this Auth client.
 
-The check initializes that same client, reads Auth settings to verify key acceptance, and sends an OPTIONS request to verify Data API reachability. This project's Data API OpenAPI document requires a secret key, so the check leaves that restriction intact. It reports HTTP status only and exits nonzero on missing configuration, invalid credentials, or connection failure. It does not read table rows, authenticate demo users, mutate data, run migrations, or change schema, policies, storage, or other projects. Success verifies API reachability and key acceptance, not table permissions or module readiness.
+### Admin authentication
+
+Admin signs in as `admin@gmail.com` through Supabase `signInWithPassword`. Protected routes validate the Auth user and the read-only `admin_session()` RPC, which requires the active, protected, global `super_admin` membership. A demo workspace marker cannot open Admin routes. Sessions restore after refresh, refresh tokens automatically, and end through **Sign out** in the Admin profile menu. Sign-out uses local scope so other device sessions are not revoked. Remember me continues saving only the sign-in identity, independently of Supabase session persistence.
+
+The operator-only `scripts/bootstrap-super-admin.mjs --apply` creates a missing Auth identity using an Auth Admin key held only in process memory, then applies `20261207130000_bootstrap_super_admin.sql` transactionally. It never automatically resets an existing user's password. The bootstrap creates a protected role, active global membership and all supported Admin-workspace permissions, including global catalogue and content management. It leaves RLS and CRM/Partner permission grants unchanged and records the migration. No privilege-granting endpoint is exposed to browsers.
+
+**Fill Admin is local-development only.** The initial unique credential is in Git-ignored `.env.development.local`, mode `0600`, under server-only `DEV_ADMIN_EMAIL` and `DEV_ADMIN_PASSWORD`. These names must never have a `VITE_` prefix. A Vite development-only endpoint returns them on demand only to same-origin requests on loopback connections; credentials are not compiled into browser bundles. Production and preview have neither this endpoint nor the Fill Admin button. Restart `npm run dev` after changing this configuration. The normal production form requires manually entered Admin credentials. Fill CRM and Forgot Password remain their existing demo flows.
+
+The Auth identity, protected role and global Admin membership were provisioned on 7 December 2026. Bootstrap metadata was inspected; sign-in/session/logout tests, type checks and builds were not run for this Auth change, as requested.
+
+### Admin Services & Pricing
+
+`/catalogue` and its details use `public.services` through the Admin-only `ServicesProvider`. The live catalogue starts empty and never falls back to seeded service records. Existing demo order snapshots and the separate CRM demo are retained. The local Admin order commands receive the fetched catalogue without recalculating prior orders; converting those commands into production order writes is outside this change.
+
+The service record contains code, name, category, description, billing unit, common price in paise, minimum quantity, turnaround in minutes, status, image path and timestamps. The UI continues showing INR and hours. Categories come from saved services, with manual entry available. Prices apply across all branches. The former local branch-availability/extras editor is replaced by a common-pricing description.
+
+Services uses the same **Supabase browser session on this origin** as the real Admin login. Its browser client never creates staff memberships, accepts management tokens or uses a privileged key. Without an authorized session, mutations remain disabled. `catalog/manage` at global scope permits service changes; `content/manage` is additionally required for image uploads under the unchanged storage policies. Service RLS uses the existing `private.has_permission` function. Updates/deletes compare `updated_at` to reject stale records, and inactive services referenced by orders or coupons cannot be deleted.
+
+Image selection compresses JPEG/PNG/WebP to WebP, targeting 100–150 KB with a hard 300 KB output cap and maximum dimensions of 800 × 800 pixels, preserving aspect ratio. Smaller images are not inflated. New images use `public-assets/services/<service UUID>/<image UUID>.webp`. The database validates the stored WebP object's MIME type and byte size before accepting its path. Published previous images are retained to avoid removing shared/historical assets; failed uploads are cleaned up only when confirmed unreferenced. Bucket limits and unrelated bucket policies are unchanged.
+
+Migration `supabase/migrations/20261207120000_common_services.sql` was validated transactionally and applied on 7 December 2026. It deliberately aborts if the inspected empty legacy catalogue has acquired data or references. It rewires order/coupon foreign keys, quotes and order finalization, snapshots the agreed minimum quantity, preserves existing financial snapshots and replaces the two legacy tables with read-only, security-invoker compatibility views. It never uses `DROP ... CASCADE`. Existing authenticated roles gain only column-scoped service writes subject to RLS; protected fields are not browser-editable.
+
+Before applying to another matching database, generate a rollback-only validation script with `node scripts/validate-services-migration.mjs /tmp/services-validation.sql`, review it, and execute it through an authorized CLI connection. It exercises common quotations at two branches, order placement, immutable prices after repricing, referenced-record deletion protection and unauthorized write denial. All validation fixtures roll back. Do not rerun this pre-migration script after the migration is applied.
+
+`node scripts/check-services-schema.mjs` checks the installed API version and required columns without changing data. The deployment workflow runs this gate before building and requires repository variable or secret `VITE_SUPABASE_PUBLISHABLE_KEY`; the URL is pinned to the existing project. An authorized staff-session CRUD/image check remains required before the first frontend rollout. At migration time there were no production staff memberships, services, orders or order lines; none were created or seeded by this change.
+
+The `check:supabase` check initializes that same client, reads Auth settings to verify key acceptance, and sends an OPTIONS request to verify Data API reachability. This project's Data API OpenAPI document requires a secret key, so the check leaves that restriction intact. It reports HTTP status only and exits nonzero on missing configuration, invalid credentials, or connection failure. It does not read table rows, authenticate demo users, mutate data, run migrations, or change schema, policies, storage, or other projects. Success verifies API reachability and key acceptance, not table permissions or module readiness.
 
 ## GitHub Pages static deployment
 
@@ -28,7 +54,7 @@ The app is configured for **`/Zippy-Admin-CRM/`**, including the exact capitaliz
 
 The build generates `404.html` from the compiled app entry, so Pages can load direct routes with their original path, query and hash intact. GitHub returns HTTP 404 for these fallback document requests even though React renders the route. All scripts, styles, fonts, favicon and the imported login image use repository-prefixed URLs. `.nojekyll` is also generated. Keep both files in the published artifact.
 
-This is ready for **static/demo hosting**: existing sample credentials and browser-side data remain unchanged. It does not provide production authentication, server storage or cross-user synchronization. Supabase is not required for these screens and is not invoked by this deployment. New browser uploads remain local to the existing workspace behavior.
+Admin authentication and Services & Pricing require the configured Supabase backend. The remaining modules retain their existing demo business behavior. Services uses production storage for authorized image saves; CRM demo credentials do not grant production access.
 
 ## Local development
 
@@ -86,7 +112,7 @@ Create each new screen inside its feature, for example `features/customers/pages
 
 ## Routing
 
-`/` renders the minimal starter with a link to `/login`. `/login` renders the common Admin + CRM demo login. Unrecognised URLs render a small starter-state message with a working link home. Browser history routing uses real URLs; static hosting must rewrite non-asset requests to `index.html`.
+`/` renders the minimal starter with a link to `/login`. `/login` renders the shared form for real Admin authentication and the unchanged CRM demo. Unrecognised URLs render a small starter-state message with a working link home. Browser history routing uses real URLs; static hosting must rewrite non-asset requests to `index.html`.
 
 Registered Part 1 URLs (preserved):
 
@@ -120,23 +146,20 @@ Strict TypeScript is enabled for app and tooling: strict null checks, unchecked-
 - [Tailwind CSS with Vite](https://tailwindcss.com/docs/installation/using-vite)
 - [React Router](https://reactrouter.com/7.18.7/start/declarative/installation)
 
-## Common login preview
+## Common login
 
-Open `http://localhost:5174/login` after `npm run dev`.
+Open `http://localhost:5174/Zippy-Admin-CRM/login` after `npm run dev`.
 
-The page has a responsive laundry hero, common Admin + CRM identity input, password visibility, Remember me, validation, loading and error states, recovery instructions, accessible help/privacy dialogs, and automatic account-specific demo workspace navigation. The existing starter stays at `/`.
+The page preserves the responsive laundry hero, common Admin + CRM identity input, password visibility, Remember me, validation, loading/error states, recovery preview and accessible dialogs. Successful Admin authentication opens `/dashboard`; the CRM demo opens `/crm/dashboard`. The existing starter stays at `/`.
 
-Public demo credentials:
+Workspace credentials:
 
-- Admin email: `admin@gmail.com` → `/dashboard`
-- CRM email: `crm@gmail.com` → `/crm/dashboard`
-- Username: `zippyadmin`
-- Mobile: `9876543210` (also accepts the +91 prefix and spaces)
-- Password for both workspaces: `12345` (public static demo only)
+- Admin: `admin@gmail.com`, with its real Supabase password. No public Admin password or demo aliases are accepted.
+- CRM: `crm@gmail.com / 12345`, unchanged public demo credentials.
 
-Use **Fill Admin** or **Fill CRM** to populate the form. Other well-formed credentials deliberately show the invalid-credentials state. An empty or malformed field gets an associated inline error and focus moves to the first invalid field on submit. Remember me stores only a successful sign-in ID in `zippy.admin.remembered-identity.v1`; no password or authenticated session is persisted. Unchecking it removes that saved ID. Blocked storage does not prevent the demo.
+Use **Fill Admin** only on localhost in development; it fills the server-only local credential without signing in automatically. **Fill CRM** retains its existing demo behavior. Empty or malformed fields receive inline errors and focus. Remember me stores only the successful sign-in identity in `zippy.admin.remembered-identity.v1`; Supabase separately persists the Admin session until sign-out. The form does not persist passwords.
 
-Forgot password previews recovery instructions; no email or message is sent and no password is changed. Help, privacy, and terms open local keyboard-accessible dialogs. Timers are cancelled on unmount; controls prevent repeated submissions while loading. No credentials are sent to a server. Use demo credentials rather than a real password.
+Forgot password is unchanged: it previews recovery instructions, sends no messages and changes no passwords. Help, privacy and terms remain keyboard-accessible dialogs. Admin credentials are submitted to Supabase Auth; CRM credentials remain local.
 
 Hero asset: `src/assets/images/login-laundry-hero.jpg`, generated with the built-in imagegen tool, then converted to JPEG for the website. The original generation prompt is recorded in the adjacent `login-laundry-hero.source.json`. No Customer App, Partner App, or customer website assets were changed.
 
@@ -144,7 +167,7 @@ For this login update, tests, type checks, production builds, and browser/device
 
 ## Super Admin Part 1 — static demo
 
-Start with `npm run dev`, then open `http://localhost:5174/dashboard`, or use `/login` with the Admin demo account. Admin routes now require an Admin demo sign-in; CRM sign-ins cannot open the Admin workspace.
+The business flows described below originated as a static demo. Admin routes now require real Supabase Super Admin access; the former demo Admin account no longer grants access. CRM demo sign-ins cannot open the Admin workspace.
 
 `AdminProvider` owns in-memory branches, customers, catalogue entries, orders, reminders, profile name and notifications. Navigation among admin routes retains edits. Reloading or leaving the admin route tree (for example, returning to Login) recreates the samples. The profile menu has a confirmed Reset demo action. No admin business data is saved to browser storage; the existing Login Remember Me behavior remains independent.
 
@@ -258,7 +281,7 @@ Essential workflows include eligible-order pickup/delivery assignments, same-bra
 
 ### Demo role and branch access
 
-Shared credentials remain `crm@gmail.com / 12345` and `admin@gmail.com / 12345`. A non-secret workspace marker is kept in sessionStorage (with an in-memory fallback). Returning to Login or signing out clears it; mismatched workspace and unauthenticated direct routes redirect to Login. Passwords are never persisted. Admin UI and its existing business state providers are preserved.
+CRM credentials remain `crm@gmail.com / 12345`. Its non-secret workspace marker stays in sessionStorage (with an in-memory fallback). Returning to Login or signing out clears it; mismatched workspace and unauthenticated CRM routes redirect to Login. Real Admin access uses Supabase Auth independently. Admin UI and the existing business state providers are preserved.
 
 The CRM profile menu explicitly provides a role/branch simulator for checking demo access:
 

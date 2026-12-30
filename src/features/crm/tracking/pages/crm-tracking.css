@@ -1,0 +1,47 @@
+.crm-tracking-detail,
+.crm-tracking-detail-grid,
+.crm-tracking-route-stack,
+.crm-tracking-overview,
+.crm-tracking-timeline-content { min-width:0; }
+.crm-tracking-detail { display:grid; gap:16px; }
+.crm-tracking-board-state { margin:0; padding:20px 24px; color:#52677d; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+.crm-tracking-board-error { color:#b42345; }
+.crm-tracking-overview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 20px; margin:0; padding:18px 24px 22px; }
+.crm-tracking-overview-grid > div { min-width:0; }
+.crm-tracking-overview-grid dt { color:#73869a; font-size:11px; font-weight:650; }
+.crm-tracking-overview-grid dd { margin:5px 0 0; color:#20354b; font-size:13px; font-weight:650; line-height:1.5; overflow-wrap:anywhere; }
+.crm-tracking-overview-grid a { color:#007cad; text-decoration:none; }
+.crm-tracking-detail-grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); align-items:start; gap:16px; }
+.crm-tracking-detail-grid > * { min-width:0; }
+.crm-tracking-route-stack { display:grid; gap:16px; }
+.crm-tracking-timeline { display:grid; gap:0; margin:0; padding:6px 24px 18px; list-style:none; }
+.crm-tracking-timeline > li { position:relative; display:grid; grid-template-columns:32px minmax(0,1fr); gap:12px; min-width:0; padding:12px 0 16px; }
+.crm-tracking-timeline > li:not(:last-child)::before { position:absolute; top:42px; bottom:-2px; left:14px; width:2px; background:#dce8f1; content:''; }
+.crm-tracking-timeline-marker { z-index:1; display:grid; width:30px; height:30px; place-items:center; border:1px solid #c5dce9; border-radius:50%; background:#eef8fc; color:#087db0; font-size:14px; font-weight:800; }
+.crm-tracking-timeline > li.is-latest .crm-tracking-timeline-marker { border-color:#f1bad0; background:#fff0f6; color:#c62d70; }
+.crm-tracking-timeline-content { display:grid; gap:5px; padding-top:2px; }
+.crm-tracking-timeline-heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+.crm-tracking-timeline-heading strong { color:#20354b; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.crm-tracking-timeline-heading > span { padding:3px 8px; border-radius:999px; background:#f0f5f9; color:#52677d; font-size:10px; font-weight:700; }
+.crm-tracking-timeline-content time { color:#007cad; font-size:11px; font-weight:650; line-height:1.5; }
+.crm-tracking-timeline-content p { margin:0; color:#52677d; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.crm-tracking-timeline-content small { color:#8291a2; font-size:10px; overflow-wrap:anywhere; }
+.crm-tracking-empty { padding:24px; color:#365269; }
+.crm-tracking-empty strong { display:block; font-size:13px; }
+.crm-tracking-empty p,.crm-tracking-loading { margin:7px 0 0; color:#73869a; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.crm-tracking-route-stack .crm-assignment-essentials { padding-top:4px; }
+.crm-tracking-route-stack .crm-assignment-essentials .crm-assignments-actions > .crm-text-button { display:none; }
+@media (max-width: 980px) {
+  .crm-tracking-detail-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width: 719px) {
+  .crm-tracking-overview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:16px; }
+  .crm-tracking-timeline { padding-inline:16px; }
+  .crm-tracking-empty { padding:18px 16px; }
+}
+@media (max-width: 420px) {
+  .crm-tracking-overview-grid { grid-template-columns:minmax(0,1fr); }
+  .crm-tracking-timeline > li { grid-template-columns:28px minmax(0,1fr); gap:10px; }
+  .crm-tracking-timeline-marker { width:26px; height:26px; }
+  .crm-tracking-timeline > li:not(:last-child)::before { left:12px; top:38px; }
+}

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 import { orderDue } from '@/features/orders/utils/orderPricing'
 import { money } from '@/utils/date'
+import { cancelDeliveryOrder, updateDeliveryTask } from '../data/deliveryRepository'
 export function DeliveryActionDialog({
   taskId,
   action,
@@ -23,21 +24,23 @@ export function DeliveryActionDialog({
     [branchReceived, setBranchReceived] = useState(false),
     [error, setError] = useState('')
   if (!task || !order) return null
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
-    const result = admin.operate({
-      type: 'deliveryAction',
-      id: taskId,
-      action,
-      reason,
-      allowDue,
-      branchReceived,
-    })
-    if (result.error) {
-      setError(result.error)
-      return
+    try {
+      if (action === 'cancel') {
+        await cancelDeliveryOrder(order, reason)
+        await admin.refreshOrders()
+        onClose()
+        return
+      }
+      const backendAction = action === 'complete' && task.kind === 'Pickup' ? 'branch_receive' : action
+      const backendReason = allowDue ? 'Admin approved completion with outstanding balance.' : reason
+      await updateDeliveryTask(task, backendAction, backendReason)
+      await admin.refreshOrders()
+      onClose()
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : 'Unable to update the Supabase delivery assignment.')
     }
-    onClose()
   }
   return (
     <Dialog
@@ -78,9 +81,7 @@ export function DeliveryActionDialog({
             </label>
           )}
         <p className="admin-callout">
-          This changes the local assignment and tracking record only. A
-          failed/cancelled delivery returns the order to Ready so another
-          attempt can be assigned.
+          This updates the Supabase assignment through its protected delivery workflow.
         </p>
         {error && (
           <p className="admin-form-error" role="alert">

@@ -10,24 +10,25 @@ import {
   StatusBadge,
   SearchBox,
   IconButton,
+  AdminSkeleton,
 } from '@/components/admin/Primitives'
 import { DataTable, type Column } from '@/components/admin/DataTable'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { CustomerForm } from '../components/CustomerForm'
+import { CustomerDeleteDialog } from '../components/CustomerDeleteDialog'
+import { orderDue } from '@/features/orders/utils/orderPricing'
 import { money } from '@/utils/date'
 import { exportCsv } from '@/utils/exportCsv'
+import '../styles/customers-directory.css'
 export function CustomersPage() {
   const admin = useAdmin()
   const [query, setQuery] = useState(''),
     [segment, setSegment] = useState('All'),
     [status, setStatus] = useState('All')
-  const [editing, setEditing] = useState<AdminCustomer | null | undefined>(
-    undefined,
-  )
-  const scoped = admin.state.customers.filter(
-    (row) => admin.branchId === 'all' || row.branchId === admin.branchId,
-  )
+  const [editing, setEditing] = useState<AdminCustomer | null | undefined>(undefined)
+  const [deleting, setDeleting] = useState<AdminCustomer | null>(null)
+  const scoped = admin.state.customers
   const rows = scoped.filter(
     (row) =>
       `${row.name} ${row.email} ${row.phone} ${row.id}`
@@ -40,8 +41,8 @@ export function CustomersPage() {
     admin.state.orders.filter(
       (row) => row.customerId === id && row.status !== 'Cancelled',
     )
-  const due = (id: string) =>
-    orders(id).reduce((sum, row) => sum + Math.max(0, row.total - row.paid), 0)
+  const due = (id: string) => scoped.find(row => row.id === id)?.outstanding ?? orders(id).reduce((sum, row) => sum + orderDue(row), 0)
+  const orderCount = (id: string) => scoped.find(row => row.id === id)?.orderCount ?? orders(id).length
   const columns: Column<AdminCustomer>[] = [
     {
       key: 'name',
@@ -51,8 +52,8 @@ export function CustomersPage() {
         <Link className="admin-person-cell" to={`/customers/${row.id}`}>
           <Avatar name={row.name} />
           <span>
-            <strong>{row.name}</strong>
-            <small>{row.id}</small>
+            <strong title={row.name}>{row.name}</strong>
+            <small title={row.id}>{row.id}</small>
           </span>
         </Link>
       ),
@@ -62,8 +63,8 @@ export function CustomersPage() {
       label: 'Contact',
       render: (row) => (
         <span className="admin-cell-stack">
-          <strong>{row.email}</strong>
-          <small>+91 {row.phone}</small>
+          <strong title={row.email}>{row.email}</strong>
+          <small>{row.phoneE164 ?? `+91 ${row.phone}`}</small>
         </span>
       ),
     },
@@ -82,8 +83,8 @@ export function CustomersPage() {
     {
       key: 'orders',
       label: 'Orders',
-      sortValue: (row) => orders(row.id).length,
-      render: (row) => orders(row.id).length,
+      sortValue: (row) => orderCount(row.id),
+      render: (row) => orderCount(row.id),
     },
     {
       key: 'dues',
@@ -100,17 +101,10 @@ export function CustomersPage() {
       label: 'Status',
       render: (row) => <StatusBadge status={row.status} />,
     },
-    {
-      key: 'actions',
-      label: 'Actions',
-      render: (row) => (
-        <IconButton
-          label={`Edit ${row.name}`}
-          icon="edit"
-          onClick={() => setEditing(row)}
-        />
-      ),
-    },
+    { key: 'actions', label: 'Actions', render: row => <div className="admin-row-actions">
+      <IconButton label={`Edit ${row.name}`} icon="edit" onClick={() => setEditing(row)} />
+      <button type="button" className="admin-text-button admin-danger-text" onClick={() => setDeleting(row)}>Delete</button>
+    </div> },
   ]
   return (
     <>
@@ -140,7 +134,7 @@ export function CustomersPage() {
                     row.phone,
                     row.segment,
                     row.status,
-                    orders(row.id).length,
+                    orderCount(row.id),
                     due(row.id),
                   ]),
                 )
@@ -149,10 +143,7 @@ export function CustomersPage() {
               <Icon name="download" size={17} />
               Export
             </Button>
-            <Button onClick={() => setEditing(null)}>
-              <Icon name="plus" size={18} />
-              Add customer
-            </Button>
+            <Button onClick={() => setEditing(null)}><Icon name="plus" size={18} />Add customer</Button>
           </>
         }
       />
@@ -186,8 +177,9 @@ export function CustomersPage() {
         />
       </div>
       <Panel
+        className="customers-directory"
         title="Your customer directory"
-        description={`${rows.length} matching customers`}
+        description={admin.customersError || (admin.ordersLoading ? '' : `${rows.length} matching customers`)}
       >
         <div className="admin-toolbar">
           <SearchBox
@@ -229,11 +221,11 @@ export function CustomersPage() {
             </button>
           )}
         </div>
-        <DataTable rows={rows} columns={columns} label="Customer directory" />
+        {admin.customersError && <p role="alert" className="admin-form-error">{admin.customersError}</p>}
+        {admin.ordersLoading ? <AdminSkeleton variant="table" /> : !admin.customersError && <DataTable key={`${admin.branchId}-${query}-${segment}-${status}`} rows={rows} columns={columns} label="Customer directory" />}
       </Panel>
-      {editing !== undefined && (
-        <CustomerForm initial={editing} onClose={() => setEditing(undefined)} />
-      )}
+      {editing !== undefined && <CustomerForm initial={editing} onClose={() => setEditing(undefined)} />}
+      {deleting && <CustomerDeleteDialog customer={deleting} onClose={() => setDeleting(null)} />}
     </>
   )
 }

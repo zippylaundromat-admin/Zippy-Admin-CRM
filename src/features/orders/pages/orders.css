@@ -344,6 +344,64 @@
   flex-wrap: wrap;
   gap: 4px 12px;
 }
+.admin-orders-list .orders-status-tabs {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.admin-orders-list .orders-status-tabs > button {
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+.admin-orders-list .orders-filters {
+  grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(112px, 1fr)) auto;
+}
+.admin-orders-list .orders-filters > button {
+  white-space: nowrap;
+}
+.admin-orders-list .admin-table {
+  width: 100%;
+  table-layout: fixed;
+}
+.admin-orders-list .admin-table :is(th, td) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.admin-orders-list .admin-table :is(th, td):nth-child(1) { width: 14%; }
+.admin-orders-list .admin-table :is(th, td):nth-child(2) { width: 22%; }
+.admin-orders-list .admin-table :is(th, td):nth-child(3) { width: 17%; }
+.admin-orders-list .admin-table :is(th, td):nth-child(4) { width: 11%; }
+.admin-orders-list .admin-table :is(th, td):nth-child(5) { width: 12%; }
+.admin-orders-list .admin-table :is(th, td):nth-child(6) { width: 11%; }
+.admin-orders-list .admin-table :is(th, td):nth-child(7) { width: 13%; }
+.admin-orders-list .admin-table .admin-badge {
+  white-space: nowrap;
+  max-width: 100%;
+}
+.admin-orders-list .orders-row-actions {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.admin-orders-list .orders-row-actions > * { white-space: nowrap; }
+.admin-orders-list .orders-loading {
+  padding: 24px 16px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+@container admin-content (max-width: 1120px) {
+  .admin-orders-list .orders-status-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .admin-orders-list .orders-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-orders-list .orders-filters > .admin-search { grid-column: span 2; }
+  .admin-orders-list .admin-table { min-width: 850px; }
+}
+@container admin-content (max-width: 600px) {
+  .admin-orders-list .orders-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-orders-list .orders-filters > .admin-search { grid-column: 1 / -1; }
+  .admin-orders-list .orders-status-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @container admin-content (max-width: 760px) {
   .admin-orders .orders-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));

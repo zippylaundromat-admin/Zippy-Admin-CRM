@@ -7,6 +7,7 @@ import { displayDate, money } from '@/utils/date'
 import { useCrmOperations } from '../../operations/context/CrmOperationsProvider'
 import { CrmRiderCollections } from '../../components/CrmRiderCollections'
 import { useCrmRiders } from '../CrmRiderProvider'
+import { isActiveCrmOrder } from '../../orders/data/useCrmOrderLive'
 import './crm-assignments.css'
 
 export function assignmentTime(value?: string) {
@@ -45,7 +46,6 @@ export function CrmAssignmentDetails({ order, task, children }: { order: AdminOr
       <section><h3>Rider & route</h3><dl>
         <div><dt>Rider</dt><dd>{task ? rider?.name ?? 'Rider unavailable' : 'Not assigned'}</dd></div>
         <div><dt>Rider phone</dt><dd>{rider?.phone ? <a href={`tel:${rider.phone.replace(/[^+\d]/g, '')}`}>{rider.phone}</a> : 'Not available'}</dd></div>
-        <div><dt>Route ID</dt><dd>{task?.id ?? 'Not assigned'}</dd></div>
         <div><dt>Scheduled</dt><dd>{task ? `${displayDate(task.date)} · ${task.window}` : 'Choose when assigning'}</dd></div>
         {route?.time && <div><dt>Route time</dt><dd>{route.time} IST</dd></div>}
         {route?.arrivedAt && <div><dt>Arrived</dt><dd>{assignmentTime(route.arrivedAt)}</dd></div>}
@@ -53,7 +53,7 @@ export function CrmAssignmentDetails({ order, task, children }: { order: AdminOr
         {deliveryAddress && <div><dt>Recipient</dt><dd>{deliveryAddress.recipient} · {deliveryAddress.phone}</dd></div>}<div><dt>Pickup</dt><dd>{(pickup ? order?.snapshot.address : order?.snapshot.branchAddress) || 'Address unavailable'}</dd></div>
         <div><dt>Drop</dt><dd>{(pickup ? order?.snapshot.branchAddress : order?.snapshot.address) || 'Address unavailable'}</dd></div>
         <div><dt>Rider notes</dt><dd>{task?.notes || 'No notes'}</dd></div>
-        {response && <><div><dt>Rider response</dt><dd>{response.status} · {assignmentTime(response.at)}</dd></div>{response.status === 'Rejected' && <div><dt>Rejection reason</dt><dd>{response.reason}</dd></div>}</>}{replacement && <div><dt>Reassigned to</dt><dd>{admin.state.agents.find(agent => agent.id === replacement.agentId)?.name ?? 'Rider unavailable'} · {replacement.id}<small>{displayDate(replacement.date)} · {replacement.window}</small></dd></div>}
+        {response && <><div><dt>Rider response</dt><dd>{response.status} · {assignmentTime(response.at)}</dd></div>{response.status === 'Rejected' && <div><dt>Rejection reason</dt><dd>{response.reason}</dd></div>}</>}{replacement && <div><dt>Reassigned to</dt><dd>{admin.state.agents.find(agent => agent.id === replacement.agentId)?.name ?? 'Rider unavailable'}<small>{displayDate(replacement.date)} · {replacement.window}</small></dd></div>}
       </dl></section>
       <section><h3>Handover proof</h3>{task?.handover ? <dl>
         <div><dt>Confirmed</dt><dd>{assignmentTime(task.handover.verifiedAt)}</dd></div>
@@ -67,6 +67,6 @@ export function CrmAssignmentDetails({ order, task, children }: { order: AdminOr
     {order && <CrmRiderCollections readOnly order={order} {...(task ? { routeId: task.id } : {})} />}
     {order && <section className="crm-assignments-services"><h3>Services · {order.bagCount} bags</h3><ul>{order.lines.map(line => <li key={line.itemId}>{line.name} · {line.quantity} {line.unit} · {money(line.amount)}</li>)}</ul></section>}
     {history.length > 0 && <section className="crm-assignments-history"><h3>Route history · times in IST</h3><ol>{history.map(event => <li key={event.id}><strong>{event.title}</strong><time dateTime={event.at}>{assignmentTime(event.at)}</time><p>{event.detail} · {event.actor}</p></li>)}</ol></section>}
-    <div className="crm-assignments-actions"><Link className="crm-text-button" to={`/crm/tracking/${order?.id ?? task?.orderId}`}>Open tracking</Link>{children}</div>
+    <div className="crm-assignments-actions">{order && isActiveCrmOrder(order) && <Link className="crm-text-button" to={`/crm/tracking/${encodeURIComponent(order.id)}`}>Open tracking</Link>}{children}</div>
   </div>
 }

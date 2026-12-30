@@ -26,6 +26,27 @@
   overflow-wrap: anywhere;
 }
 
+.admin-dashboard .dashboard-data-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border: 1px solid #f0d5a8;
+  border-radius: 9px;
+  background: #fff9ef;
+  color: #72511d;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.admin-dashboard .dashboard-data-error > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .admin-dashboard .dashboard-metrics {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;

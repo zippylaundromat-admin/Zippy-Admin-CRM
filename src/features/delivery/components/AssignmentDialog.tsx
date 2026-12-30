@@ -4,7 +4,8 @@ import { useAdmin } from '@/features/admin/context/AdminContext'
 import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
-import { dayKey, shiftDay, makeId } from '@/utils/date'
+import { dayKey, shiftDay } from '@/utils/date'
+import { assignDeliveryTask } from '../data/deliveryRepository'
 export function AssignmentDialog({
   initial,
   orderId = '',
@@ -15,7 +16,6 @@ export function AssignmentDialog({
   onClose: () => void
 }) {
   const admin = useAdmin(),
-    [id] = useState(() => initial?.id ?? makeId('DL')),
     [selected, setSelected] = useState(initial?.orderId ?? orderId),
     [kind, setKind] = useState<DeliveryTask['kind']>(
       initial?.kind ??
@@ -55,25 +55,30 @@ export function AssignmentDialog({
   const agents = admin.state.agents.filter(
     (row) => row.branchId === order?.branchId && row.status === 'Available',
   )
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
-    const result = initial
-      ? admin.operate({ type: 'reassign', id, agentId, date, window, notes })
-      : admin.operate({
-          type: 'assign',
-          id,
-          orderId: selected,
-          kind,
-          agentId,
-          date,
-          window,
-          notes,
-        })
-    if (result.error) {
-      setError(result.error)
+    const selectedOrder = admin.state.orders.find((row) => row.id === selected)
+    if (!selectedOrder || !agentId) {
+      setError('Choose an order and an available branch rider.')
       return
     }
-    onClose()
+    try {
+      await assignDeliveryTask({
+        orderId: selectedOrder.backendId || selectedOrder.id,
+        branchId: selectedOrder.branchId,
+        kind,
+        agentId,
+        date,
+        window,
+        notes,
+        orderVersion: selectedOrder.version ?? 1,
+        task: initial,
+      })
+      await admin.refreshOrders()
+      onClose()
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : 'Unable to save the Supabase delivery assignment.')
+    }
   }
   return (
     <Dialog
@@ -180,7 +185,7 @@ export function AssignmentDialog({
           />
         </Field>
         <p className="admin-callout">
-          If no rider appears, this branch has no available rider in the sample
+          If no rider appears, this branch has no available rider in the Supabase
           roster. Only available riders in the order’s active branch can be
           assigned, within their capacity. No rider is contacted. Branch
           drop-offs do not need assignments.

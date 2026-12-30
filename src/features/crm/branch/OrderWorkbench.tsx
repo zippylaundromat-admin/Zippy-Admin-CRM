@@ -27,6 +27,7 @@ function WorkbenchDialog({ order, readOnly, onClose }: { order: AdminOrder; read
   function confirmPromise(event: FormEvent) {
     event.preventDefault()
     if (!canEdit) return
+    if (order.backendId) { setError('This local delivery promise cannot change a Supabase booking.'); return }
     const at = new Date(`${promise}:00+05:30`)
     if (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now() || (booking && promise < `${booking.date}T${booking.time}`)) { setError('Choose a future delivery promise after the customer booking.'); return }
     saveOrderWorkflow(order.id, { ...workflow, promise, history: [...workflow.history, { at: new Date().toISOString(), actor: admin.state.profileName, detail: `Delivery promise confirmed: ${promise.replace('T', ' ')} IST` }] }); setError(''); admin.notify('Branch delivery promise saved.')
@@ -66,7 +67,7 @@ function BookingForm({ order, canEdit }: { order: AdminOrder; canEdit: boolean }
   const [date, setDate] = useState(current?.date && current.date > dayKey() ? current.date : nextWorkingDate()), [time, setTime] = useState(current?.time ?? '09:00'), [reason, setReason] = useState(''), [error, setError] = useState('')
   const closed = closureReason(date), liveRoute = admin.state.deliveries.find(route => route.orderId === order.id && ['Scheduled', 'On route'].includes(route.status))
   const editable = canEdit && order.status === 'Pending' && !admin.state.deliveries.some(route => route.orderId === order.id && route.kind === 'Pickup' && route.handover)
-  function submit(event: FormEvent) { event.preventDefault(); if (!editable) return; setError(riders.changeBooking(order.id, date, time, reason) ?? '') }
+  function submit(event: FormEvent) { event.preventDefault(); if (!editable) return; if (order.backendId) { setError('This local reschedule cannot change a Supabase booking.'); return }; setError(riders.changeBooking(order.id, date, time, reason) ?? '') }
   return <form className="crm-form" onSubmit={submit}><p className="crm-branch-note">Branch hours: Mon–Sat, 09:00–19:00 IST · closed Sundays and 25 December.</p><label>Customer booking date<input type="date" required min={dayKey()} max={shiftDay(dayKey(), 30)} disabled={!editable} value={date} onChange={event => { setDate(event.target.value); setError('') }} /></label>{closed && <p className="crm-branch-notice">{closed}</p>}<div className="crm-branch-slots">{branchSlots.map(slot => {
     const used = Object.entries(riders.bookings).filter(([id, booking]) => id !== order.id && booking.date === date && booking.time >= slot.id && booking.time < slot.end && admin.state.orders.some(item => item.id === id && item.branchId === order.branchId && item.status !== 'Cancelled')).length
     return <button type="button" key={slot.id} disabled={!editable || !!closed || used >= slot.capacity || new Date(`${date}T${slot.id}:00+05:30`).getTime() <= Date.now()} aria-pressed={time >= slot.id && time < slot.end} onClick={() => setTime(slot.id)}><strong>{slot.label}</strong><small>{slot.capacity - used} / {slot.capacity} places available</small></button>

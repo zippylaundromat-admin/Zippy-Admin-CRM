@@ -4,16 +4,15 @@ import { Dialog } from '@/components/admin/AdminDialog'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 export function HandoverDialog({ taskId, onClose }: { taskId: string; onClose: () => void }) {
-  const admin = useAdmin(), task = admin.state.deliveries.find(row => row.id === taskId)
+  const task = useAdmin().state.deliveries.find(row => row.id === taskId)
   const [otp, setOtp] = useState(''), [bags, setBags] = useState('1'), [garments, setGarments] = useState('1'), [photo, setPhoto] = useState(''), [notes, setNotes] = useState(''), [confirmed, setConfirmed] = useState(false), [error, setError] = useState('')
   if (!task) return null
   function submit(event: FormEvent) {
     event.preventDefault()
-    const result = admin.operate({ type: 'customerHandover', id: taskId, otp, bags: Number(bags), garments: Number(garments), photo, notes, confirmed })
-    if (result.error) setError(result.error); else onClose()
+    setError('Customer handover must be completed through the protected Supabase evidence workflow. A local OTP or filename is not accepted.')
   }
   return <Dialog title={`${task.kind} · customer handover`} onClose={onClose} className="admin-dialog"><form className="admin-dialog-body" onSubmit={submit}>
-    <p className="admin-callout">verification only. Use {task.kind === 'Pickup' ? '123456' : '654321'}. No SMS is sent. Pickup remains on route until its later branch receipt.</p>
+    <p className="admin-callout">Customer handover is protected by the Supabase evidence workflow. A local OTP or filename is not accepted. Pickup remains on route until its later branch receipt.</p>
     {task.kind === 'Pickup' && <>
       <Field label="Garments collected"><input type="number" required min="1" max="1000" step="1" value={garments} onChange={event => setGarments(event.target.value)} /></Field>
       <Field label="Bags collected"><input type="number" required min="1" max="100" step="1" value={bags} onChange={event => setBags(event.target.value)} /></Field>

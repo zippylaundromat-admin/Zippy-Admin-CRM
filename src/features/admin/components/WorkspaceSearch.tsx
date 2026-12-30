@@ -14,7 +14,7 @@ export function WorkspaceSearch({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
   const results = [
-    ...staffAccounts.accounts.map(account => ({ id: account.id, name: account.name, detail: `Staff account · ${account.email} · ${account.status}`, to: '/staff-accounts', icon: 'users' as const })),
+    ...staffAccounts.accounts.map(account => ({ id: account.id, name: account.name, detail: `CRM account · ${account.email} · ${account.status}`, to: '/staff-accounts', icon: 'users' as const })),
     ...desk.records.map(row => ({ id: row.id, name: `${row.person} · ${row.subject}`, detail: `Service desk · ${row.status}`, to: `/service-desk/${row.queue}/${row.id}`, icon: 'help' as const })),
     ...state.branches.map((row) => ({
       id: row.id,

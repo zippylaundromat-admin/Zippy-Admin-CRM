@@ -1,3 +1,4 @@
+import { AdminSkeleton } from '@/components/admin/Primitives'
 import { RiderAvailability } from '../components/RiderAvailability'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -20,6 +21,8 @@ export function DeliveryPage() {
     [query, setQuery] = useState(params.get('order') ?? ''),
     [status, setStatus] = useState('All'),
     [kind, setKind] = useState('All'),
+    [from, setFrom] = useState(''),
+    [to, setTo] = useState(''),
     [assign, setAssign] = useState(false)
   const scoped = admin.state.deliveries.filter(
     (row) => admin.branchId === 'all' || row.branchId === admin.branchId,
@@ -30,7 +33,8 @@ export function DeliveryPage() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
       (status === 'All' || row.status === status) &&
-      (kind === 'All' || row.kind === kind),
+      (kind === 'All' || row.kind === kind) &&
+      (!from || row.date >= from) && (!to || row.date <= to),
   )
   const columns: Column<DeliveryTask>[] = [
     {
@@ -51,7 +55,7 @@ export function DeliveryPage() {
       render: (row) => (
         <span className="admin-cell-stack">
           <strong>
-            {admin.state.agents.find((agent) => agent.id === row.agentId)?.name}
+            {admin.state.agents.find((agent) => agent.id === row.agentId)?.name ?? 'Unassigned'}
           </strong>
           <small>
             {
@@ -103,26 +107,26 @@ export function DeliveryPage() {
       <div className="admin-metrics four-metrics">
         <MetricCard
           label="Tasks today"
-          value={scoped.filter((row) => row.date === dayKey()).length}
+          value={admin.ordersLoading ? 'Loading…' : scoped.filter((row) => row.date === dayKey()).length}
           note="Across the selected branch scope"
           icon="calendar"
         />
         <MetricCard
           label="On route"
-          value={scoped.filter((row) => row.status === 'On route').length}
+          value={admin.ordersLoading ? 'Loading…' : scoped.filter((row) => row.status === 'On route').length}
           note="Pickups and deliveries in motion"
           icon="truck"
           tone="pink"
         />
         <MetricCard
           label="Scheduled"
-          value={scoped.filter((row) => row.status === 'Scheduled').length}
+          value={admin.ordersLoading ? 'Loading…' : scoped.filter((row) => row.status === 'Scheduled').length}
           note="Waiting for route start"
           icon="clock"
         />
         <MetricCard
           label="Completed tasks"
-          value={scoped.filter((row) => row.status === 'Completed').length}
+          value={admin.ordersLoading ? 'Loading…' : scoped.filter((row) => row.status === 'Completed').length}
           note="Recorded handovers"
           icon="checkCircle"
           tone="green"
@@ -149,6 +153,8 @@ export function DeliveryPage() {
             <option>Pickup</option>
             <option>Delivery</option>
           </select>
+          <input type="date" aria-label="Scheduled from date (IST)" value={from} onChange={event => setFrom(event.target.value)} />
+          <input type="date" aria-label="Scheduled through date (IST)" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} />
           <select
             aria-label="Filter delivery status"
             value={status}
@@ -172,16 +178,20 @@ export function DeliveryPage() {
               setQuery('')
               setStatus('All')
               setKind('All')
+              setFrom('')
+              setTo('')
             }}
           >
             Clear filters
           </button>
         </div>
-        <DataTable
+        {admin.ordersError && <p role="alert" className="admin-form-error">{admin.ordersError}</p>}
+        {admin.ordersLoading ? <AdminSkeleton variant="table" /> : <DataTable
+          key={`${admin.branchId}-${query}-${status}-${kind}-${from}-${to}`}
           rows={rows}
           columns={columns}
           label="Delivery operations board"
-        />
+        />}
       </Panel>
       {assign && (
         <AssignmentDialog

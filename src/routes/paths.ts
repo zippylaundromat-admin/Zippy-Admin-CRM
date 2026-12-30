@@ -30,6 +30,7 @@ export const paths = {
   catalogue: '/catalogue',
   team: '/staff',
   staff: '/staff',
+  attendanceSettings: '/attendance-settings',
   inventory: '/inventory',
   expenses: '/expenses',
   offers: '/offers',

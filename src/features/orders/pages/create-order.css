@@ -13,6 +13,12 @@
   line-height: 1.3;
   letter-spacing: -0.5px;
 }
+.admin-create-order .create-order-heading p {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
 .admin-create-order .ops-create-grid {
   grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
   gap: 16px;
@@ -143,6 +149,22 @@
 .admin-create-order .ops-schedule-note svg {
   flex-shrink: 0;
 }
+.admin-create-order .ops-slot-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.admin-create-order .ops-slot-status > .admin-callout,
+.admin-create-order .ops-slot-status > .admin-form-error {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.admin-create-order .ops-slot-status > .admin-text-button {
+  flex: 0 0 auto;
+}
 .admin-create-order .ops-order-summary {
   top: calc(var(--admin-topbar-height, 78px) + 16px);
 }
@@ -217,6 +239,10 @@
   }
   .admin-create-order .ops-schedule-note {
     min-height: 0;
+  }
+  .admin-create-order .ops-slot-status {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 @media (max-height: 760px) {

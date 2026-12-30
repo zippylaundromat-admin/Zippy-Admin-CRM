@@ -1,3 +1,4 @@
+import { AdminSkeleton } from '@/components/admin/Primitives'
 import { orderOrigin, useOperationsRevision } from '@/features/admin/operations/store'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -13,7 +14,13 @@ import { orderDue } from '../utils/orderPricing'
 import { money, dayKey } from '@/utils/date'
 import { exportCsv } from '@/utils/exportCsv'
 import './orders.css'
-const statuses = ['All', 'Pending', 'In progress', 'Ready', 'Out for delivery', 'Delivered', 'Cancelled'] as const
+const statuses = ['All', 'Pending', 'In progress', 'Ready', 'Out for delivery', 'Delivered', 'Cancelled', 'Rejected'] as const
+function orderIstDay(value: string) {
+  if (!value) return ''
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : dayKey(date)
+}
 export function OrdersPage() {
   useOperationsRevision()
   const [source, setSource] = useState('All'), [confirmation, setConfirmation] = useState('All')
@@ -36,19 +43,19 @@ export function OrdersPage() {
   )
   const rows = scoped.filter(
     (row) =>
-      `${row.id} ${row.snapshot.customer} ${row.serviceName} ${row.snapshot.phone}`
+      `${row.id} ${row.backendId ?? ''} ${row.orderNumber ?? ''} ${row.snapshot.customer} ${row.snapshot.branch} ${row.serviceName} ${row.snapshot.phone}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
       (status === 'All' || row.status === status) &&
       (mode === 'All' || row.mode === mode) &&
-      (source === 'All' || orderOrigin(row.id, admin.state.orders.indexOf(row), row.status).source === source) &&
-      (confirmation === 'All' || orderOrigin(row.id, admin.state.orders.indexOf(row), row.status).confirmation === confirmation) &&
-      (queue !== 'today' || dayKey(new Date(row.createdAt)) === dayKey()) &&
-      (queue !== 'due' || (row.dueDate === dayKey() && !['Delivered', 'Cancelled'].includes(row.status))) &&
+      (source === 'All' || orderOrigin(row.id, admin.state.orders.indexOf(row), row.status, row).source === source) &&
+      (confirmation === 'All' || orderOrigin(row.id, admin.state.orders.indexOf(row), row.status, row).confirmation === confirmation) &&
+      (queue !== 'today' || orderIstDay(row.createdAt) === dayKey()) &&
+      (queue !== 'due' || (!!row.dueDate && orderIstDay(row.dueDate) === dayKey() && !['Delivered', 'Cancelled'].includes(row.status))) &&
       (queue !== 'bills' || orderDue(row) > 0),
   )
   return (
-    <div className="admin-orders">
+    <div className="admin-orders admin-orders-list">
       <PageHeading
         eyebrow=""
         title="Orders"
@@ -94,21 +101,22 @@ export function OrdersPage() {
       />
       <div className="orders-metrics">
         {[
-          ['Orders', scoped.length],
-          ['Active', scoped.filter((row) => !['Delivered', 'Cancelled'].includes(row.status)).length],
-          ['Due today', scoped.filter((row) => row.dueDate === dayKey() && !['Delivered', 'Cancelled'].includes(row.status)).length],
-          ['Balance due', money(scoped.reduce((sum, row) => sum + orderDue(row), 0))],
+          ['Orders', admin.ordersLoading ? 'Loading…' : scoped.length],
+          ['Active', admin.ordersLoading ? 'Loading…' : scoped.filter((row) => !['Delivered', 'Cancelled'].includes(row.status)).length],
+          ['Due today', admin.ordersLoading ? 'Loading…' : scoped.filter((row) => !!row.dueDate && orderIstDay(row.dueDate) === dayKey() && !['Delivered', 'Cancelled'].includes(row.status)).length],
+          ['Balance due', admin.ordersLoading ? 'Loading…' : money(scoped.reduce((sum, row) => sum + orderDue(row), 0))],
         ].map(([label, value]) => (
           <div className="orders-metric" key={label}>
             <span>{label}</span>
-            <strong>{value}</strong>
+            <strong>{admin.ordersLoading ? <span className="admin-skeleton-bar value" role="status" aria-label={`Loading ${label}`} /> : value}</strong>
           </div>
         ))}
       </div>
       <Panel
         title="Order list"
-        description={`${rows.length} orders`}
+        description={admin.ordersError || (admin.ordersLoading ? '' : `${rows.length} orders`)}
       >
+        {admin.ordersError && <p className="admin-callout" role="alert">{admin.ordersError} <button type="button" className="admin-text-button" onClick={() => void admin.refreshOrders()}>Retry</button></p>}
         <div className="orders-status-tabs" role="group" aria-label="Filter order status">
           {statuses.map((value) => (
             <button
@@ -148,7 +156,7 @@ export function OrdersPage() {
             <option>Pickup &amp; delivery</option>
             <option>Branch drop-off</option>
           </select>
-          <select aria-label="Filter order source" value={source} onChange={event => setSource(event.target.value)}><option value="All">All sources</option>{['Customer App', 'Partner App', 'Counter'].map(value => <option key={value}>{value}</option>)}</select>
+          <select aria-label="Filter order source" value={source} onChange={event => setSource(event.target.value)}><option value="All">All sources</option>{['Customer App', 'Rider Booking', 'Counter'].map(value => <option key={value}>{value}</option>)}</select>
           <select aria-label="Filter confirmation" value={confirmation} onChange={event => setConfirmation(event.target.value)}><option value="All">All confirmations</option><option>Unconfirmed</option><option>Confirmed</option></select>
           <button
             type="button"
@@ -164,7 +172,7 @@ export function OrdersPage() {
             Reset filters
           </button>
         </div>
-        <OrderTable orders={rows} />
+        {admin.ordersLoading ? <AdminSkeleton variant="table" /> : <OrderTable key={[admin.branchId, status, queue, query, mode, source, confirmation].join('|')} orders={rows} />}
       </Panel>
     </div>
   )

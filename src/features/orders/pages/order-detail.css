@@ -157,6 +157,40 @@
   min-width: 0;
   border-radius: 8px;
 }
+.admin-order-detail .admin-dialog-body .admin-order-payment-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.admin-order-detail .admin-dialog-body .admin-order-payment-check input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+.admin-order-detail .admin-dialog-body .admin-order-payment-check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-order-detail .admin-dialog-body .admin-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.admin-order-detail .admin-dialog-body .admin-check-row input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+.admin-order-detail .admin-dialog-body .admin-check-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 @container admin-content (max-width: 760px) {
   .admin-order-detail > .admin-two-column {
     grid-template-columns: minmax(0, 1fr);

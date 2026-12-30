@@ -7,6 +7,7 @@ import { useServiceDesk } from '@/features/service-desk/context/ServiceDeskConte
 import { Dialog } from './AdminDialog'
 import { Field } from './Primitives'
 import { Button } from '@/components/ui/Button'
+import { useOptionalServices } from '@/features/catalogue/context/ServicesProvider'
 
 export function RecordActions({
   kind,
@@ -23,6 +24,8 @@ export function RecordActions({
     desk = useServiceDesk(),
     navigate = useNavigate()
   const [action, setAction] = useState<'status' | 'delete' | null>(null)
+  const services = useOptionalServices()
+  const serviceLocked = kind === 'product' && (!services?.permissions.canManage || services.saving)
   const [code, setCode] = useState(''),
     [error, setError] = useState('')
   const record =
@@ -31,6 +34,7 @@ export function RecordActions({
       : admin.state.catalogue.find((row) => row.id === id)
   if (!record) return null
   const active = record.status === 'Active'
+  const recordLabel = kind === 'product' ? 'service' : 'branch'
   const verb = active ? 'Deactivate' : 'Activate'
   const extraLinks =
     kind === 'branch' &&
@@ -60,17 +64,37 @@ export function RecordActions({
           admin.state.deliveries,
         ].some((rows) => rows.some((row) => row.branchId === id))
   const blocked = active
-    ? `Deactivate this ${kind} before deleting it.`
+    ? `Deactivate this ${recordLabel} before deleting it.`
     : hasLinks
-      ? `Linked records exist. Keep this ${kind} inactive to preserve its history.`
+      ? `Linked records exist. Keep this ${recordLabel} inactive to preserve its history.`
       : ''
   function open(next: 'status' | 'delete') {
     setCode('')
     setError('')
     setAction(next)
   }
-  function confirm() {
+  async function confirm() {
     if (!record) return
+    if (kind === 'product') {
+      if (!services || serviceLocked) return
+      if (action === 'delete' && (blocked || code.trim() !== record.code)) {
+        setError(blocked || 'Enter the exact record code to confirm.')
+        return
+      }
+      if (action === 'delete') {
+        const result = await services.remove(id)
+        if (result.error) { setError(result.error); return }
+        setAction(null)
+        admin.notify(result.imageCleanupWarning ?? 'Service deleted from Supabase.')
+        if (detail) navigate('/catalogue', { replace: true })
+        return
+      }
+      const problem = await services.save({ ...admin.state.catalogue.find(row => row.id === id)!, status: active ? 'Inactive' : 'Active' })
+      if (problem) { setError(problem); return }
+      admin.notify('Service availability saved to Supabase.')
+      setAction(null)
+      return
+    }
     if (action === 'delete') {
       if (blocked) {
         setError(blocked)
@@ -80,7 +104,7 @@ export function RecordActions({
         setError('Enter the exact record code to confirm.')
         return
       }
-      const problem = admin.removeRecord(kind, id)
+      const problem = await admin.removeRecord(kind, id)
       if (problem) {
         setError(problem)
         return
@@ -94,7 +118,7 @@ export function RecordActions({
     }
     const problem =
       kind === 'branch'
-        ? admin.saveBranch({
+        ? await admin.saveBranch({
             ...admin.state.branches.find((row) => row.id === id)!,
             status: active ? 'Paused' : 'Active',
           })
@@ -115,6 +139,7 @@ export function RecordActions({
           type="button"
           className="admin-text-button"
           onClick={() => open('status')}
+          disabled={serviceLocked}
           aria-label={`${verb} ${record.name}`}
         >
           {verb}
@@ -123,6 +148,7 @@ export function RecordActions({
           type="button"
           className="admin-text-button admin-danger-text"
           onClick={() => open('delete')}
+          disabled={serviceLocked}
           aria-label={`Delete ${record.name}`}
         >
           Delete
@@ -137,15 +163,15 @@ export function RecordActions({
             className="admin-dialog-body"
             onSubmit={(event) => {
               event.preventDefault()
-              confirm()
+              void confirm()
             }}
           >
             <p>
               {action === 'delete'
-                ? 'Deletion removes this record from the current workspace and cannot be undone during this session.'
+                ? kind === 'product' ? 'Deletion permanently removes this service from Supabase. Referenced services cannot be deleted.' : 'Deletion permanently removes this branch from Supabase. Linked records prevent deletion.'
                 : active
-                  ? `This ${kind} will no longer be available for new orders. Existing orders and records remain available.`
-                  : `This ${kind} will be available for new orders again.`}
+                  ? `This ${recordLabel} will no longer be available for new orders. Existing orders and records remain available.`
+                  : `This ${recordLabel} will be available for new orders again.`}
             </p>
             {action === 'delete' &&
               (blocked ? (
@@ -181,8 +207,8 @@ export function RecordActions({
                 }
                 type="submit"
                 disabled={
-                  action === 'delete' &&
-                  (!!blocked || code.trim() !== record.code)
+                  serviceLocked || (action === 'delete' &&
+                  (!!blocked || code.trim() !== record.code))
                 }
               >
                 {action === 'delete' ? 'Delete permanently' : verb}

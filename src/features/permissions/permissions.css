@@ -1,0 +1,40 @@
+.permissions-grant-list{max-height:min(46vh,470px);overflow:auto;border:1px solid #d8e3ec;border-radius:14px;padding:8px 14px}
+.permissions-grant-row{display:grid;grid-template-columns:minmax(110px,160px) minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid #e9eff4}
+.permissions-grant-row:last-child{border-bottom:0}
+.permissions-grant-row strong{text-transform:capitalize;overflow-wrap:anywhere}
+.permissions-grant-row>div{display:flex;flex-wrap:wrap;gap:8px 14px;min-width:0}
+.permissions-grant-row label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-transform:capitalize;font-size:.88rem}
+.permissions-grant-row input{accent-color:#cc286c}
+.permissions-live-grants{display:grid;gap:14px}
+.permissions-live-grants h3{margin:0 0 8px;font-size:.93rem}
+.permissions-live-grants span{display:inline-block;margin:0 7px 7px 0;padding:6px 10px;border-radius:8px;background:#edf5fa;text-transform:capitalize;overflow-wrap:anywhere}
+.permissions-role-status{display:inline-flex;width:max-content;min-width:72px;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.permissions-role-status .admin-badge{width:max-content;max-width:none;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.permissions-role-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:12px;min-width:max-content;white-space:nowrap}
+.permissions-detail-panel>.admin-panel-heading,.permissions-assigned-staff-panel>.admin-panel-heading{padding:20px 24px 16px}
+.permissions-detail-panel>.admin-details{padding:0 24px 22px}
+.permissions-detail-panel>.permissions-detail-groups{padding:0 24px 24px}
+.permissions-assigned-staff-panel>.permissions-staff-grid{padding:0 24px 12px}
+.permissions-assigned-staff-panel>.admin-row-actions{padding:0 24px 22px}
+.permissions-assigned-staff-panel>p[role="alert"]{margin:0 24px 20px}
+@media(max-width:640px){.permissions-grant-row{grid-template-columns:1fr;gap:6px}.permissions-grant-list{padding:8px}}
+.permissions-detail-groups{display:grid;gap:12px;min-width:0}
+.permissions-detail-group{border:1px solid #d8e3ec;border-radius:14px;background:#fff;overflow:hidden}
+.permissions-detail-group summary{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer;padding:16px 20px;color:#17364d;list-style-position:inside}
+.permissions-detail-group summary small{color:#658097;white-space:nowrap}
+.permissions-detail-rows{border-top:1px solid #e6edf3;padding:4px 20px}
+.permissions-detail-rows>p{margin:12px 0;color:#658097}
+.permissions-detail-row{display:grid;grid-template-columns:minmax(140px,28%) minmax(0,1fr);gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid #edf2f6;min-width:0}
+.permissions-detail-row:last-child{border-bottom:0}
+.permissions-detail-row>div:first-child{display:grid;gap:3px}
+.permissions-detail-row small{color:#658097}
+.permissions-detail-actions{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.permissions-detail-actions span{padding:5px 9px;border-radius:7px;background:#edf5fa;color:#24546e;font-size:.85rem}
+.permissions-staff-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-bottom:16px}
+.permissions-staff-card{display:flex;align-items:center;gap:12px;min-width:0;padding:16px;border:1px solid #dce6ee;border-radius:14px;background:#fff}
+.permissions-staff-avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:#e9f2f7;color:#165d80;font-weight:700}
+.permissions-staff-info{display:grid;justify-items:start;gap:4px;min-width:0;flex:1}
+.permissions-staff-info strong,.permissions-staff-info small{max-width:100%;overflow-wrap:anywhere}
+.permissions-staff-info small{color:#658097}
+.permissions-staff-actions{display:grid;justify-items:end;gap:6px;flex:none}
+@media(max-width:640px){.permissions-detail-panel>.admin-panel-heading,.permissions-assigned-staff-panel>.admin-panel-heading{padding:16px}.permissions-detail-panel>.admin-details{padding:0 16px 18px}.permissions-detail-panel>.permissions-detail-groups{padding:0 16px 18px}.permissions-assigned-staff-panel>.permissions-staff-grid,.permissions-assigned-staff-panel>.admin-row-actions{padding-inline:16px}.permissions-detail-group summary{padding:14px}.permissions-detail-rows{padding:4px 14px}.permissions-detail-row{grid-template-columns:1fr;gap:8px}.permissions-staff-card{align-items:flex-start;flex-wrap:wrap}.permissions-staff-actions{width:100%;display:flex;justify-content:flex-end}}

@@ -1,3 +1,4 @@
+import { bookingOrigin } from '@/features/orders/data/ordersRepository'
 import { useSyncExternalStore } from 'react'
 import type { AdminOrder, OrderLine } from '@/types/admin'
 import { dayKey, shiftDay } from '@/utils/date'
@@ -16,6 +17,7 @@ export function resetBranchWorkflows() { state = { orders: {}, issues: [], settl
 export function branchSnapshot() { return state }
 export function updateBranch(patch: Partial<BranchState>) { state = { ...state, ...patch }; listeners.forEach(listener => listener()) }
 export function orderWorkflow(order: AdminOrder): OrderWorkflow {
+  if (order.backendId) return { ...bookingOrigin(order), promise: order.dueDate, history: [] }
   const saved = state.orders[order.id]
   if (saved) return saved
   const seed = /^ZP-\d{4}$/.test(order.id) ? Number(order.id.slice(3)) : -1

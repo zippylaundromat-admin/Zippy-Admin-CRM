@@ -12,7 +12,7 @@ export function CrmManagementGuard({ children }: { children: ReactNode }) {
     stock: (id, itemId, kind, quantity, reason) => access.can('inventory', 'manage') && records.inventory.some(row => row.id === itemId) && ['Receive', 'Consume', 'Set counted stock'].includes(kind) ? raw.stock(id, itemId, kind, quantity, reason) : fail(),
     attendance: value => access.can('staff', 'manage') && staffAllowed(value.staffId) ? raw.attendance(value) : fail(),
     leave: value => access.can('staff', 'manage') && staffAllowed(value.staffId) ? raw.leave(value) : fail(),
-    decideLeave: (id, status) => access.can('staff', 'approve') && state.leaves.some(row => row.id === id) ? raw.decideLeave(id, status) : fail(),
+    decideLeave: () => fail(),
     useOffer: (id, offerId, branchId, subtotal) => access.can('offers', 'manage') && branch(branchId) && records.offers.some(row => row.id === offerId) ? raw.useOffer(id, offerId, branchId, subtotal) : fail(),
     salary: () => fail(), paySalary: () => fail(), statement: () => fail(), settle: () => fail(), settings: () => fail(),
   }

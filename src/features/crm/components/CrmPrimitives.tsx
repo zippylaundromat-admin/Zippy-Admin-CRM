@@ -2,13 +2,29 @@ import { isValidElement, useId, useState, type ReactNode } from 'react'
 import { Dialog } from '@/features/crm/components/CrmDialog'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import '../styles/crm-records.css'
+import '../styles/crm-skeleton.css'
+
+export function CrmSkeleton({ variant = 'rows', rows = 4 }: { variant?: 'rows' | 'cards' | 'detail' | 'list'; rows?: number }) {
+  return <div className={`crm-skeleton crm-skeleton-${variant}`} role="status" aria-label="Loading content">
+    <span className="sr-only">Loading content</span>
+    {Array.from({ length: rows }, (_, index) => <div className="crm-skeleton-item" key={index} aria-hidden="true">
+      <span className="crm-skeleton-bar crm-skeleton-lead" />
+      <span className="crm-skeleton-bar crm-skeleton-middle" />
+      <span className="crm-skeleton-bar crm-skeleton-end" />
+      {variant === 'rows' && <><span className="crm-skeleton-bar crm-skeleton-state" /><span className="crm-skeleton-bar crm-skeleton-action" /></>}
+    </div>)}
+  </div>
+}
+export function CrmSkeletonBar({ label = 'Loading value' }: { label?: string }) {
+  return <span className="crm-skeleton-bar crm-skeleton-value" role="status" aria-label={label} />
+}
 
 type Tone = 'green' | 'blue' | 'amber' | 'orange' | 'red' | 'purple' | 'neutral'
 function statusTone(status: string): Tone {
   if (['Paid', 'Delivered', 'Completed', 'Succeeded', 'Active', 'Approved', 'Available', 'Present', 'Reconciled', 'Resolved'].includes(status)) return 'green'
   if (['Failed', 'Rejected', 'Cancelled', 'Overdue', 'Expired', 'Exhausted', 'Low stock', 'Absent'].includes(status)) return 'red'
-  if (['In progress', 'In Progress', 'On route', 'High', 'Half day'].includes(status)) return 'orange'
-  if (['Pending', 'Unpaid', 'Partially paid', 'Rescheduled', 'Draft', 'To do', 'To reconcile', 'Open', 'Escalated'].includes(status)) return 'amber'
+  if (['In progress', 'In Progress', 'On route', 'Customer handover', 'High', 'Half day'].includes(status)) return 'orange'
+  if (['Pending', 'Awaiting Ready', 'Awaiting branch receipt', 'Unpaid', 'Partially paid', 'Rescheduled', 'Draft', 'To do', 'To reconcile', 'Open', 'Escalated'].includes(status)) return 'amber'
   if (['Ready', 'Arrived', 'VIP'].includes(status)) return 'purple'
   if (['Accepted', 'Scheduled', 'Corporate', 'Submitted', 'Refunded', 'Partially refunded'].includes(status)) return 'blue'
   return 'neutral'
@@ -47,7 +63,7 @@ function previewText(node: ReactNode): string {
   return ''
 }
 type Column<T> = { key: string; label: string; render: (row: T) => ReactNode }
-export function CrmTable<T extends { id: string }>({ rows, columns, label, pageSize = 5, onView }: { rows: T[]; columns: Column<T>[]; label: string; pageSize?: number; onView?: (row: T) => void }) {
+export function CrmTable<T extends { id: string }>({ rows, columns, label, pageSize = 5, onView, loading = false }: { rows: T[]; columns: Column<T>[]; label: string; pageSize?: number; onView?: (row: T) => void; loading?: boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = rows.find(row => row.id === selectedId)
   const listId = useId(), [size, setSize] = useState(pageSize), [position, setPosition] = useState({ key: '', page: 1 })
@@ -60,6 +76,7 @@ export function CrmTable<T extends { id: string }>({ rows, columns, label, pageS
     const decoration = fieldIcon(`${column.key} ${column.label}`), text = previewText(column.render(row)) || row.id
     return <span className={`crm-record-preview ${primary ? 'is-primary' : ''}`}><span className={`crm-field-icon is-${decoration.tone}`}><Icon name={decoration.icon} size={primary ? 19 : 16} /></span><span><small>{column.label}</small><strong title={text}>{text}</strong></span></span>
   }
+  if (loading) return <CrmSkeleton variant="rows" rows={Math.min(pageSize, 5)} />
   if (!rows.length) return <CrmEmpty>Try another branch, date range, search or status.</CrmEmpty>
   return <><div className="crm-record-list" role="region" aria-label={label}>
     <div className="crm-record-rows" key={`${listId}-${key}-${current}`}>

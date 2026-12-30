@@ -41,6 +41,19 @@
 .crm-branch-popup .crm-dialog-actions { margin-top:14px; flex-wrap:wrap; }
 .crm-branch-popup .crm-form > label { min-width:0; }
 .crm-branch-popup .crm-form textarea { resize:vertical; min-height:72px; }
+.crm-time-picker { position:relative; min-width:0; }
+.crm-time-picker > input { width:100%; cursor:pointer; }
+.crm-time-popover { position:absolute; z-index:5; top:calc(100% + 8px); right:0; width:min(280px,calc(100vw - 64px)); padding:14px; border:1px solid #d7e1e8; border-radius:12px; background:#fff; box-shadow:0 12px 32px rgba(25,48,66,.18); }
+.crm-time-readout { display:flex; align-items:center; justify-content:center; gap:4px; margin-bottom:12px; color:#31556b; font-size:18px; font-weight:650; }
+.crm-time-readout > button,.crm-time-period button { min-width:42px; padding:6px 8px; border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+.crm-time-readout > button[aria-pressed=true],.crm-time-period button[aria-pressed=true] { background:#e7f4fb; color:#087eb7; }
+.crm-time-period { display:flex; margin-left:8px; font-size:13px; }
+.crm-clock-face { position:relative; width:220px; height:220px; margin:0 auto; border:1px solid #d6e3ea; border-radius:50%; background:#f5f9fb; }
+.crm-clock-face > button { position:absolute; z-index:2; display:grid; place-items:center; width:34px; height:34px; padding:0; transform:translate(-50%,-50%); border:0; border-radius:50%; background:transparent; color:#31556b; font:inherit; font-size:13px; cursor:pointer; }
+.crm-clock-face > button:hover,.crm-clock-face > button.is-selected { background:#0786c5; color:#fff; }
+.crm-clock-hand { position:absolute; z-index:1; bottom:50%; left:50%; width:2px; height:58px; transform-origin:50% 100%; border-radius:2px; background:#0786c5; }
+.crm-clock-center { position:absolute; top:50%; left:50%; width:8px; height:8px; transform:translate(-50%,-50%); border-radius:50%; background:#0786c5; pointer-events:none; }
+.crm-time-done { display:flex; justify-content:center; margin:12px 0 0 auto; }
 .crm-branch-readonly .crm-branch-lines { margin-top:14px; }
 .crm-branch-reply + .crm-branch-reply { margin-top:10px; }
 .crm-branch-lines input:focus { outline:2px solid #87b8af; outline-offset:1px; box-shadow:none; }

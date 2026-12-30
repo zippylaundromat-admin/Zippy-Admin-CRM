@@ -1,119 +1,30 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/Dialog'
-import { TextField } from '@/components/ui/TextField'
 import { Button } from '@/components/ui/Button'
-import { Icon } from '@/components/ui/Icon'
-import { validateIdentity } from '../utils/loginValidation'
-export function ForgotPasswordDialog({
-  initialIdentity,
-  onClose,
-}: {
-  initialIdentity: string
-  onClose: () => void
-}) {
-  const [identity, setIdentity] = useState(initialIdentity)
+import { getSupabaseClient } from '@/lib/supabase/client'
+
+export function ForgotPasswordDialog({ initialIdentity, workspace, onClose }: { initialIdentity: string; workspace: 'admin' | 'crm'; onClose: () => void }) {
+  const [email, setEmail] = useState(initialIdentity)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [status, setStatus] = useState<'idle' | 'loading' | 'complete'>('idle')
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const result = useRef<HTMLDivElement>(null)
-  useEffect(
-    () => () => {
-      if (timer.current !== null) clearTimeout(timer.current)
-    },
-    [],
-  )
-  useEffect(() => {
-    if (status === 'complete') result.current?.focus()
-  }, [status])
-  function submit(event: FormEvent) {
+  const [sent, setSent] = useState(false)
+  if (workspace === 'crm') return <Dialog title="Password help" onClose={onClose}><div className="auth-dialog-copy"><p>Contact your workspace administrator to reset your sign-in password. No email is sent from this screen.</p><Button onClick={onClose}>Back to sign in</Button></div></Dialog>
+  async function submit(event: FormEvent) {
     event.preventDefault()
-    if (timer.current !== null) return
-    const problem = validateIdentity(identity)
-    setError(problem)
-    if (problem) {
-      document.getElementById('recovery-identity')?.focus()
-      return
-    }
-    setStatus('loading')
-    timer.current = setTimeout(() => {
-      timer.current = null
-      setStatus('complete')
-    }, 800)
+    const configured = import.meta.env.VITE_ADMIN_RESET_URL as string | undefined
+    const redirectTo = configured || (window.location.hostname === 'localhost' ? 'http://localhost:3000/reset-password' : '')
+    if (!redirectTo) { setError('Admin reset URL is not configured for this deployment.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Enter a valid email address.'); return }
+    setBusy(true); setError('')
+    const result = await getSupabaseClient().auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo })
+    setBusy(false)
+    if (result.error) { setError('Unable to request a reset link. Try again later.'); return }
+    setSent(true)
   }
-  return (
-    <Dialog title="Let’s get you back in." onClose={onClose}>
-      {status === 'complete' ? (
-        <div
-          className="auth-dialog-copy"
-          ref={result}
-          tabIndex={-1}
-          role="status"
-        >
-          <span className="auth-result-icon">
-            <Icon name="check" size={27} />
-          </span>
-          <h3>Recovery preview ready.</h3>
-          <p>
-            In the connected workspace, your administrator will help you recover
-            access for <strong>{identity.trim()}</strong>.
-          </p>
-          <p className="auth-demo-notice">
-            This is a static demo. No reset link was sent and no password was
-            changed.
-          </p>
-          <Button className="auth-submit" onClick={onClose}>
-            Back to sign in
-          </Button>
-        </div>
-      ) : (
-        <form
-          className="auth-dialog-copy"
-          onSubmit={submit}
-          noValidate
-          aria-busy={status === 'loading'}
-        >
-          <p>
-            Forgotten your password? Start with the sign-in ID you use for your
-            workspace.
-          </p>
-          <TextField
-            id="recovery-identity"
-            label="Email, username or mobile"
-            value={identity}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={128}
-            required
-            error={error}
-            disabled={status === 'loading'}
-            leading={<Icon name="user" size={18} />}
-            onChange={(event) => {
-              setIdentity(event.target.value)
-              setError('')
-            }}
-          />
-          <Button
-            type="submit"
-            className="auth-submit"
-            disabled={status === 'loading'}
-          >
-            {status === 'loading' ? (
-              <>
-                <span className="auth-spinner" />
-                Preparing preview…
-              </>
-            ) : (
-              'Preview recovery instructions'
-            )}
-          </Button>
-          <p className="auth-demo-notice">
-            Demo only. This form does not send messages or change account
-            access.
-          </p>
-        </form>
-      )}
-    </Dialog>
-  )
+  return <Dialog title="Reset Admin password" onClose={onClose}><form className="auth-dialog-copy" onSubmit={submit}>
+    <p>Zippy Laundromat will send a password reset link to your Admin email.</p>
+    <label htmlFor="admin-reset-email">Admin email</label><input id="admin-reset-email" type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} />
+    {error && <p role="alert">{error}</p>}{sent && <p role="status">If this account can receive email, check your inbox for the reset link.</p>}
+    <Button type="submit" disabled={busy || sent}>{busy ? 'Sending…' : 'Send reset link'}</Button>
+  </form></Dialog>
 }

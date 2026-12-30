@@ -1,0 +1,185 @@
+/* Admin-only color theme. Keep all existing layout and component styling intact. */
+@media screen {
+  .admin-shell.admin-redesigned {
+    --aw-canvas: #F8F9FC !important;
+    --aw-surface: #FFFFFF !important;
+    --aw-ink: #202938 !important;
+    --aw-secondary: #3D4655 !important;
+    --aw-muted: #687386 !important;
+    --aw-border: #E2E5EC !important;
+    --aw-blue: #5B3E96 !important;
+    --aw-blue-dark: #5B3E96 !important;
+    --aw-blue-soft: #EEEAF8 !important;
+    --aw-pink: #5B3E96 !important;
+    --aw-shadow: 0 1px 3px #20293808, 0 6px 18px #20293806 !important;
+
+    --color-primary: #5B3E96 !important;
+    --color-primary-dark: #5B3E96 !important;
+    --color-primary-light: #EEEAF8 !important;
+    --color-primary-soft: #E2E5EC !important;
+    --color-accent: #5B3E96 !important;
+    --color-accent-dark: #4A327A !important;
+    --color-accent-light: #EEEAF8 !important;
+    --color-accent-ink: #FFFFFF !important;
+    --color-canvas: #F8F9FC !important;
+    --color-surface: #FFFFFF !important;
+    --color-ink: #202938 !important;
+    --color-muted: #687386 !important;
+    --color-border: #E2E5EC !important;
+
+    --admin-selected-bg: #5B3E96 !important;
+    --admin-selected-ink: #FFFFFF !important;
+    --admin-selected-soft: #EEEAF8 !important;
+    --admin-selected-edge: #4A327A !important;
+    background-color: #F8F9FC !important;
+    color: #202938 !important;
+  }
+
+  .admin-shell.admin-redesigned :is(.admin-main, .admin-content) {
+    background-color: #F8F9FC !important;
+    color: #202938 !important;
+  }
+
+  .admin-shell.admin-redesigned .admin-sidebar {
+    background-color: #EEEAF8 !important;
+    border-right-color: #E2E5EC !important;
+  }
+  .admin-shell.admin-redesigned :is(.admin-sidebar-group, .admin-sidebar-edition) {
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned :is(.admin-nav-link, .admin-sidebar-utility) {
+    color: #202938 !important;
+  }
+  .admin-shell.admin-redesigned .admin-nav-link svg { color: #5B3E96 !important; }
+  .admin-shell.admin-redesigned .admin-nav-link:hover {
+    background-color: #E4DFF1 !important;
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned .admin-nav-link.is-active {
+    background-color: #5B3E96 !important;
+    color: #FFFFFF !important;
+  }
+  .admin-shell.admin-redesigned .admin-nav-link.is-active svg { color: #FFFFFF !important; }
+  .admin-shell.admin-redesigned .admin-nav-link.is-active::before { background-color: #5B3E96 !important; }
+
+  .admin-shell.admin-redesigned :is(.admin-topbar, .admin-popover-content, .admin-panel,
+    .admin-metric, .dashboard-metric, .orders-metric, .bf-register, .branch-network-card,
+    .m3-report-links > a, .adr-card, .admin-dialog, .bf-dialog, .aop-dialog, .admin-drawer) {
+    background-color: #FFFFFF !important;
+    border-color: #E2E5EC !important;
+  }
+  .admin-shell.admin-redesigned :is([class*="card"], [class*="panel"]) {
+    background-color: #FFFFFF !important;
+    border-color: #E2E5EC !important;
+  }
+  .admin-shell.admin-redesigned :is(.admin-topbar, .admin-panel, .admin-dialog, .bf-dialog, .aop-dialog) {
+    color: #202938 !important;
+  }
+  .admin-shell.admin-redesigned :is(.admin-page-heading h1, .admin-panel-heading h2,
+    .admin-dialog .ui-dialog-heading h2, .admin-breadcrumb [aria-current],
+    .admin-table td, .admin-details dd, .admin-profile-caption strong) {
+    color: #202938 !important;
+  }
+  .admin-shell.admin-redesigned :is(.admin-eyebrow, .admin-text-button, .admin-back-button,
+    .admin-record-link, .staff-table-action, .bf-text-button, .desk-review-link,
+    .advance-view, .accounts-branch-links a, .accounts-policy-link, .kyc-review-button) {
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned :is(.admin-table th, .admin-pagination, .admin-table td small,
+    .admin-panel-heading p, .admin-page-heading > div > p:not(.admin-eyebrow),
+    .admin-details dt, .admin-profile-caption small) {
+    color: #687386 !important;
+  }
+
+  .admin-shell.admin-redesigned :is(input, select, textarea) {
+    background-color: #FFFFFF !important;
+    border-color: #E2E5EC !important;
+    color: #202938 !important;
+  }
+  .admin-shell.admin-redesigned :is(input, select, textarea)::placeholder { color: #687386 !important; }
+  .admin-shell.admin-redesigned :is(button, a, input, select, textarea):focus-visible {
+    outline-color: #5B3E96 !important;
+  }
+
+  .admin-shell.admin-redesigned :is(button.bg-accent, .ops-primary-button,
+    .bf-button:not(.bf-secondary):not(.bf-quiet):not(.bf-danger), .admin-primary-button) {
+    background-color: #5B3E96 !important;
+    border-color: #5B3E96 !important;
+    color: #FFFFFF !important;
+  }
+  .admin-shell.admin-redesigned .ops-secondary-button {
+    background-color: #EEEAF8 !important;
+    border-color: #E2E5EC !important;
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned :is(button.bg-accent, .ops-primary-button,
+    .bf-button:not(.bf-secondary):not(.bf-quiet):not(.bf-danger), .admin-primary-button):hover:not(:disabled) {
+    background-color: #4A327A !important;
+    border-color: #4A327A !important;
+    color: #FFFFFF !important;
+  }
+  .admin-shell.admin-redesigned :is(button.bg-primary-light, .bf-button.bf-secondary) {
+    background-color: #EEEAF8 !important;
+    border-color: #E2E5EC !important;
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned :is(button.bg-primary-light, .bf-button.bf-secondary):hover:not(:disabled) {
+    background-color: #E4DFF1 !important;
+    border-color: #D8D1E8 !important;
+    color: #5B3E96 !important;
+  }
+
+  .admin-shell.admin-redesigned :is(.admin-table th, .admin-pagination, .admin-toolbar,
+    .admin-table-wrap, .admin-table tbody tr) { border-color: #E2E5EC !important; }
+  .admin-shell.admin-redesigned .admin-table th { background-color: #F8F9FC !important; }
+  .admin-shell.admin-redesigned .admin-table tbody tr:hover { background-color: #F8F9FC !important; }
+  .admin-shell.admin-redesigned :is(.dashboard-metric:hover, .dashboard-metric.is-active, .admin-metric.metric-active) {
+    background-color: #EEEAF8 !important;
+    border-color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned :is(.dashboard-metric.is-active, .admin-metric.metric-active) {
+    box-shadow: inset 3px 0 #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned .m3-report-links > a.is-selected {
+    border-color: #5B3E96 !important;
+    box-shadow: inset 0 3px #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned .ops-order-summary .admin-panel-heading {
+    background-image: linear-gradient(105deg, #EEEAF8, #FFFFFF) !important;
+    border-bottom-color: #E2E5EC !important;
+  }
+  .admin-shell.admin-redesigned .admin-refresh-button {
+    border-color: #E2E5EC !important;
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned .admin-refresh-button:hover:not(:disabled) {
+    background-color: #EEEAF8 !important;
+    border-color: #CFC5E4 !important;
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned :is(.admin-badge.tone-blue, .admin-badge.tone-pink) {
+    background-color: #EEEAF8 !important;
+    border-color: #D8D1E8 !important;
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned .admin-orders .orders-status-tabs > button[aria-pressed='true'] > span {
+    background-color: #EEEAF8 !important;
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned .ops-invoice .ops-invoice-table th {
+    background-color: #EEEAF8 !important;
+    color: #5B3E96 !important;
+  }
+  .admin-shell.admin-redesigned .admin-toast { border-left-color: #5B3E96 !important; }
+  .admin-shell.admin-redesigned .bf-admin {
+    --bf-accent: #5B3E96 !important;
+    --bf-soft: #EEEAF8 !important;
+    --bf-ring: #CFC5E4 !important;
+  }
+  .admin-shell.admin-redesigned .ops-invoice {
+    --invoice-blue: #5B3E96 !important;
+    --invoice-ink: #202938 !important;
+    --invoice-muted: #687386 !important;
+    --invoice-line: #E2E5EC !important;
+  }
+}

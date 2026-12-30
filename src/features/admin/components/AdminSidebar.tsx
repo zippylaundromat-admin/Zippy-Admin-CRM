@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { BrandLockup } from '@/components/ui/BrandLockup'
 import { BrandMark } from '@/components/ui/BrandMark'
 import { Icon, type IconName } from '@/components/ui/Icon'
+import { canViewAdminPath, firstAdminPath, type AdminSession } from '@/features/auth/utils/adminAuth'
 const links: { label: string; to: string; icon: IconName; group: string }[] = [
   { label: 'Dashboard', to: '/dashboard', icon: 'grid', group: 'WORKSPACE' },
   { label: 'Orders', to: '/orders', icon: 'receipt', group: 'OPERATIONS' },
@@ -28,12 +29,13 @@ const links: { label: string; to: string; icon: IconName; group: string }[] = [
   { label: 'Branches', to: '/branches', icon: 'building', group: 'MANAGEMENT' },
   { label: 'Customers', to: '/customers', icon: 'users', group: 'MANAGEMENT' },
   {
-    label: 'Products',
+    label: 'Services & Pricing',
     to: '/catalogue',
     icon: 'layers',
     group: 'MANAGEMENT',
   },
-  { label: 'Staff', to: '/staff', icon: 'users', group: 'BUSINESS' },
+  { label: 'Staff Management', to: '/staff', icon: 'users', group: 'BUSINESS' },
+  { label: 'Attendance Settings', to: '/attendance-settings', icon: 'calendar', group: 'BUSINESS' },
   { label: 'Inventory', to: '/inventory', icon: 'layers', group: 'BUSINESS' },
   { label: 'Expenses', to: '/expenses', icon: 'wallet', group: 'BUSINESS' },
   { label: 'Income', to: '/income', icon: 'coins', group: 'BUSINESS' },
@@ -41,7 +43,7 @@ const links: { label: string; to: string; icon: IconName; group: string }[] = [
   { label: 'Franchise', to: '/franchise', icon: 'building', group: 'BUSINESS' },
   { label: 'Reports', to: '/reports', icon: 'chart', group: 'ADMINISTRATION' },
   {
-    label: 'Accounts',
+    label: 'CRM Accounts',
     to: '/staff-accounts',
     icon: 'users',
     group: 'ADMINISTRATION',
@@ -66,33 +68,38 @@ const links: { label: string; to: string; icon: IconName; group: string }[] = [
   },
 ]
 export function AdminSidebar({
+  session,
+  branchId,
   collapsed = false,
   onNavigate,
   onHelp,
   onCollapse,
 }: {
+  session: AdminSession
+  branchId: string
   collapsed?: boolean
   onNavigate?: () => void
   onHelp: () => void
   onCollapse?: () => void
 }) {
+  const visibleLinks = links.filter(link => canViewAdminPath(session, link.to, branchId))
   return (
     <div
       className={`admin-sidebar-inner ${collapsed ? 'sidebar-is-compact' : ''}`}
     >
       <NavLink
-        to="/dashboard"
+        to={firstAdminPath(session, branchId)}
         className="admin-sidebar-brand"
-        aria-label="Zippy Super Admin dashboard"
+        aria-label="Zippy Admin home"
         onClick={onNavigate}
       >
         {collapsed ? <BrandMark /> : <BrandLockup />}
       </NavLink>
-      {!collapsed && <span className="admin-sidebar-edition">SUPER ADMIN</span>}
+      {!collapsed && <span className="admin-sidebar-edition">{session.superAdmin ? 'SUPER ADMIN' : 'ADMIN'}</span>}
       <nav className="admin-sidebar-nav" aria-label="Admin navigation">
-        {links.map((link, index) => (
+        {visibleLinks.map((link, index) => (
           <div key={link.to}>
-            {(index === 0 || link.group !== links[index - 1]?.group) && (
+            {(index === 0 || link.group !== visibleLinks[index - 1]?.group) && (
               <p className="admin-sidebar-group">
                 {collapsed ? <span aria-hidden="true">···</span> : link.group}
               </p>

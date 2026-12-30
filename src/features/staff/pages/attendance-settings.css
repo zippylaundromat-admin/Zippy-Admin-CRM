@@ -1,0 +1,404 @@
+.attendance-settings-page form {
+  display: grid;
+  gap: 16px;
+}
+
+.attendance-settings-page .admin-panel {
+  min-width: 0;
+}
+
+.attendance-settings-page .attendance-settings-panel > :not(.admin-panel-heading) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0 24px 24px;
+}
+
+.attendance-gps-control {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 17px;
+  border: 1px solid var(--aw-border, #e1e8ef);
+  border-radius: 12px;
+  background: #fbfdff;
+}
+
+.attendance-gps-copy {
+  min-width: 0;
+}
+
+.attendance-gps-copy > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.attendance-gps-copy strong {
+  color: var(--aw-ink, #183448);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.attendance-gps-copy p {
+  margin: 5px 0 0;
+  color: var(--aw-muted, #657c8e);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.attendance-gps-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #edf1f4;
+  color: #536b7c;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.attendance-gps-state.is-on {
+  background: var(--aw-blue-soft, #eaf5fb);
+  color: var(--aw-blue, #0079b2);
+}
+
+.attendance-toggle {
+  position: relative;
+  display: inline-flex;
+  width: 46px;
+  height: 26px;
+  flex: 0 0 46px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.attendance-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.attendance-toggle > span {
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: #bdc9d2;
+  transition: background 150ms ease;
+}
+
+.attendance-toggle > span::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #18344835;
+  content: '';
+  transition: transform 150ms ease;
+}
+
+.attendance-toggle input:checked + span {
+  background: var(--aw-blue, #0079b2);
+}
+
+.attendance-toggle input:checked + span::after {
+  transform: translateX(20px);
+}
+
+.attendance-toggle input:focus-visible + span {
+  outline: 3px solid #0079b255;
+  outline-offset: 3px;
+}
+
+.attendance-toggle input:disabled + span {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.attendance-mode-copy,
+.attendance-card-title > span:last-child,
+.attendance-rider-person > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.attendance-mode-copy strong,
+.attendance-card-title strong,
+.attendance-rider-person strong,
+.attendance-switch-row strong {
+  color: var(--aw-ink, #183448);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.attendance-mode-copy small,
+.attendance-card-title small,
+.attendance-rider-person small,
+.attendance-switch-row small {
+  color: var(--aw-muted, #657c8e);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.attendance-branch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.attendance-branch-card {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  padding: 15px;
+  border: 1px solid var(--aw-border, #e1e8ef);
+  border-radius: 12px;
+  background: #fbfdff;
+}
+
+.attendance-card-title,
+.attendance-rider-person {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.attendance-card-icon,
+.attendance-rider-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--aw-blue-soft, #eaf5fb);
+  color: var(--aw-blue, #0079b2);
+}
+
+.attendance-rider-avatar {
+  border-radius: 50%;
+  background: #fceaf2;
+  color: var(--aw-pink, #c63271);
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.attendance-radius-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 10px;
+}
+
+.attendance-rider-list {
+  display: grid;
+}
+
+.attendance-rider-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 360px);
+  align-items: center;
+  gap: 18px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--aw-border, #e1e8ef);
+}
+
+.attendance-rider-row:first-child {
+  padding-top: 0;
+}
+
+.attendance-rider-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.attendance-hours-input {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.attendance-hours-input input {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.attendance-hours-input > span {
+  flex: 0 0 auto;
+  color: var(--aw-muted, #657c8e);
+  font-size: 0.75rem;
+}
+
+.attendance-switch-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+.attendance-switch-row > span {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.attendance-switch-row input {
+  width: 42px;
+  height: 23px;
+  flex: 0 0 42px;
+  accent-color: var(--aw-blue, #0079b2);
+}
+
+.attendance-settings-save-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 2px 8px;
+}
+
+.attendance-settings-save-row p {
+  margin: 0;
+  color: var(--aw-muted, #657c8e);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.attendance-settings-save-row p[role="alert"] {
+  color: var(--aw-danger, #b4233b);
+}
+
+.attendance-settings-state {
+  color: var(--aw-muted, #657c8e);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.attendance-settings-snackbar {
+  position: fixed;
+  z-index: 100;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
+  min-width: 250px;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid #c8e4d6;
+  border-left: 4px solid #23845b;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 8px 30px #18344824;
+  color: #205b41;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.attendance-settings-snackbar > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.attendance-settings-snackbar > button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  margin: -4px -5px -4px 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.attendance-settings-snackbar.is-error {
+  border-color: #f0cbd1;
+  border-left-color: var(--aw-danger, #b4233b);
+  color: var(--aw-danger, #b4233b);
+}
+
+.attendance-settings-load-error {
+  position: fixed;
+  z-index: 100;
+  right: 24px;
+  bottom: 24px;
+  max-width: min(520px, calc(100vw - 32px));
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid #f0cbd1;
+  border-left: 4px solid var(--aw-danger, #b4233b);
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 8px 30px #18344824;
+  color: var(--aw-danger, #b4233b);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 760px) {
+  .attendance-branch-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .attendance-rider-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .attendance-settings-page .attendance-settings-panel > :not(.admin-panel-heading) {
+    padding: 0 16px 18px;
+  }
+
+  .attendance-rider-row {
+    padding-block: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .attendance-settings-page form {
+    gap: 12px;
+  }
+
+  .attendance-branch-card {
+    padding: 13px;
+  }
+
+  .attendance-settings-page .attendance-settings-panel > :not(.admin-panel-heading) {
+    padding: 0 13px 15px;
+  }
+
+  .attendance-settings-save-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .attendance-settings-save-row .ui-button,
+  .attendance-settings-save-row button {
+    width: 100%;
+  }
+
+  .attendance-settings-snackbar,
+  .attendance-settings-load-error {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}

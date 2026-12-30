@@ -1,5 +1,7 @@
-import { ProductAvailabilitySettings } from '@/features/admin/operations/ConfigurationPanels'
-import { getProductImage } from '../data/productImage'
+import { AdminSkeleton } from '@/components/admin/Primitives'
+import { getProductImageSource } from '../data/productImage'
+import { hasStartingPrice } from '../data/startingPrice'
+import { useServices } from '../context/ServicesProvider'
 import { RecordActions } from '@/components/admin/RecordActions'
 import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useState } from 'react'
@@ -17,10 +19,14 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { CatalogueForm } from '../components/CatalogueForm'
 import { money } from '@/utils/date'
+import '../styles/services.css'
 export function CatalogueDetailPage() {
   const { id } = useParams<'id'>(),
     admin = useAdmin()
   const [editing, setEditing] = useState(false)
+  const services = useServices()
+  if (services.loading) return <AdminSkeleton variant="detail" />
+  if (services.error) return <><p className="admin-form-error" role="alert">{services.error}</p><Button onClick={() => { void services.refresh() }}>Retry</Button></>
   const item = admin.state.catalogue.find((row) => row.id === id)
   if (!item)
     return (
@@ -33,7 +39,7 @@ export function CatalogueDetailPage() {
       />
     )
   const orders = admin.state.orders.filter(
-    (row) => row.itemId === id && row.status !== 'Cancelled',
+    (row) => (row.itemId === id || row.lines.some(line => line.itemId === id)) && row.status !== 'Cancelled',
   )
   return (
     <>
@@ -45,9 +51,9 @@ export function CatalogueDetailPage() {
         actions={
           <>
             <RecordActions kind="product" id={item.id} detail />
-            <Button onClick={() => setEditing(true)}>
+            <Button disabled={!services.permissions.canManage || services.saving} onClick={() => setEditing(true)}>
               <Icon name="edit" size={17} />
-              Edit product
+              Edit service
             </Button>
           </>
         }
@@ -55,7 +61,7 @@ export function CatalogueDetailPage() {
       <div className="admin-two-column">
         <Panel
           title="Service essentials"
-          action={<StatusBadge status={item.status} />}
+          action={<span className="catalogue-status-badge"><StatusBadge status={item.status} /></span>}
         >
           <DetailList
             items={[
@@ -63,7 +69,7 @@ export function CatalogueDetailPage() {
               ['Service code', item.code],
               ['Description', item.description],
               ['Pricing unit', `Per ${item.unit}`],
-              ['Rate', `${money(item.rate)} / ${item.unit}`],
+              ['Rate', `${money(item.rate)}${hasStartingPrice(item.description) ? '+' : ''} / ${item.unit}`],
               ['Minimum quantity', `${item.minimum} ${item.unit}`],
               ['Turnaround', `${item.turnaround} hours`],
               ['Availability', item.status],
@@ -75,11 +81,12 @@ export function CatalogueDetailPage() {
           description="Illustrative base price using the current catalogue settings."
         >
           <div className="catalogue-price-preview">
-            {getProductImage(item) ? <img className="admin-product-detail-image" src={getProductImage(item)!.dataUrl} alt={item.name} /> : <span className="catalogue-item-icon">
+            {getProductImageSource(item) ? <img className="admin-product-detail-image" src={getProductImageSource(item)} alt={item.name} /> : <span className="catalogue-item-icon">
               <Icon name="shirt" size={30} />
             </span>}
             <strong>
               {money(item.rate)}
+              {hasStartingPrice(item.description) ? '+' : ''}
               <small> / {item.unit}</small>
             </strong>
             <p>
@@ -88,7 +95,7 @@ export function CatalogueDetailPage() {
             </p>
             <div>
               <span>Minimum service subtotal</span>
-              <b>{money(item.rate * item.minimum)}</b>
+              <b>{money(item.rate * item.minimum)}{hasStartingPrice(item.description) ? '+' : ''}</b>
             </div>
           </div>
           <p className="admin-callout">
@@ -97,7 +104,7 @@ export function CatalogueDetailPage() {
           </p>
         </Panel>
       </div>
-      <ProductAvailabilitySettings key={item.id} id={item.id} />
+      <Panel title="Common branch pricing"><p>This service uses the same rate, minimum quantity and turnaround at every branch.</p></Panel>
       {editing && (
         <CatalogueForm initial={item} onClose={() => setEditing(false)} />
       )}

@@ -1,3 +1,3 @@
-import { EntityPage } from '@/features/management/components/EntityPage'
-import { offersDefinition } from '../data/definition'
-export function OffersPage() { return <EntityPage definition={offersDefinition} /> }
+import { OffersDirectory } from '../components/OfferAdmin'
+import { MembershipPlansPanel } from '../components/MembershipPlansAdmin'
+export function OffersPage() { return <><OffersDirectory /><MembershipPlansPanel /></> }

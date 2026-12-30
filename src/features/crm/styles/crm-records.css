@@ -14,6 +14,15 @@
 .crm-shell .crm-main .crm-tabs button[aria-pressed=true],.crm-shell .crm-main .crm-report-selector button[aria-pressed=true] { background:#142c45; color:#fff; box-shadow:0 2px 6px #142c4519; }
 .crm-shell .crm-main .crm-tabs button:hover:not([aria-pressed=true]),.crm-shell .crm-main .crm-report-selector button:hover:not([aria-pressed=true]) { background:#e6edf5; color:#20354b; }
 .crm-main .crm-queue-tools { padding:0 20px 14px; gap:10px; }
+.crm-main .crm-orders-queue .crm-tabs { flex:1 1 auto; min-width:0; }
+.crm-main .crm-orders-queue .crm-tabs button { display:inline-flex; align-items:center; gap:7px; }
+.crm-main .crm-orders-queue .crm-tabs button > span { min-width:20px; padding:2px 5px; border-radius:5px; background:#e5edf5; color:#52677d; font-size:10px; line-height:1.3; text-align:center; font-variant-numeric:tabular-nums; }
+.crm-main .crm-orders-queue .crm-tabs button[aria-pressed=true] > span { background:#ffffff26; color:inherit; }
+.crm-main .crm-orders-queue .crm-record-row { border-top-color:#e2e9f1; }
+.crm-main .crm-orders-queue .crm-record-summary { min-width:720px; grid-template-columns:minmax(170px,1.4fr) minmax(150px,1.1fr) minmax(130px,.9fr) minmax(110px,.7fr) auto; padding-block:12px; }
+.crm-main .crm-orders-queue .crm-record-preview strong { white-space:nowrap; text-overflow:ellipsis; }
+.crm-main .crm-orders-queue .crm-record-preview small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.crm-main .crm-orders-queue .crm-record-list { overflow-x:auto; }
 .crm-main .crm-sort { color:#64758b; font-size:12px; font-weight:600; }
 .crm-main .crm-sort select { min-height:40px; border-radius:8px; }
 .crm-main .crm-section-gap { height:16px; }
@@ -85,6 +94,11 @@
   .crm-main .crm-panel > header { padding:16px; flex-wrap:wrap; }
   .crm-panel-heading { gap:9px; }
   .crm-main .crm-queue-tools { padding-inline:16px; }
+  .crm-main .crm-orders-queue .crm-tabs { width:100%; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; }
+  .crm-main .crm-orders-queue .crm-tabs::-webkit-scrollbar { display:none; }
+  .crm-main .crm-orders-queue .crm-tabs button { flex:0 0 auto; }
+  .crm-main .crm-orders-queue .crm-record-list { overflow-x:hidden; }
+  .crm-main .crm-orders-queue .crm-record-summary { min-width:0; }
   .crm-shell .crm-main .crm-tabs button { padding-inline:10px; }
   .crm-record-row > details > summary { grid-template-columns:repeat(2,minmax(0,1fr)); padding:14px 16px; gap:12px; }
   .crm-record-expand { grid-column:1 / -1; grid-row:auto; min-height:30px; }

@@ -1,0 +1,9 @@
+.branch-compact-dialog { width:min(860px,calc(100vw - 32px)); max-width:calc(100vw - 32px); max-height:calc(100dvh - 32px); padding:0; overflow-y:auto; }
+.branch-compact-dialog > .ui-dialog-heading { position:sticky; top:0; z-index:4; margin:0; padding:17px 22px; border-bottom:1px solid #e7edf2; background:#fff; }
+.branch-compact-dialog .admin-dialog-body,.accounts-compact-dialog .admin-dialog-body { gap:12px; padding:18px 22px; }
+.branch-compact-dialog .admin-form-grid,.accounts-compact-dialog .admin-form-grid { gap:12px 16px; }
+.branch-compact-dialog .admin-form-grid input,.branch-compact-dialog .admin-form-grid select,.accounts-compact-dialog input,.accounts-compact-dialog select { min-height:38px; padding:7px 10px; }
+.branch-compact-dialog textarea { min-height:60px; }
+.branch-compact-dialog .admin-form-actions,.accounts-compact-dialog .admin-form-actions { margin-top:4px; }
+
+@media(min-width:720px) { .branch-compact-dialog .admin-form-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }

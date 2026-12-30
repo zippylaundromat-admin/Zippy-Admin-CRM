@@ -1,3 +1,4 @@
+import { AdminSkeleton } from '@/components/admin/Primitives'
 import { AdminBackButton } from '@/components/admin/AdminBackButton'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -12,7 +13,7 @@ import {
 } from '@/components/admin/Primitives'
 import { DataTable, type Column } from '@/components/admin/DataTable'
 import { Button } from '@/components/ui/Button'
-import { PaymentDialog } from '../components/PaymentDialog'
+import { AdminOrderPaymentDialog } from '@/features/orders/components/AdminOrderPaymentDialog'
 import { orderDue } from '@/features/orders/utils/orderPricing'
 import { dayKey, displayDate, money } from '@/utils/date'
 import { exportCsv } from '@/utils/exportCsv'
@@ -22,6 +23,7 @@ export function PendingCollectionsPage() {
     [timing, setTiming] = useState('All'),
     [payId, setPayId] = useState<string | null>(null),
     today = dayKey()
+  const dueDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : value ? dayKey(new Date(value)) : ''
   const scoped = admin.state.orders.filter(
     (row) =>
       orderDue(row) > 0 &&
@@ -34,11 +36,12 @@ export function PendingCollectionsPage() {
         .includes(query.trim().toLowerCase()) &&
       (timing === 'All' ||
         (timing === 'Overdue'
-          ? row.dueDate < today
+          ? dueDay(row.dueDate) < today
           : timing === 'Due today'
-            ? row.dueDate === today
-            : row.dueDate > today)),
+            ? dueDay(row.dueDate) === today
+            : dueDay(row.dueDate) > today)),
   )
+  const payOrder = admin.state.orders.find(row => row.id === payId)
   const columns: Column<AdminOrder>[] = [
     {
       key: 'order',
@@ -58,9 +61,9 @@ export function PendingCollectionsPage() {
       label: 'Due date',
       sortValue: (row) => row.dueDate,
       render: (row) => (
-        <span className={row.dueDate < today ? 'admin-amount-due' : ''}>
+        <span className={dueDay(row.dueDate) < today ? 'admin-amount-due' : ''}>
           {displayDate(row.dueDate)}
-          {row.dueDate < today ? ' · Overdue' : ''}
+          {dueDay(row.dueDate) < today ? ' · Overdue' : ''}
         </span>
       ),
     },
@@ -124,27 +127,27 @@ export function PendingCollectionsPage() {
       <div className="admin-metrics four-metrics">
         <MetricCard
           label="Open balances"
-          value={scoped.length}
+          value={admin.ordersLoading ? 'Loading…' : scoped.length}
           note="Non-cancelled orders with dues"
           icon="receipt"
         />
         <MetricCard
           label="Amount to collect"
-          value={money(scoped.reduce((sum, row) => sum + orderDue(row), 0))}
+          value={admin.ordersLoading ? 'Loading…' : money(scoped.reduce((sum, row) => sum + orderDue(row), 0))}
           note="Across the selected branch scope"
           icon="wallet"
           tone="pink"
         />
         <MetricCard
           label="Overdue bills"
-          value={scoped.filter((row) => row.dueDate < today).length}
+          value={admin.ordersLoading ? 'Loading…' : scoped.filter((row) => dueDay(row.dueDate) < today).length}
           note="Ready for a careful follow-up"
           icon="clock"
           tone="amber"
         />
         <MetricCard
           label="Due today"
-          value={scoped.filter((row) => row.dueDate === today).length}
+          value={admin.ordersLoading ? 'Loading…' : scoped.filter((row) => dueDay(row.dueDate) === today).length}
           note="Keep today’s collections in view"
           icon="calendar"
         />
@@ -170,10 +173,11 @@ export function PendingCollectionsPage() {
             ))}
           </select>
         </div>
-        <DataTable rows={rows} columns={columns} label="Pending collections" />
+        {admin.ordersError && <p role="alert" className="admin-form-error">{admin.ordersError}</p>}
+        {admin.ordersLoading ? <AdminSkeleton variant="table" /> : <DataTable key={`${admin.branchId}-${query}-${timing}`} rows={rows} columns={columns} label="Pending collections" />}
       </Panel>
-      {payId && (
-        <PaymentDialog orderId={payId} onClose={() => setPayId(null)} />
+      {payOrder && (
+        <AdminOrderPaymentDialog order={payOrder} onClose={() => setPayId(null)} />
       )}
     </>
   )

@@ -1,3 +1,5 @@
+import { bookingOrigin } from '@/features/orders/data/ordersRepository'
+import type { AdminOrder } from '@/types/admin'
 import { useSyncExternalStore } from 'react'
 
 export type Values = Record<string, string | number | boolean | string[] | Rows>
@@ -19,7 +21,8 @@ if (typeof window !== 'undefined') window.addEventListener('zippy:management-res
 })
 
 export type OrderOrigin = { source: string; partnerId: string; partner: string; confirmation: string }
-export function orderOrigin(id: string, index: number, status = 'Pending'): OrderOrigin {
+export function orderOrigin(id: string, index: number, status = 'Pending', order?: AdminOrder): OrderOrigin {
+  if (order?.backendId) return bookingOrigin(order)
   const saved = readOperations(`origin:${id}`)
   // Seed attribution is stable by ID; newly created orders default to counter entries.
   const seedNumber = /^ZP-\d{4}$/.test(id) ? Number(id.slice(3)) : -1

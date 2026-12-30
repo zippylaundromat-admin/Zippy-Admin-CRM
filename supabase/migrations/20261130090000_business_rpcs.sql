@@ -1,0 +1,1474 @@
+-- Transactional API for the existing shared Zippy schema. No business configuration is seeded.
+BEGIN;
+SET LOCAL lock_timeout='5s';
+SET LOCAL statement_timeout='120s';
+DO $preflight$
+BEGIN
+  IF (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private') AND c.relkind IN ('r','p'))<>53
+    OR EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname=ANY(ARRAY['quote_order','place_order','lookup_customer_for_order','assign_order_fulfillment','update_order_fulfillment','update_order_processing','finalize_order_invoice','record_order_payment','allocate_customer_wallet','submit_attendance_punch','review_leave_request','review_salary_advance','publish_salary_statement','record_salary_advance_repayment','submit_privacy_request','save_access_role','record_inventory_movement','update_expense_status','record_salary_payout','generate_franchise_royalty_statement','record_franchise_royalty_receipt','adjust_customer_wallet','settle_customer_wallet_dues','reconcile_rider_receipt','review_referral_reward','record_attendance_day','review_privacy_request','list_audit_events'])) THEN
+    RAISE EXCEPTION 'RPC migration conflict: expected the audited 53-table baseline and no business RPCs';
+  END IF;
+END;
+$preflight$;
+ALTER TABLE public.organization_settings ADD COLUMN business_policies jsonb CHECK (jsonb_typeof(business_policies)='object');
+COMMENT ON COLUMN public.organization_settings.business_policies IS 'Explicit approved operational policies. NULL or missing keys block dependent RPC actions. No policy defaults are implied.';
+
+CREATE FUNCTION private.rpc_require(p_condition boolean,p_message text,p_state text DEFAULT '22023') RETURNS void
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+BEGIN IF p_condition IS DISTINCT FROM true THEN RAISE EXCEPTION '%',p_message USING ERRCODE=p_state; END IF; END $$;
+CREATE FUNCTION private.rpc_keys(p_request jsonb,p_allowed text[]) RETURNS void
+LANGUAGE plpgsql SET search_path='' AS $$
+BEGIN
+  PERFORM private.rpc_require(jsonb_typeof(p_request)='object' AND octet_length(p_request::text)<=65536,'invalid_request');
+  PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM jsonb_object_keys(p_request) k WHERE NOT k=ANY(p_allowed)),'unknown_request_field');
+END $$;
+CREATE FUNCTION private.rpc_policy(p_key text) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE v_policy jsonb;
+BEGIN
+  SELECT business_policies->p_key INTO v_policy FROM public.organization_settings WHERE singleton;
+  PERFORM private.rpc_require(jsonb_typeof(v_policy)='object','policy_not_configured:'||p_key,'55000');
+  RETURN v_policy;
+END $$;
+CREATE FUNCTION private.rpc_permission(p_branch_id uuid,p_module text,p_action text,p_workspace text DEFAULT NULL) RETURNS void
+LANGUAGE plpgsql SET search_path='' AS $$
+BEGIN
+  PERFORM private.rpc_require(private.has_permission(p_branch_id,p_module,p_action,p_workspace),'permission_denied','42501');
+  PERFORM 1 FROM public.staff_memberships m JOIN public.access_roles r ON r.id=m.role_id JOIN public.access_role_permissions g ON g.role_id=r.id
+    WHERE m.profile_id=private.current_profile_id() AND m.is_active AND r.status='active' AND m.starts_at<=now() AND (m.ends_at IS NULL OR m.ends_at>now())
+      AND (m.branch_id IS NULL OR m.branch_id=p_branch_id) AND g.module=p_module
+      AND (g.action=p_action OR (p_action='view' AND g.action='manage')) AND (p_workspace IS NULL OR g.workspace=p_workspace)
+    ORDER BY m.id,g.id FOR SHARE OF m,r,g;
+  PERFORM private.rpc_require(FOUND,'permission_denied','42501');
+END $$;
+CREATE FUNCTION private.rpc_verified(p_actor uuid) RETURNS void
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+BEGIN
+  PERFORM private.rpc_require(NOT coalesce((auth.jwt()->>'is_anonymous')::boolean,false)
+    AND EXISTS(SELECT 1 FROM public.profiles p JOIN auth.users u ON u.id=p.auth_user_id WHERE p.id=p_actor AND p.status='active' AND p.identity_status='verified'
+      AND ((p.phone_verified_at IS NOT NULL AND u.phone_confirmed_at IS NOT NULL AND p.phone_e164='+'||ltrim(u.phone,'+')) OR u.email_confirmed_at IS NOT NULL)),
+    'verified_identity_required','42501');
+END $$;
+CREATE FUNCTION private.rpc_fresh_otp(p_actor uuid) RETURNS void
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE v_seconds integer; v_amr jsonb;
+BEGIN
+  PERFORM private.rpc_verified(p_actor);
+  v_seconds=(private.rpc_policy('privacy')->>'fresh_otp_seconds')::integer;
+  PERFORM private.rpc_require(v_seconds BETWEEN 1 AND 900,'policy_not_configured:privacy.fresh_otp_seconds','55000');
+  v_amr=auth.jwt()->'amr';
+  PERFORM private.rpc_require(jsonb_typeof(v_amr)='array' AND EXISTS(SELECT 1 FROM jsonb_array_elements(v_amr) a
+    WHERE a->>'method'='otp' AND (a->>'timestamp') ~ '^[0-9]+$'
+      AND to_timestamp((a->>'timestamp')::double precision) BETWEEN now()-make_interval(secs=>v_seconds) AND now()+interval '5 seconds'),
+    'fresh_otp_required','42501');
+END $$;
+CREATE FUNCTION private.rpc_version(p_expected bigint,p_actual bigint) RETURNS void
+LANGUAGE plpgsql SET search_path='' AS $$
+BEGIN PERFORM private.rpc_require(p_expected IS NOT NULL AND p_expected=p_actual,'stale_record_version','40001'); END $$;
+CREATE FUNCTION private.rpc_reason(p_reason text) RETURNS text
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+BEGIN
+ PERFORM private.rpc_require(length(btrim(p_reason)) BETWEEN 3 AND 1000,'reason_required'); RETURN btrim(p_reason);
+END $$;
+CREATE FUNCTION private.rpc_lock_customer(p_customer_id uuid,p_branch_id uuid) RETURNS void
+LANGUAGE plpgsql SET search_path='' AS $$
+BEGIN
+  PERFORM 1 FROM public.profiles p WHERE p.id=p_customer_id AND p.status='active' AND p.merged_into_profile_id IS NULL FOR UPDATE;
+  PERFORM private.rpc_require(FOUND,'record_unavailable','42501');
+  PERFORM 1 FROM public.customer_branch_accounts a WHERE a.customer_id=p_customer_id AND a.branch_id=p_branch_id AND a.status='active' FOR UPDATE;
+  PERFORM private.rpc_require(FOUND,'customer_branch_unavailable','42501');
+END $$;
+CREATE FUNCTION private.rpc_order_due(p_order_id uuid) RETURNS bigint
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE v_charge bigint; v_paid bigint;
+BEGIN
+  PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.invoices i WHERE i.order_id=p_order_id AND i.status='issued' AND i.document_type='invoice'),'issued_invoice_required','55000');
+  SELECT coalesce(sum(CASE document_type WHEN 'credit_note' THEN -total_paise ELSE total_paise END),0) INTO v_charge FROM public.invoices WHERE order_id=p_order_id AND status='issued';
+  SELECT coalesce(sum(CASE a.allocation_type WHEN 'reversal' THEN -a.amount_paise ELSE a.amount_paise END),0) INTO v_paid
+    FROM public.payment_allocations a JOIN public.payments p ON p.id=a.payment_id AND p.status='succeeded' WHERE a.order_id=p_order_id;
+  RETURN greatest(v_charge-v_paid,0);
+END $$;
+CREATE FUNCTION private.rpc_wallet_available(p_customer_id uuid,p_branch_id uuid,p_currency text,p_exclude_order uuid DEFAULT NULL) RETURNS bigint
+LANGUAGE sql STABLE SET search_path='' AS $$
+ WITH credits AS (
+  SELECT e.id,e.amount_paise,e.expires_at,coalesce((SELECT -sum(d.amount_paise) FROM public.customer_balance_entries d WHERE d.source_entry_id=e.id),0) AS used
+  FROM public.customer_balance_entries e WHERE e.customer_id=p_customer_id AND e.branch_id=p_branch_id AND e.currency=p_currency AND e.balance_type='wallet' AND e.amount_paise>0
+ ), legacy_debits AS (
+  SELECT coalesce(sum(amount_paise),0) AS value FROM public.customer_balance_entries WHERE customer_id=p_customer_id AND branch_id=p_branch_id AND currency=p_currency AND balance_type='wallet' AND amount_paise<0 AND source_entry_id IS NULL
+ ), holds AS (
+  SELECT coalesce(sum(wallet_reserved_paise),0) AS value FROM public.orders WHERE customer_id=p_customer_id AND branch_id=p_branch_id AND currency=p_currency
+    AND wallet_reserved_until>now() AND (p_exclude_order IS NULL OR id<>p_exclude_order)
+ ) SELECT greatest(coalesce((SELECT sum(greatest(amount_paise-used,0)) FROM credits WHERE expires_at IS NULL OR expires_at>now()),0)+(SELECT value FROM legacy_debits)-(SELECT value FROM holds),0)::bigint
+$$;
+CREATE FUNCTION private.rpc_debit_wallet(p_customer_id uuid,p_branch_id uuid,p_currency text,p_amount bigint,p_order_id uuid,p_payment_id uuid,p_actor uuid,p_reason text,p_key text,p_entry_type text DEFAULT 'payment') RETURNS void
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_left bigint=p_amount; v_take bigint; v_credit record; v_remaining bigint;
+BEGIN
+  PERFORM private.rpc_require(p_amount>0,'positive_amount_required');
+  PERFORM private.rpc_require(private.rpc_wallet_available(p_customer_id,p_branch_id,p_currency,p_order_id)>=p_amount,'insufficient_wallet_balance','23514');
+  FOR v_credit IN SELECT e.* FROM public.customer_balance_entries e WHERE e.customer_id=p_customer_id AND e.branch_id=p_branch_id AND e.balance_type='wallet' AND e.currency=p_currency AND e.amount_paise>0
+    AND (e.expires_at IS NULL OR e.expires_at>now()) ORDER BY e.expires_at NULLS LAST,e.created_at,e.id FOR UPDATE
+  LOOP
+    SELECT v_credit.amount_paise+coalesce(sum(amount_paise),0) INTO v_remaining FROM public.customer_balance_entries WHERE source_entry_id=v_credit.id;
+    v_take=least(v_left,greatest(v_remaining,0));
+    IF v_take>0 THEN
+      INSERT INTO public.customer_balance_entries(customer_id,branch_id,balance_type,entry_type,amount_paise,currency,order_id,payment_id,source_entry_id,description,recorded_by,reason,idempotency_key)
+      VALUES(p_customer_id,p_branch_id,'wallet',p_entry_type,-v_take,p_currency,p_order_id,p_payment_id,v_credit.id,'Wallet debit',p_actor,p_reason,p_key||':'||v_credit.id::text);
+      v_left=v_left-v_take;
+    END IF;
+    EXIT WHEN v_left=0;
+  END LOOP;
+  PERFORM private.rpc_require(v_left=0,'wallet_source_allocation_failed','23514');
+END $$;
+CREATE FUNCTION private.rpc_event(p_order_id uuid,p_fulfillment_id uuid,p_actor uuid,p_request_id uuid,p_event text,p_before text,p_after text,p_details jsonb DEFAULT '{}') RETURNS void
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_notification uuid;v_staff uuid;
+BEGIN
+  INSERT INTO public.order_events(order_id,fulfillment_id,event_type,actor_id,previous_status,new_status,visibility,details,request_id)
+    VALUES(p_order_id,p_fulfillment_id,p_event,p_actor,p_before,p_after,'customer',p_details,p_request_id);
+  INSERT INTO public.notifications(recipient_id,order_id,fulfillment_id,category,title,body,data,deduplication_key)
+    SELECT customer_id,id,p_fulfillment_id,'order_update','Order updated','Your order has an update.',jsonb_build_object('order_id',id,'event',p_event),p_request_id::text||':'||p_event FROM public.orders WHERE id=p_order_id
+    RETURNING id INTO v_notification;
+  INSERT INTO private.integration_jobs(kind,deduplication_key,aggregate_type,aggregate_id,payload)
+    VALUES('dispatch_notification',p_request_id::text||':'||p_event,'notification',v_notification,jsonb_build_object('notification_id',v_notification));
+  IF p_fulfillment_id IS NOT NULL THEN
+    SELECT assigned_staff_id INTO v_staff FROM public.order_fulfillments WHERE id=p_fulfillment_id;
+    IF v_staff IS NOT NULL THEN
+      INSERT INTO public.notifications(recipient_id,order_id,fulfillment_id,category,title,body,data,deduplication_key)
+        VALUES(v_staff,p_order_id,p_fulfillment_id,'assignment_update','Assignment updated','Refresh your assigned orders.',jsonb_build_object('order_id',p_order_id,'fulfillment_id',p_fulfillment_id,'event',p_event),p_request_id::text||':'||p_event||':staff') RETURNING id INTO v_notification;
+      INSERT INTO private.integration_jobs(kind,deduplication_key,aggregate_type,aggregate_id,payload)
+        VALUES('dispatch_notification',p_request_id::text||':'||p_event||':staff','notification',v_notification,jsonb_build_object('notification_id',v_notification));
+    END IF;
+  END IF;
+END $$;
+CREATE FUNCTION private.rpc_business_hours(p_branch public.branches,p_start timestamptz,p_end timestamptz) RETURNS void
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE v_windows jsonb; v_start timestamp; v_end timestamp;
+BEGIN
+  v_start=p_start AT TIME ZONE p_branch.timezone; v_end=p_end AT TIME ZONE p_branch.timezone;
+  v_windows=p_branch.opening_hours->extract(isodow FROM v_start)::integer::text;
+  PERFORM private.rpc_require(jsonb_typeof(v_windows)='array','policy_not_configured:branch.opening_hours','55000');
+  PERFORM private.rpc_require(v_start::date=v_end::date AND v_end>v_start AND EXISTS(SELECT 1 FROM jsonb_array_elements(v_windows) w
+    WHERE v_start::time>=(w->>'opens')::time AND v_end::time<=(w->>'closes')::time),'appointment_outside_branch_hours');
+END $$;
+CREATE FUNCTION private.rpc_invoice_number(p_branch_id uuid,p_document_type text) RETURNS text
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_policy jsonb=private.rpc_policy('invoicing'); v_branch public.branches%ROWTYPE; v_prefix text; v_stem text; v_next bigint;
+BEGIN
+ SELECT * INTO v_branch FROM public.branches WHERE id=p_branch_id;
+ PERFORM private.rpc_require(v_policy->>'numbering_period'='calendar_year','policy_not_configured:invoicing.numbering_period','55000');
+ v_prefix=CASE p_document_type WHEN 'credit_note' THEN v_policy->>'credit_note_prefix' ELSE v_policy->>'invoice_prefix' END;
+ PERFORM private.rpc_require(v_prefix ~ '^[A-Z0-9-]{1,16}$','policy_not_configured:invoicing.prefix','55000');
+ v_stem=v_prefix||'-'||v_branch.code||'-'||to_char(now() AT TIME ZONE v_branch.timezone,'YYYY')||'-';
+ PERFORM pg_advisory_xact_lock(hashtextextended('invoice:'||v_stem,0));
+ SELECT coalesce(max(substring(document_number FROM length(v_stem)+1)::bigint),0)+1 INTO v_next FROM public.invoices
+   WHERE left(document_number,length(v_stem))=v_stem AND substring(document_number FROM length(v_stem)+1) ~ '^[0-9]+$';
+ RETURN v_stem||lpad(v_next::text,8,'0');
+END $$;
+CREATE FUNCTION private.rpc_full_credit_note(p_invoice_id uuid,p_actor uuid,p_reason text) RETURNS uuid
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_original public.invoices%ROWTYPE; v_order public.orders%ROWTYPE; v_sub bigint; v_discount bigint; v_tax bigint; v_id uuid;
+BEGIN
+ PERFORM private.rpc_reason(p_reason);
+ SELECT * INTO v_original FROM public.invoices WHERE id=p_invoice_id FOR UPDATE;
+ PERFORM private.rpc_require(FOUND AND v_original.status='issued' AND v_original.document_type='invoice','issued_invoice_required');
+ SELECT * INTO v_order FROM public.orders WHERE id=v_original.order_id;
+ SELECT v_original.subtotal_paise-coalesce(sum(subtotal_paise),0),v_original.discount_paise-coalesce(sum(discount_paise),0),v_original.tax_paise-coalesce(sum(tax_paise),0)
+   INTO v_sub,v_discount,v_tax FROM public.invoices WHERE related_invoice_id=v_original.id AND status='issued' AND document_type='credit_note';
+ PERFORM private.rpc_require(v_sub-v_discount+v_tax>0 AND least(v_sub,v_discount,v_tax)>=0,'invoice_already_credited');
+ INSERT INTO public.invoices(order_id,document_type,document_number,revision,related_invoice_id,status,issued_at,issued_by,subtotal_paise,discount_paise,tax_paise,total_paise,currency,seller_snapshot,buyer_snapshot,lines_snapshot,document_footer_snapshot)
+ VALUES(v_order.id,'credit_note',private.rpc_invoice_number(v_order.branch_id,'credit_note'),(SELECT coalesce(max(revision),0)+1 FROM public.invoices WHERE order_id=v_order.id AND document_type='credit_note'),v_original.id,'issued',now(),p_actor,v_sub,v_discount,v_tax,v_sub-v_discount+v_tax,v_original.currency,v_original.seller_snapshot,v_original.buyer_snapshot,v_original.lines_snapshot,v_original.document_footer_snapshot)
+ RETURNING id INTO v_id;
+ RETURN v_id;
+END $$;
+CREATE FUNCTION private.rpc_credit_exposure(p_customer_id uuid,p_branch_id uuid) RETURNS bigint
+LANGUAGE sql STABLE SET search_path='' AS $$
+ SELECT coalesce(sum(private.rpc_order_due(o.id)),0)::bigint FROM public.orders o WHERE o.customer_id=p_customer_id AND o.branch_id=p_branch_id
+ AND EXISTS(SELECT 1 FROM public.invoices i WHERE i.order_id=o.id AND i.document_type='invoice' AND i.status='issued')
+$$;
+CREATE FUNCTION private.rpc_allow_due_handover(p_order_id uuid,p_reason text) RETURNS void
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_order public.orders%ROWTYPE; v_policy jsonb; v_limit bigint; v_due bigint;
+BEGIN
+ SELECT * INTO v_order FROM public.orders WHERE id=p_order_id;
+ v_due=private.rpc_order_due(v_order.id);
+ IF v_due>0 THEN
+   SELECT payment_policy INTO v_policy FROM public.branches WHERE id=v_order.branch_id;
+   PERFORM private.rpc_require(v_policy->>'allow_due_handover'='true','due_handover_not_authorized','55000');
+   PERFORM private.rpc_reason(p_reason);
+   SELECT credit_limit_paise INTO v_limit FROM public.customer_branch_accounts WHERE id=v_order.customer_branch_account_id;
+   PERFORM private.rpc_require(v_limit IS NOT NULL,'policy_not_configured:customer_credit_limit','55000');
+   PERFORM private.rpc_require(private.rpc_credit_exposure(v_order.customer_id,v_order.branch_id)+coalesce((SELECT sum(amount_paise) FROM public.customer_balance_entries WHERE customer_id=v_order.customer_id AND branch_id=v_order.branch_id AND balance_type='wallet_dues' AND currency=v_order.currency),0)<=v_limit,'credit_limit_exceeded','23514');
+ END IF;
+END $$;
+CREATE FUNCTION private.rpc_order_balance(p_order_id uuid,p_require_invoice boolean DEFAULT false) RETURNS bigint
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE v_charge bigint;v_paid bigint;
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.invoices WHERE order_id=p_order_id AND document_type='invoice' AND status='issued') THEN RETURN private.rpc_order_due(p_order_id); END IF;
+ PERFORM private.rpc_require(NOT p_require_invoice,'issued_invoice_required','55000');
+ SELECT coalesce(sum(amount_paise),0) INTO v_charge FROM public.order_items WHERE order_id=p_order_id;
+ SELECT coalesce(sum(CASE a.allocation_type WHEN 'reversal' THEN -a.amount_paise ELSE a.amount_paise END),0) INTO v_paid FROM public.payment_allocations a JOIN public.payments p ON p.id=a.payment_id AND p.status='succeeded' WHERE a.order_id=p_order_id;
+ RETURN greatest(v_charge-v_paid,0);
+END $$;
+CREATE FUNCTION private.rpc_wallet_rules(p_branch_id uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path='' AS $$
+DECLARE v_rules jsonb;v_scope jsonb;
+BEGIN
+ SELECT payment_policy INTO v_rules FROM public.branches WHERE id=p_branch_id;
+ SELECT wallet_transfer_policy INTO v_scope FROM public.organization_settings WHERE singleton;
+ PERFORM private.rpc_require(v_scope->>'scope'='branch','policy_not_configured:wallet_transfer_policy.scope','55000');
+ PERFORM private.rpc_require(v_rules ?& ARRAY['wallet_enabled','wallet_percent_bps','wallet_minimum_balance_paise','wallet_minimum_order_paise','clear_dues_before_wallet'],'policy_not_configured:branch.wallet','55000');
+ PERFORM private.rpc_require(v_rules->>'wallet_enabled'='true','wallet_not_enabled','55000');
+ PERFORM private.rpc_require((v_rules->>'wallet_percent_bps')::integer BETWEEN 1 AND 10000 AND (v_rules->>'wallet_minimum_balance_paise')::bigint>=0 AND (v_rules->>'wallet_minimum_order_paise')::bigint>=0,'invalid_wallet_policy','55000');
+ RETURN v_rules;
+END $$;
+
+CREATE FUNCTION private.rpc_quote(p_request jsonb,p_actor uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_branch public.branches%ROWTYPE; v_settings public.organization_settings%ROWTYPE; v_slot public.branch_booking_slots%ROWTYPE;
+ v_policy jsonb; v_item jsonb; v_price record; v_coupon public.coupons%ROWTYPE; v_address public.customer_addresses%ROWTYPE;
+ v_lines jsonb='[]'::jsonb; v_subtotal bigint=0; v_discount bigint=0; v_tax bigint=0; v_amount bigint; v_qty numeric;
+ v_customer uuid=CASE WHEN p_request ? 'new_customer' THEN NULL ELSE coalesce((p_request->>'customer_id')::uuid,p_actor) END; v_mode text=p_request->>'handover_mode';
+ v_position integer=0; v_max_turnaround integer=0; v_manual bigint=0; v_extra bigint=coalesce((p_request->>'extra_charge_paise')::bigint,0);
+ v_automatic uuid; v_count integer; v_expected bigint; v_address_json jsonb; v_coupon_json jsonb; v_scope_count integer; v_gross_seen bigint=0;
+BEGIN
+ PERFORM private.rpc_keys(p_request,ARRAY['branch_id','customer_id','handover_mode','address_id','booking_slot_id','items','coupon_code','manual_discount_type','manual_discount_amount_paise','manual_discount_rate_bps','manual_discount_reason','extra_charge_paise','extra_charge_reason','instructions','bag_count','source_application','requested_ready_at','contact','new_customer','new_address']);
+ SELECT * INTO v_branch FROM public.branches WHERE id=(p_request->>'branch_id')::uuid FOR SHARE;
+ PERFORM private.rpc_require(FOUND AND v_branch.is_active,'branch_unavailable','55000');
+ SELECT * INTO v_settings FROM public.organization_settings WHERE singleton FOR SHARE;
+ PERFORM private.rpc_require(FOUND,'policy_not_configured:organization','55000');
+ v_policy=private.rpc_policy('pricing');
+ PERFORM private.rpc_require(v_policy->>'tax_mode'='exclusive' AND v_policy->>'rounding'='half_up_paise','unsupported_or_missing_pricing_policy','55000');
+ PERFORM private.rpc_require(v_policy ? 'automatic_coupon_id' AND v_policy ? 'packaging_catalog_item_id' AND v_policy ? 'cancelled_orders_consume_coupon','policy_not_configured:pricing','55000');
+ PERFORM private.rpc_require(v_mode IN ('doorstep','counter'),'invalid_handover_mode');
+ IF v_customer IS DISTINCT FROM p_actor THEN
+   PERFORM private.rpc_permission(v_branch.id,'orders','manage');
+   IF NOT p_request ? 'new_customer' THEN PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.profiles WHERE id=v_customer AND status='active'),'customer_unavailable','42501'); END IF;
+ END IF;
+ PERFORM private.rpc_require(jsonb_typeof(p_request->'items')='array' AND jsonb_array_length(p_request->'items') BETWEEN 1 AND 100,'invalid_order_items');
+ PERFORM private.rpc_require((SELECT count(*)=count(DISTINCT x->>'catalog_item_id') FROM jsonb_array_elements(p_request->'items') x),'duplicate_catalog_item');
+ FOR v_item IN SELECT value FROM jsonb_array_elements(p_request->'items') LOOP
+   PERFORM private.rpc_keys(v_item,ARRAY['catalog_item_id','quantity']);
+   v_qty=(v_item->>'quantity')::numeric;
+   PERFORM private.rpc_require(v_qty>0 AND v_qty<=1000000 AND v_qty=round(v_qty,3),'invalid_quantity');
+   SELECT p.id AS price_id,p.unit_price_paise,p.minimum_quantity,p.turnaround_minutes,p.tax_rate_bps,c.id AS item_id,c.name,c.code,c.kind,c.billing_unit
+     INTO v_price FROM public.branch_catalog_prices p JOIN public.catalog_items c ON c.id=p.catalog_item_id
+     WHERE p.branch_id=v_branch.id AND c.id=(v_item->>'catalog_item_id')::uuid AND c.is_active AND c.kind<>'category' AND p.is_active
+       AND p.effective_from<=now() AND (p.effective_until IS NULL OR p.effective_until>now()) FOR SHARE OF p,c;
+   PERFORM private.rpc_require(FOUND,'catalog_price_unavailable','55000');
+   PERFORM private.rpc_require(v_qty>=v_price.minimum_quantity AND (v_price.billing_unit='kg' OR v_qty=trunc(v_qty)),'invalid_service_quantity');
+   v_amount=round(v_qty*v_price.unit_price_paise)::bigint; v_position=v_position+1;
+   v_subtotal=v_subtotal+v_amount; v_max_turnaround=greatest(v_max_turnaround,v_price.turnaround_minutes);
+   v_lines=v_lines||jsonb_build_array(jsonb_build_object('catalog_item_id',v_price.item_id,'price_id',v_price.price_id,'description',v_price.name,'code',v_price.code,'line_type',CASE WHEN v_price.kind='garment' THEN 'garment' WHEN v_price.kind='add_on' THEN 'add_on' ELSE 'service' END,'billing_unit',v_price.billing_unit,'quantity',v_qty,'unit_price_paise',v_price.unit_price_paise,'tax_rate_bps',v_price.tax_rate_bps,'amount_paise',v_amount,'position',v_position));
+ END LOOP;
+ IF (v_policy->>'packaging_catalog_item_id') IS NOT NULL THEN
+   PERFORM private.rpc_require(v_policy->>'packaging_quantity_basis'='per_order','policy_not_configured:pricing.packaging_quantity_basis','55000');
+   SELECT p.*,c.name,c.code,c.billing_unit INTO v_price FROM public.branch_catalog_prices p JOIN public.catalog_items c ON c.id=p.catalog_item_id
+     WHERE p.branch_id=v_branch.id AND c.id=(v_policy->>'packaging_catalog_item_id')::uuid AND c.is_active AND p.is_active AND p.effective_from<=now() AND (p.effective_until IS NULL OR p.effective_until>now()) FOR SHARE OF p,c;
+   PERFORM private.rpc_require(FOUND AND v_price.minimum_quantity<=1 AND v_price.billing_unit IN ('piece','item'),'packaging_price_unavailable','55000');
+   v_position=v_position+1; v_amount=v_price.unit_price_paise; v_subtotal=v_subtotal+v_amount;
+   v_lines=v_lines||jsonb_build_array(jsonb_build_object('catalog_item_id',v_price.catalog_item_id,'price_id',v_price.id,'description',v_price.name,'code',v_price.code,'line_type','packaging','billing_unit',v_price.billing_unit,'quantity',1,'unit_price_paise',v_amount,'tax_rate_bps',v_price.tax_rate_bps,'amount_paise',v_amount,'position',v_position));
+ END IF;
+ PERFORM private.rpc_require(v_extra>=0,'negative_extra_charge');
+ IF v_extra>0 OR p_request->>'manual_discount_type' IS NOT NULL THEN
+   PERFORM private.rpc_permission(v_branch.id,'billing','manage');
+ END IF;
+ IF v_extra>0 THEN
+   PERFORM private.rpc_reason(p_request->>'extra_charge_reason');
+   PERFORM private.rpc_require(v_policy ? 'extra_charge_tax_rate_bps','policy_not_configured:pricing.extra_charge_tax_rate_bps','55000');
+   PERFORM private.rpc_require((v_policy->>'extra_charge_tax_rate_bps')::integer BETWEEN 0 AND 10000,'invalid_extra_charge_tax_policy','55000');
+   v_position=v_position+1; v_subtotal=v_subtotal+v_extra;
+   v_lines=v_lines||jsonb_build_array(jsonb_build_object('description','Additional charge','line_type','adjustment','quantity',1,'unit_price_paise',v_extra,'tax_rate_bps',(v_policy->>'extra_charge_tax_rate_bps')::integer,'amount_paise',v_extra,'position',v_position));
+ END IF;
+ v_automatic=(v_policy->>'automatic_coupon_id')::uuid;
+ IF nullif(p_request->>'coupon_code','') IS NOT NULL THEN
+   PERFORM private.rpc_require(v_automatic IS NULL OR v_policy->>'coupon_selection'='code_over_automatic','policy_not_configured:pricing.coupon_selection','55000');
+   SELECT * INTO v_coupon FROM public.coupons WHERE code=p_request->>'coupon_code' AND application_mode='code' FOR UPDATE;
+   PERFORM private.rpc_require(FOUND,'coupon_unavailable');
+ ELSIF v_automatic IS NOT NULL THEN
+   SELECT * INTO v_coupon FROM public.coupons WHERE id=v_automatic AND application_mode='automatic' FOR UPDATE;
+   PERFORM private.rpc_require(FOUND,'automatic_coupon_unavailable','55000');
+ END IF;
+ IF v_coupon.id IS NOT NULL THEN
+   PERFORM private.rpc_require(v_policy->>'coupon_discount_basis'='billable_subtotal','policy_not_configured:pricing.coupon_discount_basis','55000');
+   PERFORM private.rpc_require(v_coupon.is_active AND v_coupon.starts_at<=now() AND v_coupon.expires_at>now() AND v_subtotal>=v_coupon.minimum_subtotal_paise,'coupon_not_eligible');
+   PERFORM private.rpc_require(v_coupon.stacking_policy='exclusive','unsupported_or_missing_coupon_stacking_policy','55000');
+   SELECT count(*) INTO v_scope_count FROM public.coupon_scopes WHERE coupon_id=v_coupon.id;
+   PERFORM private.rpc_require(v_scope_count>0,'coupon_scope_not_configured','55000');
+   PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM jsonb_array_elements(v_lines) l WHERE l->>'catalog_item_id' IS NOT NULL AND NOT EXISTS(
+     SELECT 1 FROM public.coupon_scopes s WHERE s.coupon_id=v_coupon.id AND (s.branch_id IS NULL OR s.branch_id=v_branch.id) AND (s.catalog_item_id IS NULL OR s.catalog_item_id=(l->>'catalog_item_id')::uuid))),'coupon_scope_mismatch');
+   IF v_coupon.first_order_only THEN
+     PERFORM private.rpc_require(v_policy->>'first_order_eligibility'='verified_profile','policy_not_configured:pricing.first_order_eligibility','55000');
+     PERFORM private.rpc_verified(v_customer);
+     PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.orders WHERE customer_id=v_customer AND (processing_status<>'cancelled' OR (v_policy->>'cancelled_orders_consume_coupon')::boolean)),'first_order_coupon_not_eligible');
+   END IF;
+   SELECT count(*) INTO v_count FROM public.orders WHERE coupon_id=v_coupon.id AND (processing_status<>'cancelled' OR (v_policy->>'cancelled_orders_consume_coupon')::boolean);
+   PERFORM private.rpc_require(v_coupon.total_use_limit IS NULL OR v_count<v_coupon.total_use_limit,'coupon_exhausted');
+   SELECT count(*) INTO v_count FROM public.orders WHERE coupon_id=v_coupon.id AND customer_id=v_customer AND (processing_status<>'cancelled' OR (v_policy->>'cancelled_orders_consume_coupon')::boolean);
+   PERFORM private.rpc_require(v_coupon.per_customer_limit IS NULL OR v_count<v_coupon.per_customer_limit,'customer_coupon_limit');
+   v_discount=least(v_subtotal,coalesce(v_coupon.maximum_discount_paise,v_subtotal),CASE v_coupon.discount_type WHEN 'fixed' THEN v_coupon.discount_amount_paise ELSE round(v_subtotal::numeric*v_coupon.discount_rate_bps/10000)::bigint END);
+   v_coupon_json=to_jsonb(v_coupon)-ARRAY['created_at','updated_at']||jsonb_build_object('discount_paise',v_discount);
+ END IF;
+ IF p_request->>'manual_discount_type' IS NOT NULL THEN
+   PERFORM private.rpc_require(v_policy->>'manual_discount_basis'='billable_subtotal','policy_not_configured:pricing.manual_discount_basis','55000');
+   PERFORM private.rpc_require(v_coupon.id IS NULL,'manual_and_coupon_discount_cannot_stack');
+   PERFORM private.rpc_reason(p_request->>'manual_discount_reason');
+   IF p_request->>'manual_discount_type'='fixed' THEN v_manual=(p_request->>'manual_discount_amount_paise')::bigint;
+   ELSIF p_request->>'manual_discount_type'='percentage' THEN
+     PERFORM private.rpc_require((p_request->>'manual_discount_rate_bps')::integer BETWEEN 1 AND 10000,'invalid_manual_discount_rate');
+     v_manual=round(v_subtotal::numeric*(p_request->>'manual_discount_rate_bps')::integer/10000)::bigint;
+   ELSE PERFORM private.rpc_require(false,'invalid_manual_discount_type'); END IF;
+   PERFORM private.rpc_require(v_manual>0 AND v_manual<=v_subtotal,'invalid_manual_discount'); v_discount=v_manual;
+ END IF;
+ -- Allocate discount deterministically to lines before exclusive tax calculation.
+ v_expected=0; v_count=0;
+ FOR v_item IN SELECT value FROM jsonb_array_elements(v_lines) LOOP
+   v_count=v_count+1;
+   v_gross_seen=v_gross_seen+(v_item->>'amount_paise')::bigint;
+   v_amount=CASE WHEN v_subtotal>0 THEN floor(v_gross_seen::numeric*v_discount/v_subtotal)::bigint-v_expected ELSE 0 END;
+   v_expected=v_expected+v_amount;
+   v_tax=v_tax+round(((v_item->>'amount_paise')::bigint-v_amount)::numeric*(v_item->>'tax_rate_bps')::integer/10000)::bigint;
+ END LOOP;
+ IF v_mode='doorstep' THEN
+   IF p_request ? 'new_customer' AND p_request->>'address_id' IS NULL THEN
+     PERFORM private.rpc_permission(v_branch.id,'customers','manage');
+     PERFORM private.rpc_keys(p_request->'new_address',ARRAY['label','recipient_name','phone_e164','address_line','building','street','locality','city','state','postal_code','country_code','landmark','latitude','longitude']);
+     v_address=jsonb_populate_record(NULL::public.customer_addresses,p_request->'new_address');
+     PERFORM private.rpc_require(length(btrim(v_address.label))>0 AND length(btrim(v_address.recipient_name))>1 AND length(btrim(v_address.address_line))>4 AND length(btrim(v_address.locality))>1 AND v_address.city IS NOT NULL AND v_address.state IS NOT NULL AND v_address.postal_code IS NOT NULL AND v_address.country_code ~ '^[A-Z]{2}$' AND v_address.phone_e164 ~ '^\+[1-9][0-9]{7,14}$','complete_new_customer_address_required');
+   ELSE
+     SELECT * INTO v_address FROM public.customer_addresses WHERE id=(p_request->>'address_id')::uuid AND customer_id=v_customer AND archived_at IS NULL FOR SHARE;
+     PERFORM private.rpc_require(FOUND,'saved_customer_address_required');
+   END IF;
+   PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.branch_service_areas a WHERE a.branch_id=v_branch.id AND a.is_active AND
+     (v_address.postal_code=ANY(a.postal_codes) OR (a.boundary IS NOT NULL AND v_address.latitude IS NOT NULL AND v_address.longitude IS NOT NULL
+       AND extensions.st_covers(a.boundary,extensions.st_setsrid(extensions.st_makepoint(v_address.longitude,v_address.latitude),4326)::extensions.geography)))), 'address_outside_service_area');
+   v_address_json=to_jsonb(v_address)-ARRAY['created_by','updated_by','created_at','updated_at','archived_at'];
+ ELSE v_address_json=NULL; END IF;
+ SELECT * INTO v_slot FROM public.branch_booking_slots WHERE id=(p_request->>'booking_slot_id')::uuid AND branch_id=v_branch.id AND fulfillment_type=CASE v_mode WHEN 'doorstep' THEN 'pickup' ELSE 'counter_drop_off' END FOR UPDATE;
+ PERFORM private.rpc_require(FOUND AND v_slot.is_active AND v_slot.cutoff_at>now() AND v_slot.starts_at>now(),'booking_slot_unavailable');
+ PERFORM private.rpc_require(v_branch.booking_horizon_days IS NOT NULL,'policy_not_configured:branch.booking_horizon_days','55000');
+ PERFORM private.rpc_require((v_slot.starts_at AT TIME ZONE v_branch.timezone)::date<=(now() AT TIME ZONE v_branch.timezone)::date+v_branch.booking_horizon_days,'booking_horizon_exceeded');
+ PERFORM private.rpc_business_hours(v_branch,v_slot.starts_at,v_slot.ends_at);
+ SELECT count(*) INTO v_count FROM public.order_fulfillments WHERE booking_slot_id=v_slot.id AND status NOT IN ('cancelled','rejected','failed','rescheduled');
+ PERFORM private.rpc_require(v_count<v_slot.capacity,'booking_slot_full','23514');
+ IF p_request->>'requested_ready_at' IS NOT NULL THEN
+   PERFORM private.rpc_require((p_request->>'requested_ready_at')::timestamptz>=v_slot.ends_at+make_interval(mins=>v_max_turnaround),'ready_date_before_turnaround');
+ END IF;
+ RETURN jsonb_build_object('branch_id',v_branch.id,'customer_id',v_customer,'currency',v_settings.currency,'items',v_lines,'subtotal_paise',v_subtotal,'discount_paise',v_discount,'tax_paise',v_tax,'total_paise',v_subtotal-v_discount+v_tax,
+  'coupon',v_coupon_json,'manual_discount_paise',v_manual,'address_snapshot',v_address_json,'booking_slot_id',v_slot.id,'scheduled_start',v_slot.starts_at,'scheduled_end',v_slot.ends_at,'earliest_ready_at',v_slot.ends_at+make_interval(mins=>v_max_turnaround));
+END $$;
+
+CREATE FUNCTION private.rpc_authorize(p_operation text,p_request jsonb,p_actor uuid) RETURNS void
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_branch uuid; v_owner uuid; v_action text=p_request->>'action'; v_f public.order_fulfillments%ROWTYPE; v_o public.orders%ROWTYPE;
+BEGIN
+ CASE
+ WHEN p_operation IN ('quote_order','place_order') THEN
+   v_branch=(p_request->>'branch_id')::uuid; v_owner=coalesce((p_request->>'customer_id')::uuid,p_actor);
+   IF p_request ? 'new_customer' THEN PERFORM private.rpc_permission(v_branch,'orders','manage');PERFORM private.rpc_permission(v_branch,'customers','manage'); END IF;
+   IF v_owner IS DISTINCT FROM p_actor THEN PERFORM private.rpc_permission(v_branch,'orders','manage'); END IF;
+ WHEN p_operation='lookup_customer_for_order' THEN PERFORM private.rpc_permission((p_request->>'branch_id')::uuid,'customers','view');
+ WHEN p_operation IN ('assign_order_fulfillment','update_order_processing','finalize_order_invoice','record_order_payment','allocate_customer_wallet') THEN
+   IF p_operation='record_order_payment' AND p_request->>'purpose'='wallet_top_up' THEN
+     PERFORM private.rpc_permission((p_request->>'branch_id')::uuid,'wallet','manage');
+     PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.customer_branch_accounts WHERE customer_id=(p_request->>'customer_id')::uuid AND branch_id=(p_request->>'branch_id')::uuid AND status='active'),'record_unavailable','42501');RETURN;
+   END IF;
+   SELECT * INTO v_o FROM public.orders WHERE id=(p_request->>'order_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501'); v_branch=v_o.branch_id;
+   IF p_operation='assign_order_fulfillment' THEN PERFORM private.rpc_permission(v_branch,'delivery','manage');
+   ELSIF p_operation='update_order_processing' THEN
+     IF NOT (v_action='cancel' AND v_o.customer_id=p_actor) THEN PERFORM private.rpc_permission(v_branch,'orders','manage'); END IF;
+   ELSIF p_operation='finalize_order_invoice' THEN PERFORM private.rpc_permission(v_branch,'billing','manage');
+   ELSIF p_operation='record_order_payment' THEN
+     PERFORM private.rpc_permission(v_branch,'payments','manage');
+     IF NOT private.has_permission(v_branch,'payments','manage','admin') AND NOT private.has_permission(v_branch,'payments','manage','crm') THEN
+       SELECT * INTO v_f FROM public.order_fulfillments WHERE id=(p_request->>'fulfillment_id')::uuid AND order_id=v_o.id AND assigned_staff_id=p_actor;
+       PERFORM private.rpc_require(FOUND AND private.can_access_fulfillment(v_f.id,'manage'),'assigned_collection_required','42501');
+     END IF;
+   ELSE
+     IF v_o.customer_id=p_actor THEN PERFORM private.rpc_verified(p_actor); ELSE PERFORM private.rpc_permission(v_branch,'wallet','manage'); END IF;
+   END IF;
+ WHEN p_operation='update_order_fulfillment' THEN
+   SELECT * INTO v_f FROM public.order_fulfillments WHERE id=(p_request->>'fulfillment_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501');
+   PERFORM private.rpc_permission(v_f.branch_id,'delivery','manage');
+   IF NOT private.has_permission(v_f.branch_id,'delivery','manage','admin') AND NOT private.has_permission(v_f.branch_id,'delivery','manage','crm') THEN
+     PERFORM private.rpc_require(v_f.assigned_staff_id=p_actor AND private.can_access_fulfillment(v_f.id,'manage'),'assignment_unavailable','42501');
+   END IF;
+ WHEN p_operation IN ('adjust_customer_wallet','settle_customer_wallet_dues') THEN
+   v_branch=(p_request->>'branch_id')::uuid; v_owner=(p_request->>'customer_id')::uuid;
+   PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.customer_branch_accounts WHERE customer_id=v_owner AND branch_id=v_branch AND status='active'),'record_unavailable','42501');
+   IF p_operation='adjust_customer_wallet' THEN PERFORM private.rpc_permission(v_branch,'wallet','adjust');
+   ELSIF v_owner=p_actor THEN PERFORM private.rpc_verified(p_actor);
+   ELSE PERFORM private.rpc_permission(v_branch,'wallet','manage'); END IF;
+ WHEN p_operation='submit_attendance_punch' THEN
+   PERFORM private.rpc_require(private.is_active_staff(p_actor,(p_request->>'branch_id')::uuid),'active_staff_required','42501');
+ WHEN p_operation='record_attendance_day' THEN PERFORM private.rpc_permission((p_request->>'branch_id')::uuid,'staff','manage');
+ WHEN p_operation='review_leave_request' THEN
+   SELECT branch_id,staff_id INTO v_branch,v_owner FROM public.leave_requests WHERE id=(p_request->>'leave_request_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501');
+   IF NOT (v_action='cancel' AND v_owner=p_actor) THEN PERFORM private.rpc_permission(v_branch,'staff','approve'); END IF;
+ WHEN p_operation='review_salary_advance' THEN
+   SELECT branch_id INTO v_branch FROM public.salary_advances WHERE id=(p_request->>'advance_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501'); PERFORM private.rpc_permission(v_branch,'payroll',CASE WHEN v_action='disburse' THEN 'pay' ELSE 'approve' END);
+ WHEN p_operation='publish_salary_statement' THEN PERFORM private.rpc_permission((p_request->>'branch_id')::uuid,'payroll','approve');
+ WHEN p_operation='record_salary_payout' THEN
+   SELECT branch_id INTO v_branch FROM public.salary_statements WHERE id=(p_request->>'salary_statement_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501'); PERFORM private.rpc_permission(v_branch,'payroll','pay');
+ WHEN p_operation='record_salary_advance_repayment' THEN
+   SELECT branch_id INTO v_branch FROM public.salary_advances WHERE id=(p_request->>'advance_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501'); PERFORM private.rpc_permission(v_branch,'payroll','pay');
+ WHEN p_operation='submit_privacy_request' THEN PERFORM private.rpc_fresh_otp(p_actor);
+ WHEN p_operation='review_privacy_request' THEN PERFORM private.rpc_permission(NULL,'privacy','approve');
+ WHEN p_operation='save_access_role' THEN PERFORM private.rpc_permission(NULL,'permissions','manage_access'); PERFORM private.rpc_permission(NULL,'staff_accounts','manage_access');
+ WHEN p_operation='record_inventory_movement' THEN
+   SELECT branch_id INTO v_branch FROM public.inventory_items WHERE id=(p_request->>'inventory_item_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501'); PERFORM private.rpc_permission(v_branch,'inventory','manage');
+ WHEN p_operation='update_expense_status' THEN
+   SELECT branch_id,requested_by INTO v_branch,v_owner FROM public.expenses WHERE id=(p_request->>'expense_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501');
+   IF v_action='submit' THEN PERFORM private.rpc_require(v_owner=p_actor,'requester_required','42501'); PERFORM private.rpc_permission(v_branch,'expenses','manage');
+   ELSE PERFORM private.rpc_permission(v_branch,'expenses',CASE WHEN v_action='pay' THEN 'pay' ELSE 'approve' END); END IF;
+ WHEN p_operation='generate_franchise_royalty_statement' THEN PERFORM private.rpc_permission((p_request->>'branch_id')::uuid,'franchise','approve');
+ WHEN p_operation='record_franchise_royalty_receipt' THEN
+   SELECT branch_id INTO v_branch FROM public.franchise_royalty_statements WHERE id=(p_request->>'statement_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501'); PERFORM private.rpc_permission(v_branch,'franchise','pay');
+ WHEN p_operation='reconcile_rider_receipt' THEN
+   SELECT branch_id INTO v_branch FROM public.payments WHERE id=(p_request->>'payment_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501'); PERFORM private.rpc_permission(v_branch,'payments','reconcile');
+ WHEN p_operation='review_referral_reward' THEN
+   SELECT branch_id INTO v_branch FROM public.referrals WHERE id=(p_request->>'referral_id')::uuid;
+   PERFORM private.rpc_require(FOUND,'record_unavailable','42501'); PERFORM private.rpc_permission(v_branch,'offers','approve');
+ WHEN p_operation='list_audit_events' THEN
+   PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.staff_memberships m WHERE m.profile_id=p_actor AND private.has_permission(m.branch_id,'audit',CASE WHEN p_request->>'action'='export' THEN 'export' ELSE 'view' END)),'permission_denied','42501');
+ ELSE PERFORM private.rpc_require(false,'unknown_operation');
+ END CASE;
+END $$;
+
+CREATE FUNCTION private.rpc_orders(p_operation text,p_request jsonb,p_actor uuid,p_request_id uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_order public.orders%ROWTYPE; v_f public.order_fulfillments%ROWTYPE; v_slot public.branch_booking_slots%ROWTYPE; v_branch public.branches%ROWTYPE;
+ v_customer public.profiles%ROWTYPE; v_terms public.staff_employment_terms%ROWTYPE; v_account uuid; v_id uuid; v_quote jsonb; v_item jsonb; v_old text; v_new text;
+ v_action text=p_request->>'action'; v_reason text; v_customer_id uuid; v_staff uuid; v_count integer; v_policy jsonb; v_line public.order_items%ROWTYPE;
+ v_sub bigint=0; v_discount bigint=0; v_tax bigint=0; v_amount bigint; v_quantity numeric; v_position integer; v_discount_used bigint=0;v_gross_seen bigint=0; v_number text;
+ v_quote_request jsonb;v_new_address public.customer_addresses%ROWTYPE;v_address_id uuid;v_lines jsonb='[]'::jsonb; v_invoice public.invoices%ROWTYPE; v_settings public.organization_settings%ROWTYPE; v_contact jsonb; v_source text;
+BEGIN
+ IF p_operation='quote_order' THEN RETURN private.rpc_quote(p_request,p_actor);
+ ELSIF p_operation='lookup_customer_for_order' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['branch_id','phone_e164']);
+   PERFORM private.rpc_require(p_request->>'phone_e164' ~ '^\+[1-9][0-9]{7,14}$','invalid_phone');
+   SELECT count(*) INTO v_count FROM public.profiles p JOIN public.customer_branch_accounts a ON a.customer_id=p.id
+     WHERE a.branch_id=(p_request->>'branch_id')::uuid AND p.phone_e164=p_request->>'phone_e164' AND p.status='active' AND a.status='active';
+   PERFORM private.rpc_require(v_count<=1,'ambiguous_customer_contact','23514');
+   SELECT jsonb_build_object('customer_id',p.id,'full_name',p.full_name,'phone_e164',p.phone_e164,'email',p.email,'branch_id',a.branch_id,'segment',a.segment)
+     INTO v_quote FROM public.profiles p JOIN public.customer_branch_accounts a ON a.customer_id=p.id
+     WHERE a.branch_id=(p_request->>'branch_id')::uuid AND p.phone_e164=p_request->>'phone_e164' AND p.status='active' AND a.status='active';
+   RETURN jsonb_build_object('customer',v_quote);
+ ELSIF p_operation='place_order' THEN
+   SELECT * INTO v_branch FROM public.branches WHERE id=(p_request->>'branch_id')::uuid FOR SHARE;
+   PERFORM private.rpc_require(FOUND AND v_branch.is_active,'branch_unavailable','55000');
+   v_quote_request=p_request;
+   IF p_request ? 'new_customer' THEN
+     PERFORM private.rpc_require(p_request->>'customer_id' IS NULL AND p_request->'contact' IS NULL,'new_customer_cannot_override_existing_customer');
+     PERFORM private.rpc_keys(p_request->'new_customer',ARRAY['full_name','phone_e164','email']);
+     PERFORM private.rpc_require(length(btrim(p_request->'new_customer'->>'full_name')) BETWEEN 2 AND 160 AND p_request->'new_customer'->>'phone_e164' ~ '^\+[1-9][0-9]{7,14}$','complete_new_customer_contact_required');
+     PERFORM pg_advisory_xact_lock(hashtextextended('customer-contact:'||v_branch.id::text||':'||(p_request->'new_customer'->>'phone_e164'),0));
+     PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.profiles p JOIN public.customer_branch_accounts a ON a.customer_id=p.id WHERE a.branch_id=v_branch.id AND p.phone_e164=p_request->'new_customer'->>'phone_e164' AND p.status='active'),'existing_customer_requires_customer_id');
+     INSERT INTO public.profiles(full_name,phone_e164,email) VALUES(btrim(p_request->'new_customer'->>'full_name'),p_request->'new_customer'->>'phone_e164',p_request->'new_customer'->>'email') RETURNING id INTO v_customer_id;
+     v_quote_request=(p_request-ARRAY['new_customer','new_address'])||jsonb_build_object('customer_id',v_customer_id);
+     IF p_request->>'handover_mode'='doorstep' THEN
+       PERFORM private.rpc_keys(p_request->'new_address',ARRAY['label','recipient_name','phone_e164','address_line','building','street','locality','city','state','postal_code','country_code','landmark','latitude','longitude']);
+       v_new_address=jsonb_populate_record(NULL::public.customer_addresses,p_request->'new_address');
+       INSERT INTO public.customer_addresses(customer_id,label,recipient_name,phone_e164,address_line,building,street,locality,city,state,postal_code,country_code,landmark,latitude,longitude,is_default,created_by,updated_by)
+       VALUES(v_customer_id,v_new_address.label,v_new_address.recipient_name,v_new_address.phone_e164,v_new_address.address_line,coalesce(v_new_address.building,''),coalesce(v_new_address.street,''),v_new_address.locality,v_new_address.city,v_new_address.state,v_new_address.postal_code,v_new_address.country_code,v_new_address.landmark,v_new_address.latitude,v_new_address.longitude,true,p_actor,p_actor) RETURNING id INTO v_address_id;
+       v_quote_request=v_quote_request||jsonb_build_object('address_id',v_address_id);
+     END IF;
+   ELSE v_customer_id=coalesce((p_request->>'customer_id')::uuid,p_actor); END IF;
+   PERFORM 1 FROM public.profiles WHERE id=v_customer_id AND status='active' AND merged_into_profile_id IS NULL FOR UPDATE;
+   PERFORM private.rpc_require(FOUND,'customer_unavailable','42501');
+   INSERT INTO public.customer_branch_accounts(customer_id,branch_id,joined_on,created_by)
+     VALUES(v_customer_id,v_branch.id,(now() AT TIME ZONE v_branch.timezone)::date,p_actor) ON CONFLICT(customer_id,branch_id) DO NOTHING;
+   PERFORM private.rpc_lock_customer(v_customer_id,v_branch.id);
+   v_quote=private.rpc_quote(v_quote_request,p_actor);
+   SELECT id INTO v_account FROM public.customer_branch_accounts WHERE customer_id=v_customer_id AND branch_id=v_branch.id;
+   SELECT * INTO v_customer FROM public.profiles WHERE id=v_customer_id;
+   v_contact=p_request->'contact';
+   IF v_contact IS NOT NULL THEN
+     PERFORM private.rpc_keys(v_contact,ARRAY['full_name','phone_e164','email']);
+     PERFORM private.rpc_require(v_customer_id=p_actor AND length(btrim(v_contact->>'full_name')) BETWEEN 2 AND 160 AND v_contact->>'phone_e164' ~ '^\+[1-9][0-9]{7,14}$','invalid_customer_contact');
+   ELSE v_contact=jsonb_build_object('full_name',v_customer.full_name,'phone_e164',v_customer.phone_e164,'email',v_customer.email); END IF;
+   PERFORM private.rpc_require(length(btrim(v_contact->>'full_name'))>=2 AND v_contact->>'phone_e164' ~ '^\+[1-9][0-9]{7,14}$','customer_contact_required');
+   PERFORM private.rpc_require((p_request->>'bag_count')::integer BETWEEN 1 AND 1000,'invalid_bag_count');
+   v_source=p_request->>'source_application'; PERFORM private.rpc_require(v_source IN ('customer','partner','website','admin','crm'),'source_application_required');
+   v_id=gen_random_uuid();
+   INSERT INTO public.orders(id,order_number,customer_id,branch_id,customer_branch_account_id,created_by,source_application,handover_mode,customer_snapshot,pickup_address_snapshot,delivery_address_snapshot,branch_snapshot,instructions,expected_ready_at,requested_ready_at,coupon_id,coupon_snapshot,currency,bag_count,manual_discount_type,manual_discount_amount_paise,manual_discount_rate_bps,manual_discount_reason,manual_discount_authorized_by)
+   VALUES(v_id,'ZP-'||replace(v_id::text,'-',''),v_customer_id,v_branch.id,v_account,p_actor,v_source,p_request->>'handover_mode',v_contact,
+     v_quote->'address_snapshot',v_quote->'address_snapshot',jsonb_build_object('id',v_branch.id,'code',v_branch.code,'name',v_branch.name,'address',v_branch.address,'phone_e164',v_branch.phone_e164,'gstin',v_branch.gstin),coalesce(p_request->>'instructions',''),
+     coalesce((p_request->>'requested_ready_at')::timestamptz,(v_quote->>'earliest_ready_at')::timestamptz),(p_request->>'requested_ready_at')::timestamptz,(v_quote->'coupon'->>'id')::uuid,v_quote->'coupon',v_quote->>'currency',(p_request->>'bag_count')::integer,
+     p_request->>'manual_discount_type',(p_request->>'manual_discount_amount_paise')::bigint,(p_request->>'manual_discount_rate_bps')::integer,p_request->>'manual_discount_reason',CASE WHEN p_request->>'manual_discount_type' IS NOT NULL THEN p_actor END);
+   FOR v_item IN SELECT value FROM jsonb_array_elements(v_quote->'items') LOOP
+     INSERT INTO public.order_items(order_id,catalog_item_id,price_id,line_type,description,catalog_code_snapshot,billing_unit,estimated_quantity,unit_price_paise,tax_rate_bps,amount_paise,position)
+     VALUES(v_id,(v_item->>'catalog_item_id')::uuid,(v_item->>'price_id')::uuid,v_item->>'line_type',v_item->>'description',v_item->>'code',v_item->>'billing_unit',(v_item->>'quantity')::numeric,(v_item->>'unit_price_paise')::bigint,(v_item->>'tax_rate_bps')::integer,(v_item->>'amount_paise')::bigint,(v_item->>'position')::integer);
+   END LOOP;
+   SELECT coalesce(max(position),0)+1 INTO v_position FROM public.order_items WHERE order_id=v_id;
+   IF (v_quote->>'discount_paise')::bigint>0 THEN
+     INSERT INTO public.order_items(order_id,line_type,description,estimated_quantity,unit_price_paise,tax_rate_bps,amount_paise,position) VALUES(v_id,'discount','Order discount',1,0,0,-(v_quote->>'discount_paise')::bigint,v_position);v_position=v_position+1;
+   END IF;
+   IF (v_quote->>'tax_paise')::bigint>0 THEN
+     INSERT INTO public.order_items(order_id,line_type,description,estimated_quantity,unit_price_paise,tax_rate_bps,amount_paise,position) VALUES(v_id,'tax','Tax',1,0,0,(v_quote->>'tax_paise')::bigint,v_position);
+   END IF;
+   INSERT INTO public.order_fulfillments(order_id,branch_id,type,attempt_number,booking_slot_id,scheduled_start,scheduled_end)
+     VALUES(v_id,v_branch.id,CASE p_request->>'handover_mode' WHEN 'doorstep' THEN 'pickup' ELSE 'counter_drop_off' END,1,(v_quote->>'booking_slot_id')::uuid,(v_quote->>'scheduled_start')::timestamptz,(v_quote->>'scheduled_end')::timestamptz);
+   PERFORM private.rpc_event(v_id,NULL,p_actor,p_request_id,'order_placed',NULL,'placed');
+   RETURN jsonb_build_object('order_id',v_id,'order_number','ZP-'||replace(v_id::text,'-',''),'version',1,'total_paise',(v_quote->>'total_paise')::bigint);
+ ELSIF p_operation='assign_order_fulfillment' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['order_id','fulfillment_id','type','booking_slot_id','assigned_staff_id','expected_order_version','expected_version','expected_assignment_version','reason']);
+   SELECT * INTO v_order FROM public.orders WHERE id=(p_request->>'order_id')::uuid;
+   PERFORM private.rpc_lock_customer(v_order.customer_id,v_order.branch_id);
+   SELECT * INTO v_order FROM public.orders WHERE id=v_order.id FOR UPDATE;
+   PERFORM private.rpc_version((p_request->>'expected_order_version')::bigint,v_order.version);
+   SELECT * INTO v_branch FROM public.branches WHERE id=v_order.branch_id FOR SHARE;
+   PERFORM private.rpc_require(v_branch.is_active AND v_order.handover_mode='doorstep' AND v_order.processing_status<>'cancelled','order_not_assignable');
+   v_new=p_request->>'type';v_staff=(p_request->>'assigned_staff_id')::uuid;
+   PERFORM 1 FROM public.profiles WHERE id=v_staff FOR UPDATE;
+   SELECT * INTO v_terms FROM public.staff_employment_terms WHERE staff_id=v_staff AND branch_id=v_order.branch_id AND employment_status='active' AND effective_from<=now() AND (effective_until IS NULL OR effective_until>now()) FOR SHARE;
+   PERFORM private.rpc_require(FOUND AND v_terms.rider_availability='available' AND v_terms.rider_capacity IS NOT NULL AND private.is_active_staff(v_staff,v_order.branch_id),'rider_unavailable');
+   PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.staff_memberships m JOIN public.access_role_permissions g ON g.role_id=m.role_id WHERE m.profile_id=v_staff AND m.branch_id=v_order.branch_id AND m.is_active AND m.starts_at<=now() AND (m.ends_at IS NULL OR m.ends_at>now()) AND g.workspace='partner' AND g.module='delivery' AND g.action='manage'),'rider_delivery_permission_required');
+   PERFORM private.rpc_require((v_new='pickup' AND v_order.processing_status IN ('placed','confirmed','scheduled')) OR (v_new='delivery' AND v_order.processing_status IN ('ready','out_for_delivery')),'invalid_assignment_stage');
+   SELECT * INTO v_f FROM public.order_fulfillments WHERE id=(p_request->>'fulfillment_id')::uuid AND order_id=v_order.id AND type=v_new FOR UPDATE;
+   IF p_request->>'fulfillment_id' IS NOT NULL THEN
+     PERFORM private.rpc_require(FOUND AND v_f.status IN ('pending','accepted') AND v_f.customer_verified_at IS NULL,'fulfillment_not_reassignable');
+     PERFORM private.rpc_version((p_request->>'expected_version')::bigint,v_f.version);
+     PERFORM private.rpc_require((p_request->>'expected_assignment_version')::bigint=v_f.assignment_version,'stale_assignment_version','40001');
+   ELSE PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.order_fulfillments WHERE order_id=v_order.id AND type=v_new AND status IN ('pending','accepted','on_the_way','arrived','customer_handover')),'active_fulfillment_exists','23514'); END IF;
+   SELECT * INTO v_slot FROM public.branch_booking_slots WHERE id=(p_request->>'booking_slot_id')::uuid AND branch_id=v_order.branch_id AND fulfillment_type=v_new FOR UPDATE;
+   PERFORM private.rpc_require(FOUND AND v_slot.is_active AND v_slot.cutoff_at>now() AND v_slot.starts_at>now(),'dispatch_slot_unavailable');
+   PERFORM private.rpc_require(v_branch.dispatch_horizon_days IS NOT NULL,'policy_not_configured:branch.dispatch_horizon_days','55000');
+   PERFORM private.rpc_require((v_slot.starts_at AT TIME ZONE v_branch.timezone)::date<=(now() AT TIME ZONE v_branch.timezone)::date+v_branch.dispatch_horizon_days,'dispatch_horizon_exceeded');
+   PERFORM private.rpc_business_hours(v_branch,v_slot.starts_at,v_slot.ends_at);
+   SELECT count(*) INTO v_count FROM public.order_fulfillments WHERE assigned_staff_id=v_staff AND status IN ('pending','accepted','on_the_way','arrived','customer_handover') AND id IS DISTINCT FROM v_f.id;
+   PERFORM private.rpc_require(v_count<v_terms.rider_capacity,'rider_capacity_exceeded','23514');
+   SELECT count(*) INTO v_count FROM public.order_fulfillments WHERE booking_slot_id=v_slot.id AND status NOT IN ('cancelled','rejected','failed','rescheduled') AND id IS DISTINCT FROM v_f.id;
+   PERFORM private.rpc_require(v_count<v_slot.capacity,'dispatch_slot_full','23514');
+   IF v_f.id IS NULL THEN
+     INSERT INTO public.order_fulfillments(order_id,branch_id,type,attempt_number,booking_slot_id,scheduled_start,scheduled_end,assigned_staff_id)
+       VALUES(v_order.id,v_order.branch_id,v_new,(SELECT coalesce(max(attempt_number),0)+1 FROM public.order_fulfillments WHERE order_id=v_order.id AND type=v_new),v_slot.id,v_slot.starts_at,v_slot.ends_at,v_staff) RETURNING * INTO v_f;
+   ELSE
+     v_reason=private.rpc_reason(p_request->>'reason');
+     UPDATE private.handover_challenges SET invalidated_at=now() WHERE fulfillment_id=v_f.id AND consumed_at IS NULL AND invalidated_at IS NULL;
+     UPDATE public.order_fulfillments SET assigned_staff_id=v_staff,assignment_version=assignment_version+1,status='pending',rider_response_status='pending',responded_at=NULL,response_reason=NULL,accepted_at=NULL,arrived_at=NULL,booking_slot_id=v_slot.id,scheduled_start=v_slot.starts_at,scheduled_end=v_slot.ends_at WHERE id=v_f.id RETURNING * INTO v_f;
+   END IF;
+   PERFORM private.rpc_event(v_order.id,v_f.id,p_actor,p_request_id,'fulfillment_assigned',NULL,'pending',jsonb_build_object('scheduled_start',v_slot.starts_at));
+   RETURN jsonb_build_object('fulfillment_id',v_f.id,'version',v_f.version,'assignment_version',v_f.assignment_version,'branch_id',v_order.branch_id);
+ ELSIF p_operation='update_order_fulfillment' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['fulfillment_id','action','expected_version','expected_assignment_version','reason','booking_slot_id']);
+   SELECT o.* INTO v_order FROM public.orders o JOIN public.order_fulfillments f ON f.order_id=o.id WHERE f.id=(p_request->>'fulfillment_id')::uuid;
+   PERFORM private.rpc_lock_customer(v_order.customer_id,v_order.branch_id);
+   SELECT * INTO v_order FROM public.orders WHERE id=v_order.id FOR UPDATE;
+   SELECT * INTO v_f FROM public.order_fulfillments WHERE id=(p_request->>'fulfillment_id')::uuid FOR UPDATE;
+   PERFORM private.rpc_authorize(p_operation,p_request,p_actor);
+   PERFORM private.rpc_version((p_request->>'expected_version')::bigint,v_f.version);
+   PERFORM private.rpc_require((p_request->>'expected_assignment_version')::bigint=v_f.assignment_version,'stale_assignment_version','40001');
+   PERFORM private.rpc_require(v_f.type IN ('pickup','delivery') AND v_order.processing_status<>'cancelled' AND v_f.completed_at IS NULL,'fulfillment_unavailable');
+   v_old=v_f.status;
+   CASE v_action
+   WHEN 'accept' THEN
+     PERFORM private.rpc_require(v_f.status='pending' AND v_f.assigned_staff_id IS NOT NULL,'accept_requires_pending_assignment');
+     UPDATE public.order_fulfillments SET status='accepted',rider_response_status='accepted',responded_at=now(),accepted_at=now() WHERE id=v_f.id;
+   WHEN 'reject' THEN
+     v_reason=private.rpc_reason(p_request->>'reason');PERFORM private.rpc_require(v_f.status='pending','reject_requires_pending_assignment');
+     UPDATE public.order_fulfillments SET status='rejected',rider_response_status='rejected',responded_at=now(),response_reason=v_reason,outcome_reason=v_reason WHERE id=v_f.id;
+   WHEN 'start' THEN
+     PERFORM private.rpc_require(v_f.status='accepted' AND v_f.scheduled_start<=now(),'route_not_ready_to_start');
+     UPDATE public.order_fulfillments SET status='on_the_way' WHERE id=v_f.id;
+     IF v_f.type='delivery' THEN PERFORM private.rpc_require(v_order.processing_status IN ('ready','out_for_delivery'),'delivery_requires_ready_order'); UPDATE public.orders SET processing_status='out_for_delivery' WHERE id=v_order.id; END IF;
+   WHEN 'arrive' THEN
+     PERFORM private.rpc_require(v_f.status='on_the_way','arrival_requires_started_route');UPDATE public.order_fulfillments SET status='arrived',arrived_at=now() WHERE id=v_f.id;
+   WHEN 'fail' THEN
+     v_reason=private.rpc_reason(p_request->>'reason');PERFORM private.rpc_require(v_f.status IN ('pending','accepted','on_the_way','arrived') AND v_f.customer_verified_at IS NULL,'verified_handover_cannot_fail');
+     UPDATE public.order_fulfillments SET status='failed',outcome_reason=v_reason WHERE id=v_f.id;
+   WHEN 'reschedule' THEN
+     v_reason=private.rpc_reason(p_request->>'reason');PERFORM private.rpc_require(v_f.status IN ('pending','accepted','on_the_way','arrived') AND v_f.customer_verified_at IS NULL,'verified_handover_cannot_reschedule');
+     SELECT * INTO v_branch FROM public.branches WHERE id=v_order.branch_id FOR SHARE;
+     SELECT * INTO v_slot FROM public.branch_booking_slots WHERE id=(p_request->>'booking_slot_id')::uuid AND branch_id=v_order.branch_id AND fulfillment_type=v_f.type FOR UPDATE;
+     PERFORM private.rpc_require(FOUND AND v_slot.is_active AND v_slot.starts_at>now() AND v_slot.cutoff_at>now(),'reschedule_slot_unavailable');
+     PERFORM private.rpc_require(v_branch.dispatch_horizon_days IS NOT NULL AND (v_slot.starts_at AT TIME ZONE v_branch.timezone)::date<=(now() AT TIME ZONE v_branch.timezone)::date+v_branch.dispatch_horizon_days,'dispatch_horizon_unavailable','55000');
+     PERFORM private.rpc_business_hours(v_branch,v_slot.starts_at,v_slot.ends_at);
+     SELECT count(*) INTO v_count FROM public.order_fulfillments WHERE booking_slot_id=v_slot.id AND status NOT IN ('cancelled','rejected','failed','rescheduled') AND id<>v_f.id;
+     PERFORM private.rpc_require(v_count<v_slot.capacity,'reschedule_slot_full','23514');
+     UPDATE public.order_fulfillments SET status='rescheduled',outcome_reason=v_reason WHERE id=v_f.id;
+     INSERT INTO public.order_fulfillments(order_id,branch_id,type,attempt_number,booking_slot_id,scheduled_start,scheduled_end,replaces_fulfillment_id)
+       VALUES(v_order.id,v_order.branch_id,v_f.type,(SELECT max(attempt_number)+1 FROM public.order_fulfillments WHERE order_id=v_order.id AND type=v_f.type),v_slot.id,v_slot.starts_at,v_slot.ends_at,v_f.id) RETURNING id INTO v_id;
+   WHEN 'branch_receive' THEN
+     PERFORM private.rpc_require(v_f.type='pickup' AND v_f.status='customer_handover' AND v_f.customer_verified_at IS NOT NULL,'verified_pickup_handover_required','55000');
+     PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.order_attachments a JOIN storage.objects s ON s.bucket_id='order-evidence' AND s.name=a.storage_path WHERE a.fulfillment_id=v_f.id AND a.purpose='pickup_photo' AND a.source='camera' AND a.status='approved' AND a.verified_at IS NOT NULL),'verified_pickup_photo_required','55000');
+     UPDATE public.order_fulfillments SET status='completed',branch_received_at=now(),completed_at=now() WHERE id=v_f.id;
+     UPDATE public.orders SET processing_status='received' WHERE id=v_order.id;
+   WHEN 'complete' THEN
+     PERFORM private.rpc_require(v_f.type='delivery' AND v_f.status='customer_handover' AND v_f.customer_verified_at IS NOT NULL,'verified_customer_handover_required','55000');
+     PERFORM private.rpc_allow_due_handover(v_order.id,p_request->>'reason');
+     UPDATE public.order_fulfillments SET status='completed',completed_at=now() WHERE id=v_f.id;
+     UPDATE public.orders SET processing_status='delivered' WHERE id=v_order.id;
+   ELSE PERFORM private.rpc_require(false,'invalid_fulfillment_action'); END CASE;
+   IF v_action IN ('reject','fail','reschedule') THEN UPDATE private.handover_challenges SET invalidated_at=now() WHERE fulfillment_id=v_f.id AND consumed_at IS NULL AND invalidated_at IS NULL; END IF;
+   SELECT * INTO v_f FROM public.order_fulfillments WHERE id=v_f.id;
+   PERFORM private.rpc_event(v_order.id,v_f.id,p_actor,p_request_id,'fulfillment_'||v_action,v_old,v_f.status,jsonb_build_object('replacement_id',v_id));
+   RETURN jsonb_build_object('fulfillment_id',v_f.id,'status',v_f.status,'version',v_f.version,'assignment_version',v_f.assignment_version,'replacement_id',v_id,'branch_id',v_order.branch_id);
+ ELSIF p_operation='update_order_processing' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['order_id','action','expected_version','reason','counter_handover_confirmed']);
+   SELECT * INTO v_order FROM public.orders WHERE id=(p_request->>'order_id')::uuid;
+   PERFORM private.rpc_lock_customer(v_order.customer_id,v_order.branch_id);
+   SELECT * INTO v_order FROM public.orders WHERE id=v_order.id FOR UPDATE;
+   PERFORM private.rpc_version((p_request->>'expected_version')::bigint,v_order.version);v_old=v_order.processing_status;
+   CASE v_action
+   WHEN 'confirm' THEN PERFORM private.rpc_require(v_old='placed','invalid_processing_transition');v_new='confirmed';
+   WHEN 'receive' THEN
+     PERFORM private.rpc_require(v_order.handover_mode='counter' AND v_old IN ('placed','confirmed'),'counter_receipt_required');v_new='received';
+     UPDATE public.order_fulfillments SET status='completed',completed_at=now() WHERE order_id=v_order.id AND type='counter_drop_off' AND status='pending';
+   WHEN 'start_cleaning' THEN PERFORM private.rpc_require(v_old='received','invalid_processing_transition');v_new='cleaning';
+   WHEN 'quality_check' THEN PERFORM private.rpc_require(v_old='cleaning','invalid_processing_transition');v_new='quality_check';
+   WHEN 'ready' THEN PERFORM private.rpc_require(v_old='quality_check','invalid_processing_transition');v_new='ready';
+   WHEN 'dispatch' THEN
+     PERFORM private.rpc_require(v_order.handover_mode='doorstep' AND v_old='ready' AND EXISTS(SELECT 1 FROM public.order_fulfillments WHERE order_id=v_order.id AND type='delivery' AND status IN ('on_the_way','arrived','customer_handover')),'active_delivery_required');v_new='out_for_delivery';
+   WHEN 'complete_counter' THEN
+     PERFORM private.rpc_require(v_order.handover_mode='counter' AND v_old='ready' AND p_request->>'counter_handover_confirmed'='true','counter_handover_confirmation_required');
+     PERFORM private.rpc_allow_due_handover(v_order.id,p_request->>'reason');v_new='delivered';
+     INSERT INTO public.order_fulfillments(order_id,branch_id,type,attempt_number,scheduled_start,scheduled_end,status,completed_at)
+       VALUES(v_order.id,v_order.branch_id,'counter_collection',1,now(),now()+interval '1 second','completed',now());
+   WHEN 'cancel' THEN
+     v_reason=private.rpc_reason(p_request->>'reason');SELECT cancellation_refund_policy INTO v_policy FROM public.organization_settings WHERE singleton;
+     PERFORM private.rpc_require(jsonb_typeof(v_policy)='object' AND jsonb_typeof(v_policy->'allowed_statuses')='array','policy_not_configured:cancellation','55000');
+     PERFORM private.rpc_require(v_policy->>'refund_mode'='manual','automatic_refund_service_not_available','55000');
+     PERFORM private.rpc_require(v_old IN ('placed','confirmed','scheduled') AND v_policy->'allowed_statuses' ? v_old AND NOT EXISTS(SELECT 1 FROM public.order_fulfillments WHERE order_id=v_order.id AND customer_verified_at IS NOT NULL),'order_cannot_be_cancelled');
+     FOR v_invoice IN SELECT * FROM public.invoices WHERE order_id=v_order.id AND status='issued' AND document_type='invoice' ORDER BY id FOR UPDATE LOOP
+       IF v_invoice.total_paise>coalesce((SELECT sum(total_paise) FROM public.invoices WHERE related_invoice_id=v_invoice.id AND status='issued' AND document_type='credit_note'),0) THEN PERFORM private.rpc_full_credit_note(v_invoice.id,p_actor,v_reason); END IF;
+     END LOOP;
+     UPDATE public.invoices SET status='void',voided_at=now(),voided_by=p_actor,void_reason=v_reason WHERE order_id=v_order.id AND status='draft';
+     UPDATE public.order_fulfillments SET status='cancelled',outcome_reason=v_reason WHERE order_id=v_order.id AND status IN ('pending','accepted','on_the_way','arrived');
+     UPDATE private.handover_challenges SET invalidated_at=now() WHERE fulfillment_id IN (SELECT id FROM public.order_fulfillments WHERE order_id=v_order.id) AND consumed_at IS NULL AND invalidated_at IS NULL;
+     UPDATE public.orders SET cancelled_at=now(),cancellation_reason=v_reason,wallet_reserved_paise=0,wallet_reserved_until=NULL WHERE id=v_order.id;v_new='cancelled';
+   ELSE PERFORM private.rpc_require(false,'invalid_processing_action'); END CASE;
+   UPDATE public.orders SET processing_status=v_new WHERE id=v_order.id RETURNING * INTO v_order;
+   PERFORM private.rpc_event(v_order.id,NULL,p_actor,p_request_id,'processing_'||v_action,v_old,v_new);
+   RETURN jsonb_build_object('order_id',v_order.id,'status',v_new,'version',v_order.version,'branch_id',v_order.branch_id,'refund_handling',CASE WHEN v_action='cancel' THEN 'separate_manual_refund_required_if_paid' END);
+ ELSIF p_operation='finalize_order_invoice' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['order_id','action','expected_version','quantities','reason','invoice_id']);
+   SELECT * INTO v_order FROM public.orders WHERE id=(p_request->>'order_id')::uuid;
+   PERFORM private.rpc_lock_customer(v_order.customer_id,v_order.branch_id);
+   SELECT * INTO v_order FROM public.orders WHERE id=v_order.id FOR UPDATE;
+   PERFORM private.rpc_version((p_request->>'expected_version')::bigint,v_order.version);
+   IF v_action='full_credit_note' THEN
+     PERFORM private.rpc_permission(v_order.branch_id,'payments','refund');v_reason=private.rpc_reason(p_request->>'reason');
+     PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.invoices WHERE id=(p_request->>'invoice_id')::uuid AND order_id=v_order.id),'invoice_unavailable','42501');
+     v_id=private.rpc_full_credit_note((p_request->>'invoice_id')::uuid,p_actor,v_reason);
+     RETURN jsonb_build_object('invoice_id',v_id,'order_id',v_order.id,'document_type','credit_note','branch_id',v_order.branch_id);
+   END IF;
+   PERFORM private.rpc_require(v_action='issue' AND v_order.processing_status<>'cancelled' AND v_order.pricing_status<>'finalized','invoice_already_finalized');
+   v_policy=private.rpc_policy('invoicing');PERFORM private.rpc_require(v_policy->>'tax_mode'='exclusive' AND v_policy->>'rounding'='half_up_paise','unsupported_or_missing_invoice_policy','55000');
+   SELECT * INTO v_settings FROM public.organization_settings WHERE singleton FOR SHARE; SELECT * INTO v_branch FROM public.branches WHERE id=v_order.branch_id FOR SHARE;
+   PERFORM private.rpc_require(v_policy ? 'require_gstin' AND (v_policy->>'require_gstin'='false' OR v_branch.gstin IS NOT NULL),'invoice_legal_details_not_configured','55000');
+   PERFORM private.rpc_require(jsonb_typeof(p_request->'quantities')='array','confirmed_quantities_required');
+   PERFORM private.rpc_require((SELECT count(*)=count(DISTINCT x->>'order_item_id') FROM jsonb_array_elements(p_request->'quantities') x),'duplicate_confirmed_item');
+   PERFORM private.rpc_require((SELECT count(*) FROM jsonb_array_elements(p_request->'quantities'))=(SELECT count(*) FROM public.order_items WHERE order_id=v_order.id AND line_type IN ('service','garment','add_on','packaging','adjustment')),'all_billable_quantities_required');
+   FOR v_item IN SELECT value FROM jsonb_array_elements(p_request->'quantities') LOOP
+     PERFORM private.rpc_keys(v_item,ARRAY['order_item_id','actual_quantity']);
+     SELECT * INTO v_line FROM public.order_items WHERE id=(v_item->>'order_item_id')::uuid AND order_id=v_order.id AND line_type IN ('service','garment','add_on','packaging','adjustment') FOR UPDATE;
+     PERFORM private.rpc_require(FOUND,'order_line_unavailable');v_quantity=(v_item->>'actual_quantity')::numeric;
+     PERFORM private.rpc_require(v_quantity>0 AND v_quantity=round(v_quantity,3) AND (v_line.billing_unit='kg' OR v_quantity=trunc(v_quantity)),'invalid_confirmed_quantity');
+     IF v_line.price_id IS NOT NULL THEN PERFORM private.rpc_require(v_quantity>=(SELECT minimum_quantity FROM public.branch_catalog_prices WHERE id=v_line.price_id),'quantity_below_agreed_minimum'); END IF;
+     IF v_line.line_type IN ('packaging','adjustment') THEN PERFORM private.rpc_require(v_quantity=v_line.estimated_quantity,'fixed_order_charge_quantity_cannot_change'); END IF;
+     v_amount=round(v_quantity*v_line.unit_price_paise)::bigint;
+     UPDATE public.order_items SET actual_quantity=v_quantity,amount_paise=v_amount WHERE id=v_line.id;
+     v_sub=v_sub+v_amount;
+   END LOOP;
+   IF v_order.coupon_id IS NOT NULL THEN
+     PERFORM private.rpc_require(v_sub>=(v_order.coupon_snapshot->>'minimum_subtotal_paise')::bigint,'final_coupon_minimum_not_met');
+     v_discount=least(v_sub,coalesce((v_order.coupon_snapshot->>'maximum_discount_paise')::bigint,v_sub),CASE v_order.coupon_snapshot->>'discount_type' WHEN 'fixed' THEN (v_order.coupon_snapshot->>'discount_amount_paise')::bigint ELSE round(v_sub::numeric*(v_order.coupon_snapshot->>'discount_rate_bps')::integer/10000)::bigint END);
+   ELSIF v_order.manual_discount_type IS NOT NULL THEN
+     v_discount=CASE v_order.manual_discount_type WHEN 'fixed' THEN v_order.manual_discount_amount_paise ELSE round(v_sub::numeric*v_order.manual_discount_rate_bps/10000)::bigint END;
+     PERFORM private.rpc_require(v_discount<=v_sub,'discount_exceeds_final_subtotal');
+   END IF;
+   SELECT count(*) INTO v_count FROM public.order_items WHERE order_id=v_order.id AND line_type IN ('service','garment','add_on','packaging','adjustment');v_position=0;
+   FOR v_line IN SELECT * FROM public.order_items WHERE order_id=v_order.id AND line_type IN ('service','garment','add_on','packaging','adjustment') ORDER BY position LOOP
+     v_position=v_position+1;v_gross_seen=v_gross_seen+v_line.amount_paise;v_amount=CASE WHEN v_sub>0 THEN floor(v_gross_seen::numeric*v_discount/v_sub)::bigint-v_discount_used ELSE 0 END;v_discount_used=v_discount_used+v_amount;
+     v_tax=v_tax+round((v_line.amount_paise-v_amount)::numeric*v_line.tax_rate_bps/10000)::bigint;
+     v_lines=v_lines||jsonb_build_array(jsonb_build_object('order_item_id',v_line.id,'description',v_line.description,'code',v_line.catalog_code_snapshot,'quantity',v_line.actual_quantity,'unit',v_line.billing_unit,'unit_price_paise',v_line.unit_price_paise,'amount_paise',v_line.amount_paise,'discount_paise',v_amount,'tax_rate_bps',v_line.tax_rate_bps,'tax_paise',round((v_line.amount_paise-v_amount)::numeric*v_line.tax_rate_bps/10000)::bigint));
+   END LOOP;
+   UPDATE public.order_items SET amount_paise=-v_discount WHERE order_id=v_order.id AND line_type='discount';
+   UPDATE public.order_items SET amount_paise=v_tax WHERE order_id=v_order.id AND line_type='tax';
+   SELECT coalesce(max(position),0)+1 INTO v_position FROM public.order_items WHERE order_id=v_order.id;
+   IF v_tax>0 AND NOT EXISTS(SELECT 1 FROM public.order_items WHERE order_id=v_order.id AND line_type='tax') THEN INSERT INTO public.order_items(order_id,line_type,description,estimated_quantity,unit_price_paise,tax_rate_bps,amount_paise,position) VALUES(v_order.id,'tax','Tax',1,0,0,v_tax,v_position); END IF;
+   v_number=private.rpc_invoice_number(v_order.branch_id,'invoice');
+   INSERT INTO public.invoices(order_id,document_type,document_number,revision,status,issued_at,issued_by,subtotal_paise,discount_paise,tax_paise,total_paise,currency,seller_snapshot,buyer_snapshot,lines_snapshot,document_footer_snapshot)
+     VALUES(v_order.id,'invoice',v_number,1,'issued',now(),p_actor,v_sub,v_discount,v_tax,v_sub-v_discount+v_tax,v_order.currency,v_order.branch_snapshot,v_order.customer_snapshot,v_lines,v_settings.invoice_footer_note) RETURNING id INTO v_id;
+   UPDATE public.orders SET pricing_status='finalized' WHERE id=v_order.id RETURNING * INTO v_order;
+   PERFORM private.rpc_event(v_order.id,NULL,p_actor,p_request_id,'invoice_issued',NULL,'issued');
+   RETURN jsonb_build_object('invoice_id',v_id,'document_number',v_number,'order_id',v_order.id,'total_paise',v_sub-v_discount+v_tax,'version',v_order.version,'branch_id',v_order.branch_id);
+ END IF;
+ PERFORM private.rpc_require(false,'unsupported_order_operation');RETURN NULL;
+END $$;
+
+CREATE FUNCTION private.rpc_finance(p_operation text,p_request jsonb,p_actor uuid,p_request_id uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_order public.orders%ROWTYPE;v_payment public.payments%ROWTYPE;v_referral public.referrals%ROWTYPE;
+ v_rules jsonb;v_policy jsonb;v_method text=p_request->>'method';v_action text=p_request->>'action';v_reason text;v_id uuid;v_customer uuid;v_branch uuid;
+ v_amount bigint=(p_request->>'amount_paise')::bigint;v_due bigint;v_total bigint;v_used bigint;v_available bigint;v_limit bigint;v_expires timestamptz;v_currency text;v_balance_type text;
+BEGIN
+ IF p_operation='record_order_payment' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['order_id','customer_id','branch_id','purpose','method','amount_paise','reference','fulfillment_id','is_deposit','expected_order_version']);
+   PERFORM private.rpc_require(v_amount>0 AND v_method IN ('cash','upi','card','bank_transfer'),'invalid_receipt');
+   IF p_request->>'purpose'='wallet_top_up' THEN
+     v_customer=(p_request->>'customer_id')::uuid;v_branch=(p_request->>'branch_id')::uuid;
+     PERFORM private.rpc_lock_customer(v_customer,v_branch);PERFORM private.rpc_wallet_rules(v_branch);
+     SELECT currency INTO v_currency FROM public.organization_settings WHERE singleton;
+     PERFORM private.rpc_require(v_currency IS NOT NULL,'policy_not_configured:organization','55000');
+   ELSE
+     PERFORM private.rpc_require(p_request->>'purpose'='order','invalid_payment_purpose');
+     SELECT * INTO v_order FROM public.orders WHERE id=(p_request->>'order_id')::uuid;
+     PERFORM private.rpc_lock_customer(v_order.customer_id,v_order.branch_id);
+     SELECT * INTO v_order FROM public.orders WHERE id=v_order.id FOR UPDATE;
+     PERFORM private.rpc_version((p_request->>'expected_order_version')::bigint,v_order.version);
+     PERFORM private.rpc_require(v_order.processing_status<>'cancelled','cancelled_order_not_payable');
+     PERFORM private.rpc_require((p_request->>'customer_id' IS NULL OR (p_request->>'customer_id')::uuid=v_order.customer_id) AND (p_request->>'branch_id' IS NULL OR (p_request->>'branch_id')::uuid=v_order.branch_id),'payment_context_mismatch');
+     v_due=private.rpc_order_balance(v_order.id);
+     PERFORM private.rpc_require(v_amount<=v_due,'payment_exceeds_order_balance','23514');
+     PERFORM private.rpc_require(v_order.pricing_status='finalized' OR p_request->>'is_deposit'='true','estimated_payment_requires_deposit_acknowledgement');
+     v_customer=v_order.customer_id;v_branch=v_order.branch_id;v_currency=v_order.currency;
+   END IF;
+   SELECT payment_policy INTO v_policy FROM public.branches WHERE id=v_branch AND is_active FOR SHARE;
+   PERFORM private.rpc_require(v_policy->>(CASE v_method WHEN 'cash' THEN 'cash_enabled' ELSE 'online_enabled' END)='true','payment_method_not_configured_or_enabled','55000');
+   IF p_request->>'fulfillment_id' IS NOT NULL THEN
+     PERFORM private.rpc_require(EXISTS(SELECT 1 FROM public.order_fulfillments f WHERE f.id=(p_request->>'fulfillment_id')::uuid AND f.order_id=v_order.id AND f.type='delivery' AND f.status IN ('on_the_way','arrived','customer_handover') AND f.assigned_staff_id IS NOT NULL),'eligible_collection_route_required');
+   END IF;
+   IF v_method<>'cash' THEN PERFORM private.rpc_require(length(btrim(p_request->>'reference')) BETWEEN 3 AND 100,'external_reference_required'); END IF;
+   INSERT INTO public.payments(customer_id,branch_id,order_id,fulfillment_id,purpose,method,status,amount_paise,currency,collected_by,recorded_by,collection_source,external_reference,normalized_external_reference,reference_scope,verified_at,idempotency_key)
+   VALUES(v_customer,v_branch,v_order.id,(p_request->>'fulfillment_id')::uuid,p_request->>'purpose',v_method,CASE v_method WHEN 'cash' THEN 'succeeded' ELSE 'pending' END,v_amount,v_currency,
+     CASE WHEN p_request->>'fulfillment_id' IS NOT NULL THEN (SELECT assigned_staff_id FROM public.order_fulfillments WHERE id=(p_request->>'fulfillment_id')::uuid) WHEN v_method='cash' THEN p_actor END,p_actor,
+     CASE WHEN p_request->>'fulfillment_id' IS NOT NULL THEN 'rider' ELSE 'counter' END,
+     p_request->>'reference',CASE WHEN p_request->>'reference' IS NOT NULL THEN regexp_replace(lower(btrim(p_request->>'reference')),'\s+','','g') END,v_branch::text||':'||v_method,
+     CASE WHEN v_method='cash' THEN now() END,p_actor::text||':'||p_request_id::text) RETURNING * INTO v_payment;
+   IF v_method='cash' THEN
+     IF v_order.id IS NOT NULL THEN INSERT INTO public.payment_allocations(payment_id,order_id,amount_paise,allocation_type) VALUES(v_payment.id,v_order.id,v_amount,'payment');
+     ELSE INSERT INTO public.customer_balance_entries(customer_id,branch_id,balance_type,entry_type,amount_paise,currency,payment_id,description,recorded_by,reason,idempotency_key)
+       VALUES(v_customer,v_branch,'wallet','top_up',v_amount,v_currency,v_payment.id,'Cash wallet top-up',p_actor,'Authorized cash top-up',p_actor::text||':'||p_request_id::text); END IF;
+   END IF;
+   IF v_order.id IS NOT NULL THEN PERFORM private.rpc_event(v_order.id,(p_request->>'fulfillment_id')::uuid,p_actor,p_request_id,'payment_recorded',NULL,v_payment.status); END IF;
+   RETURN jsonb_build_object('payment_id',v_payment.id,'status',v_payment.status,'amount_paise',v_amount,'settlement_blocked',v_method<>'cash','branch_id',v_branch);
+ ELSIF p_operation='allocate_customer_wallet' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['order_id','action','amount_paise','expected_order_version','wallet_authorization_reference']);
+   SELECT * INTO v_order FROM public.orders WHERE id=(p_request->>'order_id')::uuid;
+   PERFORM private.rpc_lock_customer(v_order.customer_id,v_order.branch_id);
+   SELECT * INTO v_order FROM public.orders WHERE id=v_order.id FOR UPDATE;
+   PERFORM private.rpc_version((p_request->>'expected_order_version')::bigint,v_order.version);
+   IF v_action='release' THEN
+     UPDATE public.orders SET wallet_reserved_paise=0,wallet_reserved_until=NULL,wallet_authorization_reference=NULL WHERE id=v_order.id RETURNING * INTO v_order;
+     RETURN jsonb_build_object('order_id',v_order.id,'version',v_order.version,'reserved_paise',0,'branch_id',v_order.branch_id);
+   END IF;
+   PERFORM private.rpc_require(v_order.processing_status<>'cancelled' AND v_amount>0,'invalid_wallet_operation');
+   v_rules=private.rpc_wallet_rules(v_order.branch_id);v_policy=private.rpc_policy('wallet');
+   IF v_rules->>'clear_dues_before_wallet'='true' THEN
+     PERFORM private.rpc_require(coalesce((SELECT sum(amount_paise) FROM public.customer_balance_entries WHERE customer_id=v_order.customer_id AND branch_id=v_order.branch_id AND balance_type='wallet_dues' AND currency=v_order.currency),0)=0,'clear_wallet_dues_first');
+   END IF;
+   IF EXISTS(SELECT 1 FROM public.invoices WHERE order_id=v_order.id AND document_type='invoice' AND status='issued') THEN
+     SELECT coalesce(sum(CASE document_type WHEN 'credit_note' THEN -total_paise ELSE total_paise END),0) INTO v_total FROM public.invoices WHERE order_id=v_order.id AND status='issued';
+   ELSE SELECT coalesce(sum(amount_paise),0) INTO v_total FROM public.order_items WHERE order_id=v_order.id; END IF;
+   PERFORM private.rpc_require(v_total>=(v_rules->>'wallet_minimum_order_paise')::bigint,'wallet_minimum_order_not_met');
+   SELECT coalesce(sum(CASE WHEN p.purpose='order' AND p.method='wallet' THEN a.amount_paise WHEN p.purpose='refund' AND original.method='wallet' THEN -a.amount_paise ELSE 0 END),0)
+     INTO v_used FROM public.payment_allocations a JOIN public.payments p ON p.id=a.payment_id LEFT JOIN public.payments original ON original.id=p.original_payment_id
+     WHERE a.order_id=v_order.id AND p.status='succeeded';
+   v_limit=greatest(floor(v_total::numeric*(v_rules->>'wallet_percent_bps')::integer/10000)::bigint-v_used,0);
+   v_available=private.rpc_wallet_available(v_order.customer_id,v_order.branch_id,v_order.currency,v_order.id);
+   PERFORM private.rpc_require(v_available>=(v_rules->>'wallet_minimum_balance_paise')::bigint AND v_amount<=least(v_limit,v_available,private.rpc_order_balance(v_order.id)),'wallet_limit_or_balance_exceeded','23514');
+   IF v_action='reserve' THEN
+     PERFORM private.rpc_require(v_order.customer_id=p_actor,'only_customer_can_authorize_wallet_reservation','42501');
+     PERFORM private.rpc_require((v_policy->>'reservation_ttl_seconds')::integer BETWEEN 1 AND 3600,'policy_not_configured:wallet.reservation_ttl_seconds','55000');
+     UPDATE public.orders SET wallet_limit_paise=v_limit,wallet_reserved_paise=v_amount,wallet_reserved_until=now()+make_interval(secs=>(v_policy->>'reservation_ttl_seconds')::integer),wallet_authorization_reference=gen_random_uuid()::text WHERE id=v_order.id RETURNING * INTO v_order;
+     RETURN jsonb_build_object('order_id',v_order.id,'version',v_order.version,'reserved_paise',v_amount,'wallet_authorization_reference',v_order.wallet_authorization_reference,'expires_at',v_order.wallet_reserved_until,'branch_id',v_order.branch_id);
+   END IF;
+   PERFORM private.rpc_require(v_action='spend','invalid_wallet_action');
+   PERFORM private.rpc_require(v_amount<=private.rpc_order_balance(v_order.id,true),'wallet_exceeds_invoice_due','23514');
+   IF v_order.customer_id<>p_actor THEN
+     PERFORM private.rpc_require(v_order.wallet_reserved_until>now() AND v_amount<=v_order.wallet_reserved_paise AND v_order.wallet_authorization_reference IS NOT NULL AND p_request->>'wallet_authorization_reference'=v_order.wallet_authorization_reference,'customer_wallet_approval_required','42501');
+   END IF;
+   INSERT INTO public.payments(customer_id,branch_id,order_id,purpose,method,status,amount_paise,currency,recorded_by,collection_source,verified_at,idempotency_key)
+     VALUES(v_order.customer_id,v_order.branch_id,v_order.id,'order','wallet','succeeded',v_amount,v_order.currency,p_actor,'internal',now(),p_actor::text||':'||p_request_id::text) RETURNING id INTO v_id;
+   UPDATE public.orders SET wallet_reserved_paise=0,wallet_reserved_until=NULL,wallet_authorization_reference=NULL WHERE id=v_order.id RETURNING * INTO v_order;
+   PERFORM private.rpc_debit_wallet(v_order.customer_id,v_order.branch_id,v_order.currency,v_amount,v_order.id,v_id,p_actor,'Customer-authorized order payment',p_actor::text||':'||p_request_id::text);
+   INSERT INTO public.payment_allocations(payment_id,order_id,amount_paise,allocation_type) VALUES(v_id,v_order.id,v_amount,'payment');
+   PERFORM private.rpc_event(v_order.id,NULL,p_actor,p_request_id,'wallet_payment_recorded',NULL,'succeeded');
+   RETURN jsonb_build_object('order_id',v_order.id,'payment_id',v_id,'amount_paise',v_amount,'version',v_order.version,'branch_id',v_order.branch_id);
+ ELSIF p_operation='adjust_customer_wallet' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['customer_id','branch_id','balance_type','amount_paise','reason']);
+   v_customer=(p_request->>'customer_id')::uuid;v_branch=(p_request->>'branch_id')::uuid;v_reason=private.rpc_reason(p_request->>'reason');v_balance_type=p_request->>'balance_type';
+   PERFORM private.rpc_lock_customer(v_customer,v_branch);SELECT currency INTO v_currency FROM public.organization_settings WHERE singleton;
+   PERFORM private.rpc_require(v_currency IS NOT NULL,'policy_not_configured:organization','55000');
+   PERFORM private.rpc_require(v_amount<>0 AND v_balance_type IN ('wallet','wallet_dues'),'invalid_wallet_adjustment');
+   IF v_balance_type='wallet' THEN
+     PERFORM private.rpc_wallet_rules(v_branch);
+     IF v_amount<0 THEN
+       PERFORM private.rpc_debit_wallet(v_customer,v_branch,v_currency,-v_amount,NULL,NULL,p_actor,v_reason,p_actor::text||':'||p_request_id::text,'adjustment');
+       RETURN jsonb_build_object('customer_id',v_customer,'branch_id',v_branch,'amount_paise',v_amount,'balance_type',v_balance_type);
+     END IF;
+   ELSE
+     PERFORM private.rpc_require(v_amount>0,'dues_reduction_requires_settlement_or_source_reversal');
+     SELECT credit_limit_paise INTO v_limit FROM public.customer_branch_accounts WHERE customer_id=v_customer AND branch_id=v_branch;
+     PERFORM private.rpc_require(v_limit IS NOT NULL,'policy_not_configured:customer_credit_limit','55000');
+     SELECT coalesce(sum(amount_paise),0) INTO v_total FROM public.customer_balance_entries WHERE customer_id=v_customer AND branch_id=v_branch AND balance_type='wallet_dues' AND currency=v_currency;
+     PERFORM private.rpc_require(v_total+v_amount+private.rpc_credit_exposure(v_customer,v_branch)<=v_limit,'credit_limit_exceeded','23514');
+   END IF;
+   INSERT INTO public.customer_balance_entries(customer_id,branch_id,balance_type,entry_type,amount_paise,currency,description,recorded_by,reason,idempotency_key)
+     VALUES(v_customer,v_branch,v_balance_type,CASE v_balance_type WHEN 'wallet_dues' THEN 'dues_charge' ELSE 'adjustment' END,v_amount,v_currency,'Authorized balance adjustment',p_actor,v_reason,p_actor::text||':'||p_request_id::text) RETURNING id INTO v_id;
+   RETURN jsonb_build_object('entry_id',v_id,'customer_id',v_customer,'branch_id',v_branch,'balance_type',v_balance_type,'amount_paise',v_amount);
+ ELSIF p_operation='settle_customer_wallet_dues' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['customer_id','branch_id','amount_paise']);
+   v_customer=(p_request->>'customer_id')::uuid;v_branch=(p_request->>'branch_id')::uuid;PERFORM private.rpc_lock_customer(v_customer,v_branch);
+   PERFORM private.rpc_wallet_rules(v_branch);v_policy=private.rpc_policy('wallet');
+   PERFORM private.rpc_require(v_customer=p_actor OR v_policy->>'allow_staff_dues_settlement'='true','staff_dues_settlement_not_authorized','55000');
+   SELECT currency INTO v_currency FROM public.organization_settings WHERE singleton;
+   SELECT coalesce(sum(amount_paise),0) INTO v_due FROM public.customer_balance_entries WHERE customer_id=v_customer AND branch_id=v_branch AND balance_type='wallet_dues' AND currency=v_currency;
+   PERFORM private.rpc_require(v_amount>0 AND v_amount<=v_due,'invalid_dues_settlement_amount');
+   INSERT INTO public.payments(customer_id,branch_id,purpose,method,status,amount_paise,currency,recorded_by,collection_source,verified_at,idempotency_key)
+     VALUES(v_customer,v_branch,'wallet_dues_settlement','wallet','succeeded',v_amount,v_currency,p_actor,'internal',now(),p_actor::text||':'||p_request_id::text) RETURNING id INTO v_id;
+   PERFORM private.rpc_debit_wallet(v_customer,v_branch,v_currency,v_amount,NULL,v_id,p_actor,'Wallet dues settlement',p_actor::text||':'||p_request_id::text,'dues_settlement');
+   INSERT INTO public.customer_balance_entries(customer_id,branch_id,balance_type,entry_type,amount_paise,currency,payment_id,description,recorded_by,reason,idempotency_key)
+     VALUES(v_customer,v_branch,'wallet_dues','dues_settlement',-v_amount,v_currency,v_id,'Standalone wallet dues settled',p_actor,'Customer-authorized dues settlement',p_actor::text||':'||p_request_id::text||':dues');
+   RETURN jsonb_build_object('payment_id',v_id,'customer_id',v_customer,'branch_id',v_branch,'amount_paise',v_amount,'remaining_dues_paise',v_due-v_amount);
+ ELSIF p_operation='reconcile_rider_receipt' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['payment_id','reason']);v_reason=private.rpc_reason(p_request->>'reason');
+   SELECT * INTO v_payment FROM public.payments WHERE id=(p_request->>'payment_id')::uuid;
+   PERFORM private.rpc_lock_customer(v_payment.customer_id,v_payment.branch_id);
+   SELECT * INTO v_payment FROM public.payments WHERE id=v_payment.id FOR UPDATE;
+   PERFORM private.rpc_require(v_payment.status='succeeded' AND v_payment.collection_source='rider' AND v_payment.fulfillment_id IS NOT NULL AND v_payment.collected_by IS NOT NULL,'successful_rider_receipt_required');
+   PERFORM private.rpc_require(v_payment.collected_by<>p_actor,'collector_cannot_reconcile_own_receipt','42501');
+   PERFORM private.rpc_require(v_payment.reconciled_at IS NULL,'receipt_already_reconciled');
+   UPDATE public.payments SET reconciled_by=p_actor,reconciled_at=now() WHERE id=v_payment.id;
+   RETURN jsonb_build_object('payment_id',v_payment.id,'reconciled_at',now(),'branch_id',v_payment.branch_id);
+ ELSIF p_operation='review_referral_reward' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['referral_id','action','qualifying_order_id','reason','expected_updated_at']);
+   SELECT * INTO v_referral FROM public.referrals WHERE id=(p_request->>'referral_id')::uuid;
+   PERFORM 1 FROM public.profiles WHERE id IN (v_referral.referrer_id,v_referral.referred_customer_id) ORDER BY id FOR UPDATE;
+   SELECT * INTO v_referral FROM public.referrals WHERE id=v_referral.id FOR UPDATE;
+   PERFORM private.rpc_require((p_request->>'expected_updated_at')::timestamptz=v_referral.updated_at,'stale_record_version','40001');
+   PERFORM private.rpc_require(v_referral.status IN ('pending','qualified'),'referral_already_decided');v_reason=private.rpc_reason(p_request->>'reason');
+   IF v_action='reject' THEN
+     UPDATE public.referrals SET status='rejected',reviewed_by=p_actor,reviewed_at=now(),rejection_reason=v_reason,decision_note=v_reason WHERE id=v_referral.id;
+     RETURN jsonb_build_object('referral_id',v_referral.id,'status','rejected','branch_id',v_referral.branch_id);
+   END IF;
+   PERFORM private.rpc_require(v_action='approve','invalid_referral_action');v_policy=private.rpc_policy('referrals');
+   PERFORM private.rpc_require(v_policy->>'qualifying_order'='first_paid_completed_order' AND v_policy ?& ARRAY['minimum_order_total_paise','include_wallet_payments','reward_valid_days','reward_amount_paise'],'policy_not_configured:referrals','55000');
+   SELECT * INTO v_order FROM public.orders WHERE id=(p_request->>'qualifying_order_id')::uuid AND customer_id=v_referral.referred_customer_id AND branch_id=v_referral.branch_id FOR UPDATE;
+   PERFORM private.rpc_require(FOUND AND v_order.processing_status='delivered' AND private.rpc_order_due(v_order.id)=0,'qualifying_paid_completed_order_required');
+   SELECT sum(CASE document_type WHEN 'credit_note' THEN -total_paise ELSE total_paise END) INTO v_total FROM public.invoices WHERE order_id=v_order.id AND status='issued';
+   PERFORM private.rpc_require(v_total>0 AND v_total>=(v_policy->>'minimum_order_total_paise')::bigint,'referral_order_minimum_not_met');
+   PERFORM private.rpc_require(v_referral.expected_reward_paise=(v_policy->>'reward_amount_paise')::bigint,'referral_reward_policy_changed','55000');
+   PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.orders o WHERE o.customer_id=v_order.customer_id AND o.processing_status='delivered' AND (o.created_at,o.id)<(v_order.created_at,v_order.id)
+     AND EXISTS(SELECT 1 FROM public.invoices i WHERE i.order_id=o.id AND i.document_type='invoice' AND i.status='issued') AND private.rpc_order_due(o.id)=0),'earlier_qualifying_order_exists');
+   IF v_policy->>'include_wallet_payments'='false' THEN
+     SELECT coalesce(sum(CASE WHEN a.allocation_type='reversal' THEN -a.amount_paise ELSE a.amount_paise END),0) INTO v_amount FROM public.payment_allocations a JOIN public.payments p ON p.id=a.payment_id LEFT JOIN public.payments original ON original.id=p.original_payment_id WHERE a.order_id=v_order.id AND p.status='succeeded' AND (CASE WHEN p.purpose='refund' THEN original.method ELSE p.method END)<>'wallet';
+     PERFORM private.rpc_require(v_amount>=v_total,'external_funding_required_for_referral');
+   ELSE PERFORM private.rpc_require(v_policy->>'include_wallet_payments'='true','invalid_referral_funding_policy','55000'); END IF;
+   PERFORM private.rpc_verified(v_referral.referrer_id);PERFORM private.rpc_verified(v_referral.referred_customer_id);
+   SELECT referral_reward_destination INTO v_balance_type FROM public.organization_settings WHERE singleton;
+   PERFORM private.rpc_require(v_balance_type IN ('wallet','referral_reward'),'policy_not_configured:referral_reward_destination','55000');
+   IF v_balance_type='wallet' THEN PERFORM private.rpc_permission(v_referral.branch_id,'wallet','adjust'); END IF;
+   IF v_policy->>'reward_valid_days' IS NOT NULL THEN
+     PERFORM private.rpc_require((v_policy->>'reward_valid_days')::integer>0,'invalid_referral_expiry_policy','55000');v_expires=now()+make_interval(days=>(v_policy->>'reward_valid_days')::integer);
+   END IF;
+   INSERT INTO public.customer_balance_entries(customer_id,branch_id,balance_type,entry_type,amount_paise,currency,referral_id,expires_at,description,recorded_by,reason,idempotency_key)
+     VALUES(v_referral.referrer_id,v_referral.branch_id,v_balance_type,'reward',v_referral.expected_reward_paise,v_order.currency,v_referral.id,v_expires,'Approved referral reward',p_actor,v_reason,p_actor::text||':'||p_request_id::text) RETURNING id INTO v_id;
+   UPDATE public.referrals SET status='rewarded',qualifying_order_id=v_order.id,qualified_at=now(),rewarded_at=now(),reviewed_by=p_actor,reviewed_at=now(),decision_note=v_reason,reward_destination=v_balance_type,reward_credit_entry_id=v_id WHERE id=v_referral.id;
+   RETURN jsonb_build_object('referral_id',v_referral.id,'entry_id',v_id,'status','rewarded','destination',v_balance_type,'amount_paise',v_referral.expected_reward_paise,'branch_id',v_referral.branch_id);
+ END IF;
+ PERFORM private.rpc_require(false,'unsupported_financial_operation');RETURN NULL;
+END $$;
+
+CREATE FUNCTION private.rpc_staff(p_operation text,p_request jsonb,p_actor uuid,p_request_id uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_branch public.branches%ROWTYPE;v_att public.attendance_records%ROWTYPE;v_leave public.leave_requests%ROWTYPE;v_advance public.salary_advances%ROWTYPE;
+ v_salary public.salary_statements%ROWTYPE;v_terms public.staff_employment_terms%ROWTYPE;v_ent public.leave_entitlements%ROWTYPE;v_repayment public.salary_advance_repayments%ROWTYPE;
+ v_policy jsonb;v_policy_type jsonb;v_action text=p_request->>'action';v_reason text;v_staff uuid;v_branch_id uuid;v_id uuid;
+ v_date date;v_month date;v_end date;v_day date;v_day_status text;v_paid_holiday boolean;v_absence numeric=0;v_units numeric;v_leave_units numeric;v_leave_pay text;
+ v_lat numeric;v_lon numeric;v_accuracy numeric;v_distance double precision;v_days numeric;v_used numeric;v_amount bigint;v_remaining bigint;v_emi bigint;
+ v_absence_deduction bigint;v_advance_total bigint=0;v_snapshot jsonb;v_before jsonb;v_repayments jsonb='[]'::jsonb;v_delivered integer;
+BEGIN
+ IF p_operation='submit_attendance_punch' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['branch_id','action','latitude','longitude','accuracy_m']);
+   v_branch_id=(p_request->>'branch_id')::uuid;v_staff=p_actor;v_policy=private.rpc_policy('attendance');
+   SELECT * INTO v_branch FROM public.branches WHERE id=v_branch_id AND is_active FOR SHARE;PERFORM private.rpc_require(FOUND,'branch_unavailable');
+   PERFORM 1 FROM public.profiles WHERE id=v_staff FOR UPDATE;
+   v_lat=(p_request->>'latitude')::numeric;v_lon=(p_request->>'longitude')::numeric;v_accuracy=(p_request->>'accuracy_m')::numeric;
+   PERFORM private.rpc_require(v_lat BETWEEN -90 AND 90 AND v_lon BETWEEN -180 AND 180 AND v_accuracy>=0,'invalid_punch_location');
+   PERFORM private.rpc_require((v_policy->>'max_accuracy_m')::numeric>0 AND (v_policy->>'max_accuracy_m')::numeric<'Infinity'::numeric AND (v_policy->>'geofence_radius_m')::numeric>0 AND (v_policy->>'geofence_radius_m')::numeric<'Infinity'::numeric AND (v_policy->>'max_shift_hours')::numeric>0 AND (v_policy->>'max_shift_hours')::numeric<'Infinity'::numeric,'policy_not_configured:attendance','55000');
+   PERFORM private.rpc_require(v_accuracy<=(v_policy->>'max_accuracy_m')::numeric,'punch_location_not_accurate');
+   v_distance=6371008.8*acos(least(1::double precision,greatest(-1::double precision,sin(radians(v_branch.latitude::double precision))*sin(radians(v_lat::double precision))+cos(radians(v_branch.latitude::double precision))*cos(radians(v_lat::double precision))*cos(radians((v_lon-v_branch.longitude)::double precision)))));
+   PERFORM private.rpc_require(v_distance<=(v_policy->>'geofence_radius_m')::numeric,'punch_outside_branch_geofence');
+   v_date=(now() AT TIME ZONE v_branch.timezone)::date;
+   IF v_action='in' THEN
+     PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.attendance_records WHERE staff_id=v_staff AND punch_in_at IS NOT NULL AND punch_out_at IS NULL),'open_punch_exists','23514');
+     PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.leave_requests WHERE staff_id=v_staff AND status='approved' AND v_date BETWEEN starts_on AND ends_on),'approved_leave_conflict');
+     PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.attendance_records WHERE staff_id=v_staff AND attendance_date=v_date),'attendance_day_exists');
+     INSERT INTO public.attendance_records(staff_id,branch_id,attendance_date,day_status,source,punch_in_at,punch_in_latitude,punch_in_longitude,punch_in_accuracy_m,punch_in_request_id,recorded_by)
+       VALUES(v_staff,v_branch_id,v_date,'present','punch',now(),v_lat,v_lon,v_accuracy,p_request_id,p_actor) RETURNING * INTO v_att;
+   ELSIF v_action='out' THEN
+     SELECT * INTO v_att FROM public.attendance_records WHERE staff_id=v_staff AND punch_in_at IS NOT NULL AND punch_out_at IS NULL FOR UPDATE;
+     PERFORM private.rpc_require(FOUND AND v_att.branch_id=v_branch_id,'matching_open_punch_required');
+     PERFORM private.rpc_require(now()>v_att.punch_in_at AND now()-v_att.punch_in_at<=make_interval(secs=>((v_policy->>'max_shift_hours')::numeric*3600)::integer),'punch_requires_manual_review');
+     PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.salary_statements WHERE staff_id=v_staff AND pay_month=date_trunc('month',v_att.attendance_date)::date AND status IN ('published','paid')),'payroll_period_locked','55000');
+     UPDATE public.attendance_records SET punch_out_at=now(),punch_out_latitude=v_lat,punch_out_longitude=v_lon,punch_out_accuracy_m=v_accuracy,punch_out_request_id=p_request_id,recorded_by=p_actor WHERE id=v_att.id RETURNING * INTO v_att;
+   ELSE PERFORM private.rpc_require(false,'invalid_punch_action'); END IF;
+   RETURN jsonb_build_object('attendance_id',v_att.id,'attendance_date',v_att.attendance_date,'version',v_att.version,'branch_id',v_att.branch_id);
+ ELSIF p_operation='record_attendance_day' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['staff_id','branch_id','attendance_date','day_status','punch_in_at','punch_out_at','reason','expected_version']);
+   v_staff=(p_request->>'staff_id')::uuid;v_branch_id=(p_request->>'branch_id')::uuid;v_reason=private.rpc_reason(p_request->>'reason');
+   PERFORM 1 FROM public.profiles WHERE id=v_staff FOR UPDATE;SELECT * INTO v_branch FROM public.branches WHERE id=v_branch_id FOR SHARE;
+   PERFORM private.rpc_require(private.is_active_staff(v_staff,v_branch_id),'active_branch_staff_required');
+   v_date=(p_request->>'attendance_date')::date;v_day_status=p_request->>'day_status';
+   PERFORM private.rpc_require(isfinite(v_date) AND v_date<=(now() AT TIME ZONE v_branch.timezone)::date AND v_day_status IN ('present','absent','half_day','leave'),'invalid_attendance_day');
+   PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.salary_statements WHERE staff_id=v_staff AND pay_month=date_trunc('month',v_date)::date AND status IN ('published','paid')),'payroll_period_locked','55000');
+   PERFORM private.rpc_require((v_day_status='leave')=EXISTS(SELECT 1 FROM public.leave_requests WHERE staff_id=v_staff AND status='approved' AND v_date BETWEEN starts_on AND ends_on),'approved_leave_attendance_conflict');
+   IF v_day_status IN ('present','half_day') THEN
+     PERFORM private.rpc_require((p_request->>'punch_in_at')::timestamptz<(p_request->>'punch_out_at')::timestamptz AND ((p_request->>'punch_in_at')::timestamptz AT TIME ZONE v_branch.timezone)::date=v_date AND (p_request->>'punch_out_at')::timestamptz<=now(),'valid_completed_manual_shift_required');
+   ELSE PERFORM private.rpc_require(p_request->>'punch_in_at' IS NULL AND p_request->>'punch_out_at' IS NULL,'absent_leave_days_cannot_invent_punches'); END IF;
+   SELECT * INTO v_att FROM public.attendance_records WHERE staff_id=v_staff AND attendance_date=v_date FOR UPDATE;
+   IF FOUND THEN
+     PERFORM private.rpc_version((p_request->>'expected_version')::bigint,v_att.version);
+     v_before=jsonb_build_object('day_status',v_att.day_status,'punch_in_at',v_att.punch_in_at,'punch_out_at',v_att.punch_out_at);
+     PERFORM private.rpc_require(v_att.branch_id=v_branch_id,'attendance_branch_mismatch');
+     UPDATE public.attendance_records SET day_status=v_day_status,source='manual',punch_in_at=CASE WHEN v_day_status IN ('present','half_day') THEN (p_request->>'punch_in_at')::timestamptz ELSE punch_in_at END,punch_out_at=CASE WHEN v_day_status IN ('present','half_day') THEN (p_request->>'punch_out_at')::timestamptz ELSE punch_out_at END,recorded_by=p_actor,correction_reason=v_reason WHERE id=v_att.id RETURNING * INTO v_att;
+   ELSE
+     PERFORM private.rpc_require(p_request->>'expected_version' IS NULL,'attendance_record_missing','40001');
+     INSERT INTO public.attendance_records(staff_id,branch_id,attendance_date,day_status,source,punch_in_at,punch_out_at,recorded_by,correction_reason)
+       VALUES(v_staff,v_branch_id,v_date,v_day_status,'manual',(p_request->>'punch_in_at')::timestamptz,(p_request->>'punch_out_at')::timestamptz,p_actor,v_reason) RETURNING * INTO v_att;
+   END IF;
+   INSERT INTO private.audit_events(actor_id,action,entity_type,entity_id,branch_id,module,reason,before_snapshot,after_snapshot,request_id)
+     VALUES(p_actor,'attendance_corrected','attendance_records',v_att.id,v_branch_id,'staff',v_reason,v_before,jsonb_build_object('day_status',v_att.day_status,'punch_in_at',v_att.punch_in_at,'punch_out_at',v_att.punch_out_at),p_request_id);
+   RETURN jsonb_build_object('attendance_id',v_att.id,'version',v_att.version,'branch_id',v_branch_id);
+ ELSIF p_operation='review_leave_request' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['leave_request_id','action','reason','expected_updated_at']);
+   SELECT * INTO v_leave FROM public.leave_requests WHERE id=(p_request->>'leave_request_id')::uuid;
+   PERFORM 1 FROM public.profiles WHERE id=v_leave.staff_id FOR UPDATE;
+   SELECT * INTO v_leave FROM public.leave_requests WHERE id=v_leave.id FOR UPDATE;
+   PERFORM private.rpc_require((p_request->>'expected_updated_at')::timestamptz=v_leave.updated_at,'stale_record_version','40001');v_reason=private.rpc_reason(p_request->>'reason');
+   PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.salary_statements s WHERE s.staff_id=v_leave.staff_id AND s.status IN ('published','paid') AND s.pay_month<=v_leave.ends_on AND (s.pay_month+interval '1 month')::date>v_leave.starts_on),'payroll_period_locked','55000');
+   IF v_action='cancel' THEN
+     PERFORM private.rpc_require(v_leave.status IN ('pending','approved'),'leave_not_cancellable');
+     IF v_leave.staff_id=p_actor THEN PERFORM private.rpc_require(v_leave.status='pending','approved_leave_requires_staff_approval','42501'); END IF;
+     UPDATE public.leave_requests SET status='cancelled',cancelled_by=p_actor,cancelled_at=now(),cancellation_reason=v_reason WHERE id=v_leave.id;
+   ELSE
+     PERFORM private.rpc_require(v_leave.status='pending' AND v_action IN ('approve','reject'),'invalid_leave_decision');
+     PERFORM private.rpc_require(v_leave.staff_id<>p_actor,'self_approval_not_allowed','42501');
+     IF v_action='approve' THEN
+       v_policy=private.rpc_policy('leave');v_policy_type=v_policy->'types'->v_leave.leave_type;
+       PERFORM private.rpc_require(v_policy->>'year_basis'='calendar' AND v_policy->>'count_mode'='calendar_days' AND v_policy ? 'allow_half_day' AND v_policy_type->>'pay_treatment'=v_leave.pay_treatment,'policy_not_configured:leave','55000');
+       PERFORM private.rpc_require(extract(year FROM v_leave.starts_on)=extract(year FROM v_leave.ends_on),'split_leave_at_entitlement_year');
+       v_days=v_leave.ends_on-v_leave.starts_on+1;
+       PERFORM private.rpc_require(v_leave.requested_days=v_days OR (v_policy->>'allow_half_day'='true' AND v_days=1 AND v_leave.requested_days=0.5),'leave_day_count_mismatch');
+       PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.attendance_records WHERE staff_id=v_leave.staff_id AND attendance_date BETWEEN v_leave.starts_on AND v_leave.ends_on AND day_status IN ('present','half_day')),'present_attendance_conflicts_with_leave');
+       IF v_leave.pay_treatment='paid' THEN
+         SELECT * INTO v_ent FROM public.leave_entitlements WHERE staff_id=v_leave.staff_id AND branch_id=v_leave.branch_id AND leave_type=v_leave.leave_type AND year=extract(year FROM v_leave.starts_on)::integer FOR UPDATE;
+         PERFORM private.rpc_require(FOUND,'leave_entitlement_not_configured','55000');
+         SELECT coalesce(sum(requested_days),0) INTO v_used FROM public.leave_requests WHERE staff_id=v_leave.staff_id AND leave_type=v_leave.leave_type AND pay_treatment='paid' AND status='approved' AND extract(year FROM starts_on)=v_ent.year;
+         PERFORM private.rpc_require(v_used+v_leave.requested_days<=v_ent.allowance_days+v_ent.carry_forward_days+v_ent.adjustment_days,'leave_entitlement_exceeded','23514');
+       END IF;
+     END IF;
+     UPDATE public.leave_requests SET status=CASE v_action WHEN 'approve' THEN 'approved' ELSE 'rejected' END,reviewed_by=p_actor,reviewed_at=now(),decision_reason=v_reason WHERE id=v_leave.id;
+   END IF;
+   RETURN jsonb_build_object('leave_request_id',v_leave.id,'status',CASE v_action WHEN 'approve' THEN 'approved' WHEN 'reject' THEN 'rejected' ELSE 'cancelled' END,'branch_id',v_leave.branch_id);
+ ELSIF p_operation='review_salary_advance' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['advance_id','action','approved_amount_paise','reason','disbursement_reference','expected_updated_at']);
+   SELECT * INTO v_advance FROM public.salary_advances WHERE id=(p_request->>'advance_id')::uuid;
+   PERFORM 1 FROM public.profiles WHERE id=v_advance.staff_id FOR UPDATE;SELECT * INTO v_advance FROM public.salary_advances WHERE id=v_advance.id FOR UPDATE;
+   PERFORM private.rpc_require((p_request->>'expected_updated_at')::timestamptz=v_advance.updated_at,'stale_record_version','40001');v_reason=private.rpc_reason(p_request->>'reason');
+   PERFORM private.rpc_require(v_advance.staff_id<>p_actor,'self_approval_or_disbursement_not_allowed','42501');
+   IF v_action='approve' THEN
+     v_policy=private.rpc_policy('advances');v_amount=(p_request->>'approved_amount_paise')::bigint;
+     PERFORM private.rpc_require((v_policy->>'maximum_amount_paise')::bigint>0 AND jsonb_typeof(v_policy->'repayment_month_options')='array' AND v_policy->>'interest_bps'='0','policy_not_configured:advances','55000');
+     PERFORM private.rpc_require(v_advance.status='pending' AND v_amount>0 AND v_amount<=least(v_advance.requested_amount_paise,(v_policy->>'maximum_amount_paise')::bigint)
+       AND EXISTS(SELECT 1 FROM jsonb_array_elements(v_policy->'repayment_month_options') n WHERE n::text=v_advance.repayment_months::text),'advance_not_eligible_for_approval');
+     UPDATE public.salary_advances SET status='approved',approved_amount_paise=v_amount,reviewed_by=p_actor,reviewed_at=now(),decision_reason=v_reason WHERE id=v_advance.id;
+   ELSIF v_action='reject' THEN
+     PERFORM private.rpc_require(v_advance.status='pending','advance_already_decided');UPDATE public.salary_advances SET status='rejected',reviewed_by=p_actor,reviewed_at=now(),decision_reason=v_reason WHERE id=v_advance.id;
+   ELSIF v_action='disburse' THEN
+     PERFORM private.rpc_require(v_advance.status='approved','approved_advance_required');PERFORM private.rpc_require(length(btrim(p_request->>'disbursement_reference')) BETWEEN 3 AND 120,'actual_disbursement_reference_required');
+     UPDATE public.salary_advances SET status='disbursed',disbursed_at=now(),disbursement_reference=btrim(p_request->>'disbursement_reference') WHERE id=v_advance.id;
+   ELSE PERFORM private.rpc_require(false,'invalid_advance_action'); END IF;
+   RETURN jsonb_build_object('advance_id',v_advance.id,'status',CASE v_action WHEN 'approve' THEN 'approved' WHEN 'reject' THEN 'rejected' ELSE 'disbursed' END,'branch_id',v_advance.branch_id,'bank_transfer_performed',false);
+ ELSIF p_operation='publish_salary_statement' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['staff_id','branch_id','pay_month','incentives_paise','attendance_bonus_paise','allowance_paise','pf_deduction_paise','manual_deduction_paise','reason','expected_updated_at']);
+   v_staff=(p_request->>'staff_id')::uuid;v_branch_id=(p_request->>'branch_id')::uuid;v_month=(p_request->>'pay_month')::date;v_end=(v_month+interval '1 month')::date;
+   PERFORM private.rpc_require(extract(day FROM v_month)=1,'pay_month_must_start_on_first');v_reason=private.rpc_reason(p_request->>'reason');v_policy=private.rpc_policy('payroll');
+   PERFORM private.rpc_require(v_policy->>'absence_basis'='calendar_days' AND v_policy->>'rounding'='half_up_paise' AND v_policy->>'mid_month_terms'='reject' AND v_policy->>'unrecorded_days' IN ('ignore','reject')
+      AND v_policy ?& ARRAY['paid_holiday_overrides_unpaid_leave','allow_current_month'] AND v_policy->>'advance_repayment'='equal_installments' AND v_policy->>'advance_first_deduction'='month_after_disbursement','policy_not_configured:payroll','55000');
+   PERFORM private.rpc_require(private.rpc_policy('advances')->>'interest_bps'='0','unsupported_advance_interest_policy','55000');
+   SELECT * INTO v_branch FROM public.branches WHERE id=v_branch_id FOR SHARE;
+   PERFORM private.rpc_require(v_month<date_trunc('month',now() AT TIME ZONE v_branch.timezone)::date OR (v_policy->>'allow_current_month'='true' AND v_month=date_trunc('month',now() AT TIME ZONE v_branch.timezone)::date),'payroll_month_not_closed');
+   PERFORM 1 FROM public.profiles WHERE id=v_staff FOR UPDATE;
+   PERFORM private.rpc_require(private.is_active_staff(v_staff,v_branch_id),'active_branch_staff_required');
+   PERFORM pg_advisory_xact_lock(hashtextextended('payroll:'||v_staff::text||':'||v_month::text,0));
+   SELECT * INTO v_salary FROM public.salary_statements WHERE staff_id=v_staff AND pay_month=v_month FOR UPDATE;
+   IF FOUND THEN PERFORM private.rpc_require(v_salary.status='draft' AND v_salary.branch_id=v_branch_id AND (p_request->>'expected_updated_at')::timestamptz=v_salary.updated_at,'salary_already_published_or_stale','40001'); END IF;
+   SELECT * INTO v_terms FROM public.staff_employment_terms WHERE staff_id=v_staff AND branch_id=v_branch_id AND employment_status='active' AND joined_on<=v_month
+     AND effective_from<=(v_month::timestamp AT TIME ZONE v_branch.timezone) AND (effective_until IS NULL OR effective_until>=(v_end::timestamp AT TIME ZONE v_branch.timezone)) FOR SHARE;
+   PERFORM private.rpc_require(FOUND AND v_terms.base_salary_paise IS NOT NULL,'full_month_employment_terms_required','55000');
+   PERFORM 1 FROM public.attendance_records WHERE staff_id=v_staff AND attendance_date>=v_month AND attendance_date<v_end ORDER BY id FOR SHARE;
+   PERFORM 1 FROM public.leave_requests WHERE staff_id=v_staff AND starts_on<v_end AND ends_on>=v_month ORDER BY id FOR SHARE;
+   FOR v_day IN SELECT generate_series(v_month::timestamp,(v_end-1)::timestamp,interval '1 day')::date LOOP
+     SELECT day_status INTO v_day_status FROM public.attendance_records WHERE staff_id=v_staff AND branch_id=v_branch_id AND attendance_date=v_day;
+     SELECT pay_treatment,CASE WHEN starts_on=ends_on THEN requested_days ELSE 1 END INTO v_leave_pay,v_leave_units FROM public.leave_requests WHERE staff_id=v_staff AND status='approved' AND v_day BETWEEN starts_on AND ends_on;
+     SELECT is_paid INTO v_paid_holiday FROM public.company_holidays WHERE holiday_date=v_day AND (branch_id IS NULL OR branch_id=v_branch_id) ORDER BY branch_id NULLS LAST LIMIT 1;
+     v_units=CASE v_day_status WHEN 'absent' THEN 1 WHEN 'half_day' THEN 0.5 ELSE 0 END;
+     IF v_leave_pay='unpaid' THEN v_units=greatest(v_units,v_leave_units); END IF;
+     IF coalesce(v_paid_holiday,false) AND v_policy->>'paid_holiday_overrides_unpaid_leave'='true' THEN v_units=0; END IF;
+     IF v_day_status IS NULL AND v_leave_pay IS NULL AND v_paid_holiday IS NULL THEN PERFORM private.rpc_require(v_policy->>'unrecorded_days'='ignore','payroll_attendance_incomplete','55000'); END IF;
+     v_absence=v_absence+v_units;
+   END LOOP;
+   v_absence_deduction=round(v_terms.base_salary_paise::numeric*v_absence/(v_end-v_month))::bigint;
+   v_snapshot=jsonb_build_object('policy',v_policy,'policy_source','organization_settings.business_policies.payroll','absence_days',v_absence,'calendar_days',v_end-v_month,'reason',v_reason,'employment_terms_id',v_terms.id);
+   v_id=coalesce(v_salary.id,gen_random_uuid());
+   FOR v_advance IN SELECT * FROM public.salary_advances WHERE staff_id=v_staff AND branch_id=v_branch_id AND status='disbursed' AND date_trunc('month',disbursed_at AT TIME ZONE v_branch.timezone)::date<v_month ORDER BY id FOR UPDATE LOOP
+     SELECT v_advance.approved_amount_paise-coalesce(sum(CASE WHEN reverses_repayment_id IS NULL THEN amount_paise ELSE -amount_paise END),0) INTO v_remaining FROM public.salary_advance_repayments WHERE advance_id=v_advance.id;
+     v_emi=least(v_remaining,ceil(v_advance.approved_amount_paise::numeric/v_advance.repayment_months)::bigint);
+     IF v_emi>0 THEN v_advance_total=v_advance_total+v_emi;v_repayments=v_repayments||jsonb_build_array(jsonb_build_object('advance_id',v_advance.id,'amount_paise',v_emi)); END IF;
+   END LOOP;
+   PERFORM private.rpc_require((p_request->>'incentives_paise')::bigint>=0 AND (p_request->>'attendance_bonus_paise')::bigint>=0 AND (p_request->>'allowance_paise')::bigint>=0 AND (p_request->>'pf_deduction_paise')::bigint>=0 AND (p_request->>'manual_deduction_paise')::bigint>=0,'explicit_nonnegative_payroll_components_required');
+   SELECT count(DISTINCT order_id) INTO v_delivered FROM public.order_fulfillments WHERE assigned_staff_id=v_staff AND branch_id=v_branch_id AND type='delivery' AND status='completed' AND completed_at>=(v_month::timestamp AT TIME ZONE v_branch.timezone) AND completed_at<(v_end::timestamp AT TIME ZONE v_branch.timezone);
+   IF v_salary.id IS NULL THEN
+     INSERT INTO public.salary_statements(id,staff_id,branch_id,employment_terms_id,pay_month,base_pay_paise,incentives_paise,attendance_bonus_paise,pf_deduction_paise,advance_deduction_paise,allowance_paise,manual_deduction_paise,absence_deduction_paise,delivered_order_count,calculation_snapshot)
+       VALUES(v_id,v_staff,v_branch_id,v_terms.id,v_month,v_terms.base_salary_paise,(p_request->>'incentives_paise')::bigint,(p_request->>'attendance_bonus_paise')::bigint,(p_request->>'pf_deduction_paise')::bigint,v_advance_total,(p_request->>'allowance_paise')::bigint,(p_request->>'manual_deduction_paise')::bigint,v_absence_deduction,v_delivered,v_snapshot);
+   ELSE
+     PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.salary_advance_repayments WHERE salary_statement_id=v_id),'draft_has_existing_advance_deductions','55000');
+     UPDATE public.salary_statements SET employment_terms_id=v_terms.id,base_pay_paise=v_terms.base_salary_paise,incentives_paise=(p_request->>'incentives_paise')::bigint,attendance_bonus_paise=(p_request->>'attendance_bonus_paise')::bigint,pf_deduction_paise=(p_request->>'pf_deduction_paise')::bigint,advance_deduction_paise=v_advance_total,allowance_paise=(p_request->>'allowance_paise')::bigint,manual_deduction_paise=(p_request->>'manual_deduction_paise')::bigint,absence_deduction_paise=v_absence_deduction,delivered_order_count=v_delivered,calculation_snapshot=v_snapshot WHERE id=v_id;
+   END IF;
+   FOR v_policy_type IN SELECT value FROM jsonb_array_elements(v_repayments) LOOP
+     INSERT INTO public.salary_advance_repayments(advance_id,staff_id,branch_id,salary_statement_id,amount_paise,repaid_at,method,reference)
+       VALUES((v_policy_type->>'advance_id')::uuid,v_staff,v_branch_id,v_id,(v_policy_type->>'amount_paise')::bigint,now(),'payroll',v_id::text);
+     UPDATE public.salary_advances a SET status='settled' WHERE a.id=(v_policy_type->>'advance_id')::uuid AND a.approved_amount_paise=(SELECT coalesce(sum(CASE WHEN reverses_repayment_id IS NULL THEN amount_paise ELSE -amount_paise END),0) FROM public.salary_advance_repayments WHERE advance_id=a.id);
+   END LOOP;
+   UPDATE public.salary_statements SET status='published',published_by=p_actor,published_at=now() WHERE id=v_id RETURNING * INTO v_salary;
+   RETURN jsonb_build_object('salary_statement_id',v_id,'status','published','net_pay_paise',v_salary.net_pay_paise,'advance_deduction_paise',v_advance_total,'absence_deduction_paise',v_absence_deduction,'branch_id',v_branch_id);
+ ELSIF p_operation='record_salary_payout' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['salary_statement_id','method','reference','reason','expected_updated_at']);
+   SELECT * INTO v_salary FROM public.salary_statements WHERE id=(p_request->>'salary_statement_id')::uuid;
+   PERFORM 1 FROM public.profiles WHERE id=v_salary.staff_id FOR UPDATE;SELECT * INTO v_salary FROM public.salary_statements WHERE id=v_salary.id FOR UPDATE;
+   PERFORM private.rpc_require(v_salary.status='published' AND (p_request->>'expected_updated_at')::timestamptz=v_salary.updated_at,'published_salary_required_or_stale','40001');
+   PERFORM private.rpc_require(v_salary.net_pay_paise>0,'zero_net_salary_requires_approved_accounting_treatment','55000');
+   PERFORM private.rpc_require(p_request->>'method' IN ('cash','upi','bank_transfer') AND length(btrim(p_request->>'reference')) BETWEEN 3 AND 120,'actual_salary_payment_reference_required');v_reason=private.rpc_reason(p_request->>'reason');
+   UPDATE public.salary_statements SET status='paid',credited_at=now(),paid_by=p_actor,payment_reference=btrim(p_request->>'reference') WHERE id=v_salary.id;
+   INSERT INTO public.expenses(branch_id,title,category,amount_paise,expense_date,payee_name,description,status,requested_by,reviewed_by,reviewed_at,paid_by,paid_at,payment_method,payment_reference,salary_statement_id)
+     VALUES(v_salary.branch_id,'Salary '||v_salary.pay_month::text,'salary',v_salary.net_pay_paise,current_date,(SELECT full_name FROM public.profiles WHERE id=v_salary.staff_id),v_reason,'paid',p_actor,p_actor,now(),p_actor,now(),p_request->>'method',btrim(p_request->>'reference'),v_salary.id) RETURNING id INTO v_id;
+   RETURN jsonb_build_object('salary_statement_id',v_salary.id,'expense_id',v_id,'status','paid','amount_paise',v_salary.net_pay_paise,'branch_id',v_salary.branch_id,'bank_transfer_performed',false);
+ ELSIF p_operation='record_salary_advance_repayment' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['advance_id','action','amount_paise','method','reference','reason','repayment_id','expected_updated_at']);
+   SELECT * INTO v_advance FROM public.salary_advances WHERE id=(p_request->>'advance_id')::uuid;
+   PERFORM 1 FROM public.profiles WHERE id=v_advance.staff_id FOR UPDATE;SELECT * INTO v_advance FROM public.salary_advances WHERE id=v_advance.id FOR UPDATE;
+   PERFORM private.rpc_require((p_request->>'expected_updated_at')::timestamptz=v_advance.updated_at,'stale_record_version','40001');v_reason=private.rpc_reason(p_request->>'reason');
+   PERFORM private.rpc_require(v_advance.status IN ('disbursed','settled'),'disbursed_advance_required');
+   IF v_action='reverse' THEN
+     SELECT * INTO v_repayment FROM public.salary_advance_repayments WHERE id=(p_request->>'repayment_id')::uuid AND advance_id=v_advance.id FOR UPDATE;
+     PERFORM private.rpc_require(FOUND AND v_repayment.salary_statement_id IS NULL AND v_repayment.reverses_repayment_id IS NULL,'standalone_repayment_required_for_reversal');
+     PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.salary_advance_repayments WHERE reverses_repayment_id=v_repayment.id),'repayment_already_reversed');
+     INSERT INTO public.salary_advance_repayments(advance_id,staff_id,branch_id,amount_paise,repaid_at,method,reference,reverses_repayment_id)
+       VALUES(v_advance.id,v_advance.staff_id,v_advance.branch_id,v_repayment.amount_paise,now(),'reversal',v_reason,v_repayment.id) RETURNING id INTO v_id;
+   ELSE
+     PERFORM private.rpc_require(v_action='record' AND p_request->>'method' IN ('cash','bank_transfer') AND length(btrim(p_request->>'reference')) BETWEEN 3 AND 120,'invalid_advance_repayment');v_amount=(p_request->>'amount_paise')::bigint;
+     SELECT v_advance.approved_amount_paise-coalesce(sum(CASE WHEN reverses_repayment_id IS NULL THEN amount_paise ELSE -amount_paise END),0) INTO v_remaining FROM public.salary_advance_repayments WHERE advance_id=v_advance.id;
+     PERFORM private.rpc_require(v_amount>0 AND v_amount<=v_remaining,'repayment_exceeds_remaining_advance','23514');
+     INSERT INTO public.salary_advance_repayments(advance_id,staff_id,branch_id,amount_paise,repaid_at,method,reference)
+       VALUES(v_advance.id,v_advance.staff_id,v_advance.branch_id,v_amount,now(),p_request->>'method',btrim(p_request->>'reference')) RETURNING id INTO v_id;
+   END IF;
+   SELECT v_advance.approved_amount_paise-coalesce(sum(CASE WHEN reverses_repayment_id IS NULL THEN amount_paise ELSE -amount_paise END),0) INTO v_remaining FROM public.salary_advance_repayments WHERE advance_id=v_advance.id;
+   UPDATE public.salary_advances SET status=CASE WHEN v_remaining=0 THEN 'settled' ELSE 'disbursed' END WHERE id=v_advance.id;
+   RETURN jsonb_build_object('repayment_id',v_id,'advance_id',v_advance.id,'remaining_paise',v_remaining,'branch_id',v_advance.branch_id);
+ END IF;
+ PERFORM private.rpc_require(false,'unsupported_staff_operation');RETURN NULL;
+END $$;
+
+CREATE FUNCTION private.rpc_admin(p_operation text,p_request jsonb,p_actor uuid,p_request_id uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path='' AS $$
+DECLARE v_role public.access_roles%ROWTYPE;v_item public.inventory_items%ROWTYPE;v_movement public.inventory_movements%ROWTYPE;v_expense public.expenses%ROWTYPE;
+ v_statement public.franchise_royalty_statements%ROWTYPE;v_receipt public.franchise_royalty_receipts%ROWTYPE;v_privacy public.privacy_requests%ROWTYPE;v_branch public.branches%ROWTYPE;
+ v_policy jsonb;v_grant jsonb;v_grants jsonb;v_action text=p_request->>'action';v_reason text;v_id uuid;v_status text;v_quantity numeric;v_current numeric;v_delta numeric;
+ v_month date;v_end date;v_start_at timestamptz;v_end_at timestamptz;v_receipts bigint;v_refunds bigint;v_base bigint;v_amount bigint;v_paid bigint;v_result jsonb;v_count integer;
+BEGIN
+ IF p_operation='save_access_role' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['role_id','code','name','description','status','permissions','reason','expected_updated_at']);v_reason=private.rpc_reason(p_request->>'reason');
+   PERFORM pg_advisory_xact_lock(hashtextextended('access_role_administration',0));
+   PERFORM private.rpc_require(p_request->>'code' ~ '^[a-z][a-z0-9_]*$' AND length(btrim(p_request->>'name')) BETWEEN 2 AND 80 AND p_request->>'status' IN ('active','inactive'),'invalid_role');
+   v_grants=p_request->'permissions';PERFORM private.rpc_require(jsonb_typeof(v_grants)='array' AND jsonb_array_length(v_grants)<=500,'invalid_permission_list');
+   PERFORM private.rpc_require((SELECT count(*)=count(DISTINCT value) FROM jsonb_array_elements(v_grants)),'duplicate_permission');
+   FOR v_grant IN SELECT value FROM jsonb_array_elements(v_grants) LOOP
+     PERFORM private.rpc_keys(v_grant,ARRAY['workspace','module','action']);
+     PERFORM private.rpc_require(v_grant->>'workspace' IN ('admin','crm','partner'),'invalid_permission_workspace');
+     PERFORM private.rpc_permission(NULL,v_grant->>'module',v_grant->>'action',v_grant->>'workspace');
+   END LOOP;
+   IF p_request->>'role_id' IS NOT NULL THEN
+     SELECT * INTO v_role FROM public.access_roles WHERE id=(p_request->>'role_id')::uuid FOR UPDATE;
+     PERFORM private.rpc_require(FOUND AND NOT v_role.is_system_protected,'protected_or_unavailable_role','42501');
+     PERFORM private.rpc_require(v_role.code=p_request->>'code' AND (p_request->>'expected_updated_at')::timestamptz=v_role.updated_at,'role_code_changed_or_stale','40001');
+     UPDATE public.access_roles SET name=btrim(p_request->>'name'),description=coalesce(p_request->>'description',''),status=p_request->>'status' WHERE id=v_role.id;
+     DELETE FROM public.access_role_permissions WHERE role_id=v_role.id;v_id=v_role.id;
+   ELSE
+     INSERT INTO public.access_roles(code,name,description,status,created_by) VALUES(p_request->>'code',btrim(p_request->>'name'),coalesce(p_request->>'description',''),p_request->>'status',p_actor) RETURNING id INTO v_id;
+   END IF;
+   FOR v_grant IN SELECT value FROM jsonb_array_elements(v_grants) LOOP
+     INSERT INTO public.access_role_permissions(role_id,workspace,module,action) VALUES(v_id,v_grant->>'workspace',v_grant->>'module',v_grant->>'action');
+   END LOOP;
+   RETURN jsonb_build_object('role_id',v_id,'status',p_request->>'status','permission_count',jsonb_array_length(v_grants));
+ ELSIF p_operation='record_inventory_movement' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['inventory_item_id','movement_type','quantity','expected_quantity','reason','reverses_movement_id']);
+   v_reason=private.rpc_reason(p_request->>'reason');SELECT * INTO v_item FROM public.inventory_items WHERE id=(p_request->>'inventory_item_id')::uuid FOR UPDATE;
+   PERFORM private.rpc_require(v_item.status='active','inventory_item_inactive');SELECT coalesce(sum(quantity_delta),0) INTO v_current FROM public.inventory_movements WHERE inventory_item_id=v_item.id;
+   PERFORM private.rpc_require((p_request->>'expected_quantity')::numeric=v_current,'stale_stock_quantity','40001');v_quantity=(p_request->>'quantity')::numeric;v_status=p_request->>'movement_type';
+   PERFORM private.rpc_require(v_status IN ('opening','receipt','consumption','count','reversal'),'invalid_stock_movement');
+   IF v_status='reversal' THEN
+     SELECT * INTO v_movement FROM public.inventory_movements WHERE id=(p_request->>'reverses_movement_id')::uuid AND inventory_item_id=v_item.id FOR UPDATE;
+     PERFORM private.rpc_require(FOUND AND v_movement.reverses_movement_id IS NULL AND NOT EXISTS(SELECT 1 FROM public.inventory_movements WHERE reverses_movement_id=v_movement.id),'movement_not_reversible');v_delta=-v_movement.quantity_delta;
+   ELSE
+     PERFORM private.rpc_require(v_quantity>=0 AND v_quantity<'Infinity'::numeric AND v_quantity=round(v_quantity,3) AND (v_item.unit<>'piece' OR v_quantity=trunc(v_quantity)),'invalid_stock_quantity');
+     IF v_status='opening' THEN PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.inventory_movements WHERE inventory_item_id=v_item.id),'stock_already_opened'); END IF;
+     v_delta=CASE v_status WHEN 'consumption' THEN -v_quantity WHEN 'count' THEN v_quantity-v_current ELSE v_quantity END;
+   END IF;
+   PERFORM private.rpc_require(v_current+v_delta>=0,'stock_would_be_negative','23514');
+   IF v_delta=0 THEN RETURN jsonb_build_object('inventory_item_id',v_item.id,'quantity',v_current,'no_change',true,'branch_id',v_item.branch_id); END IF;
+   INSERT INTO public.inventory_movements(inventory_item_id,movement_type,quantity_delta,counted_quantity,reason,recorded_by,reverses_movement_id,request_id)
+     VALUES(v_item.id,v_status,v_delta,CASE WHEN v_status='count' THEN v_quantity END,v_reason,p_actor,v_movement.id,p_request_id) RETURNING id INTO v_id;
+   RETURN jsonb_build_object('movement_id',v_id,'inventory_item_id',v_item.id,'quantity',v_current+v_delta,'branch_id',v_item.branch_id);
+ ELSIF p_operation='update_expense_status' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['expense_id','action','expected_version','reason','method','reference']);v_reason=private.rpc_reason(p_request->>'reason');
+   SELECT * INTO v_expense FROM public.expenses WHERE id=(p_request->>'expense_id')::uuid FOR UPDATE;
+   PERFORM private.rpc_version((p_request->>'expected_version')::bigint,v_expense.version);
+   PERFORM private.rpc_require(v_expense.salary_statement_id IS NULL,'salary_expense_requires_salary_payout_rpc');
+   IF v_action='submit' THEN
+     PERFORM private.rpc_require(v_expense.status IN ('draft','rejected'),'expense_not_submittable');
+     UPDATE public.expenses SET status='pending',reviewed_by=NULL,reviewed_at=NULL,decision_reason=NULL WHERE id=v_expense.id;
+   ELSIF v_action IN ('approve','reject') THEN
+     PERFORM private.rpc_require(v_expense.status='pending' AND v_expense.requested_by<>p_actor,'expense_requires_independent_pending_review','42501');
+     UPDATE public.expenses SET status=CASE v_action WHEN 'approve' THEN 'approved' ELSE 'rejected' END,reviewed_by=p_actor,reviewed_at=now(),decision_reason=v_reason WHERE id=v_expense.id;
+   ELSIF v_action='pay' THEN
+     PERFORM private.rpc_require(v_expense.status='approved','approved_expense_required');
+     PERFORM private.rpc_require(p_request->>'method' IN ('cash','upi','card','bank_transfer') AND length(btrim(p_request->>'reference')) BETWEEN 3 AND 120,'actual_expense_payment_reference_required');
+     UPDATE public.expenses SET status='paid',paid_by=p_actor,paid_at=now(),payment_method=p_request->>'method',payment_reference=btrim(p_request->>'reference') WHERE id=v_expense.id;
+   ELSE PERFORM private.rpc_require(false,'invalid_expense_action'); END IF;
+   SELECT * INTO v_expense FROM public.expenses WHERE id=v_expense.id;
+   RETURN jsonb_build_object('expense_id',v_expense.id,'status',v_expense.status,'version',v_expense.version,'branch_id',v_expense.branch_id,'bank_transfer_performed',false);
+ ELSIF p_operation='generate_franchise_royalty_statement' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['branch_id','period_month','reason']);v_reason=private.rpc_reason(p_request->>'reason');v_policy=private.rpc_policy('franchise');
+   PERFORM private.rpc_require(v_policy->>'basis'='order_receipts_less_refunds' AND v_policy ? 'include_wallet_receipts' AND v_policy->>'receipt_period'='verified_at' AND v_policy->>'refund_period'='verified_at' AND v_policy->>'negative_base'='floor_zero' AND v_policy->>'rounding'='half_up_paise','policy_not_configured:franchise','55000');
+   SELECT * INTO v_branch FROM public.branches WHERE id=(p_request->>'branch_id')::uuid FOR UPDATE;
+   PERFORM private.rpc_require(v_branch.ownership_type='franchise' AND v_branch.royalty_rate_bps IS NOT NULL,'franchise_terms_not_configured','55000');
+   v_month=(p_request->>'period_month')::date;v_end=(v_month+interval '1 month')::date;
+   PERFORM private.rpc_require(extract(day FROM v_month)=1 AND v_end<=date_trunc('month',now() AT TIME ZONE v_branch.timezone)::date,'closed_royalty_month_required');
+   PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.franchise_royalty_statements WHERE branch_id=v_branch.id AND period_month=v_month),'royalty_statement_already_exists');
+   v_start_at=v_month::timestamp AT TIME ZONE v_branch.timezone;v_end_at=v_end::timestamp AT TIME ZONE v_branch.timezone;
+   SELECT coalesce(sum(amount_paise),0) INTO v_receipts FROM public.payments WHERE branch_id=v_branch.id AND purpose='order' AND status='succeeded' AND verified_at>=v_start_at AND verified_at<v_end_at
+     AND (v_policy->>'include_wallet_receipts'='true' OR (v_policy->>'include_wallet_receipts'='false' AND method<>'wallet'));
+   SELECT coalesce(sum(p.amount_paise),0) INTO v_refunds FROM public.payments p JOIN public.payments original ON original.id=p.original_payment_id
+     WHERE p.branch_id=v_branch.id AND p.purpose='refund' AND p.status='succeeded' AND p.verified_at>=v_start_at AND p.verified_at<v_end_at
+       AND (v_policy->>'include_wallet_receipts'='true' OR (v_policy->>'include_wallet_receipts'='false' AND original.method<>'wallet'));
+   PERFORM private.rpc_require(v_policy->>'include_wallet_receipts' IN ('true','false'),'invalid_royalty_funding_policy','55000');
+   v_base=greatest(v_receipts-v_refunds,0);v_amount=round(v_base::numeric*v_branch.royalty_rate_bps/10000)::bigint;
+   INSERT INTO public.franchise_royalty_statements(branch_id,period_month,period_start,period_end,receipt_total_paise,refund_total_paise,assessment_base_paise,royalty_rate_bps,amount_due_paise,calculation_snapshot,generated_by,generated_at,status)
+     VALUES(v_branch.id,v_month,v_start_at,v_end_at,v_receipts,v_refunds,v_base,v_branch.royalty_rate_bps,v_amount,jsonb_build_object('policy',v_policy,'reason',v_reason,'currency',(SELECT currency FROM public.organization_settings WHERE singleton),'period_timezone',v_branch.timezone),p_actor,now(),'issued') RETURNING id INTO v_id;
+   RETURN jsonb_build_object('statement_id',v_id,'assessment_base_paise',v_base,'amount_due_paise',v_amount,'branch_id',v_branch.id);
+ ELSIF p_operation='record_franchise_royalty_receipt' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['statement_id','action','amount_paise','method','reference','reason','receipt_id']);v_reason=private.rpc_reason(p_request->>'reason');
+   SELECT * INTO v_statement FROM public.franchise_royalty_statements WHERE id=(p_request->>'statement_id')::uuid FOR UPDATE;
+   PERFORM private.rpc_require(v_statement.status='issued','issued_royalty_statement_required');
+   SELECT coalesce(sum(CASE WHEN reverses_receipt_id IS NULL THEN amount_paise ELSE -amount_paise END),0) INTO v_paid FROM public.franchise_royalty_receipts WHERE statement_id=v_statement.id;
+   IF v_action='reverse' THEN
+     SELECT * INTO v_receipt FROM public.franchise_royalty_receipts WHERE id=(p_request->>'receipt_id')::uuid AND statement_id=v_statement.id FOR UPDATE;
+     PERFORM private.rpc_require(FOUND AND v_receipt.reverses_receipt_id IS NULL AND NOT EXISTS(SELECT 1 FROM public.franchise_royalty_receipts WHERE reverses_receipt_id=v_receipt.id),'royalty_receipt_not_reversible');
+     v_amount=v_receipt.amount_paise;v_status='reversal';
+   ELSE
+     PERFORM private.rpc_require(v_action='record' AND p_request->>'method' IN ('cash','upi','bank_transfer'),'invalid_royalty_receipt_action');
+     v_amount=(p_request->>'amount_paise')::bigint;v_status=p_request->>'method';
+     PERFORM private.rpc_require(v_amount>0 AND v_amount<=v_statement.amount_due_paise-v_paid,'royalty_receipt_exceeds_outstanding','23514');
+   END IF;
+   PERFORM private.rpc_require(length(btrim(p_request->>'reference')) BETWEEN 3 AND 120,'royalty_reference_required');
+   INSERT INTO public.franchise_royalty_receipts(statement_id,amount_paise,received_at,method,reference,recorded_by,reverses_receipt_id,request_id)
+     VALUES(v_statement.id,v_amount,now(),v_status,btrim(p_request->>'reference'),p_actor,v_receipt.id,p_request_id) RETURNING id INTO v_id;
+   RETURN jsonb_build_object('receipt_id',v_id,'statement_id',v_statement.id,'remaining_paise',v_statement.amount_due_paise-v_paid+CASE v_action WHEN 'reverse' THEN v_amount ELSE -v_amount END,'branch_id',v_statement.branch_id,'bank_transfer_performed',false);
+ ELSIF p_operation='submit_privacy_request' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['request_type']);PERFORM private.rpc_require(p_request->>'request_type'='account_deletion','unsupported_privacy_request');
+   PERFORM 1 FROM public.profiles WHERE id=p_actor FOR UPDATE;
+   SELECT * INTO v_privacy FROM public.privacy_requests WHERE profile_id=p_actor AND request_type='account_deletion' AND status IN ('requested','acknowledged','approved','processing') FOR UPDATE;
+   IF NOT FOUND THEN
+     INSERT INTO public.privacy_requests(profile_id,request_type,status,identity_verified_at,requested_at) VALUES(p_actor,'account_deletion','requested',now(),now()) RETURNING * INTO v_privacy;
+   END IF;
+   RETURN jsonb_build_object('privacy_request_id',v_privacy.id,'status',v_privacy.status,'deletion_performed',false);
+ ELSIF p_operation='review_privacy_request' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['privacy_request_id','action','reason','expected_updated_at']);v_reason=private.rpc_reason(p_request->>'reason');
+   SELECT * INTO v_privacy FROM public.privacy_requests WHERE id=(p_request->>'privacy_request_id')::uuid FOR UPDATE;
+   PERFORM private.rpc_require(FOUND AND (p_request->>'expected_updated_at')::timestamptz=v_privacy.updated_at,'privacy_request_unavailable_or_stale','40001');
+   PERFORM private.rpc_require(v_privacy.profile_id<>p_actor,'independent_privacy_review_required','42501');
+   PERFORM private.rpc_require(v_privacy.status IN ('requested','acknowledged'),'privacy_request_already_decided');
+   IF v_action='acknowledge' THEN UPDATE public.privacy_requests SET status='acknowledged',acknowledged_by=p_actor,acknowledged_at=now(),decision_note=v_reason WHERE id=v_privacy.id;v_status='acknowledged';
+   ELSIF v_action IN ('approve','decline') THEN
+     IF v_action='approve' THEN
+       v_policy=private.rpc_policy('privacy');PERFORM private.rpc_require(v_policy->>'processing_mode'='manual_review','policy_not_configured:privacy.processing_mode','55000');
+       PERFORM private.rpc_require(v_privacy.identity_verified_at IS NOT NULL,'verified_privacy_request_required');v_status='approved';
+       INSERT INTO private.integration_jobs(kind,deduplication_key,aggregate_type,aggregate_id,payload)
+         VALUES('process_account_deletion','account-deletion:'||v_privacy.id::text,'privacy_request',v_privacy.id,jsonb_build_object('privacy_request_id',v_privacy.id));
+     ELSE v_status='declined'; END IF;
+     UPDATE public.privacy_requests SET status=v_status,reviewed_by=p_actor,decision_reason=v_reason,decision_note=v_reason WHERE id=v_privacy.id;
+   ELSE PERFORM private.rpc_require(false,'invalid_privacy_review_action'); END IF;
+   RETURN jsonb_build_object('privacy_request_id',v_privacy.id,'status',v_status,'deletion_performed',false,'worker_required',v_status='approved');
+ ELSIF p_operation='list_audit_events' THEN
+   PERFORM private.rpc_keys(p_request,ARRAY['branch_id','module','action','before_at','before_id','from_at','to_at','limit']);
+   v_count=coalesce((p_request->>'limit')::integer,100);PERFORM private.rpc_require(v_count BETWEEN 1 AND 500 AND (p_request->>'before_at' IS NULL)=(p_request->>'before_id' IS NULL),'invalid_audit_page');
+   PERFORM private.rpc_require(p_request->>'action' IS NULL OR p_request->>'action' IN ('view','export'),'invalid_audit_action');
+   SELECT coalesce(jsonb_agg(to_jsonb(a) ORDER BY a.occurred_at DESC,a.id DESC),'[]') INTO v_result FROM (
+     SELECT e.id,e.occurred_at,e.actor_id,e.branch_id,e.module,e.action,e.entity_type,e.entity_id,e.changed_fields,e.before_snapshot,e.after_snapshot,e.reason,e.is_simulation FROM private.audit_events e
+     WHERE (p_request->>'branch_id' IS NULL OR e.branch_id=(p_request->>'branch_id')::uuid) AND (p_request->>'module' IS NULL OR e.module=p_request->>'module')
+       AND (p_request->>'from_at' IS NULL OR e.occurred_at>=(p_request->>'from_at')::timestamptz) AND (p_request->>'to_at' IS NULL OR e.occurred_at<(p_request->>'to_at')::timestamptz)
+       AND (p_request->>'before_at' IS NULL OR (e.occurred_at,e.id)<((p_request->>'before_at')::timestamptz,(p_request->>'before_id')::uuid))
+       AND private.has_permission(e.branch_id,'audit',CASE WHEN p_request->>'action'='export' THEN 'export' ELSE 'view' END)
+       AND private.has_permission(e.branch_id,CASE
+         WHEN e.module IN ('profiles','customer_addresses','customer_branch_accounts') THEN 'customers'
+         WHEN e.module IN ('staff_memberships','access_roles','access_role_permissions') THEN 'permissions'
+         WHEN e.module IN ('salary_statements','salary_advances','salary_advance_repayments','staff_employment_terms') THEN 'payroll'
+         WHEN e.module='staff_documents' THEN 'kyc' WHEN e.module IN ('attendance_records','leave_requests','leave_entitlements','company_holidays') THEN 'staff'
+         WHEN e.module IN ('customer_balance_entries') THEN 'wallet' WHEN e.module IN ('payments','payment_allocations') THEN 'payments'
+         WHEN e.module IN ('inventory_items','inventory_movements') THEN 'inventory' WHEN e.module IN ('franchise_royalty_statements','franchise_royalty_receipts') THEN 'franchise'
+         WHEN e.module IN ('privacy_requests','consent_events') THEN 'privacy' WHEN e.module IN ('support_tickets','support_messages','order_reviews') THEN 'service_desk'
+         WHEN e.module IN ('coupons','coupon_scopes','referrals') THEN 'offers' WHEN e.module IN ('catalog_items','branch_catalog_prices') THEN 'catalog'
+         WHEN e.module IN ('branches','cities','branch_service_areas') THEN 'branches' WHEN e.module='content_pages' THEN 'content' WHEN e.module='organization_settings' THEN 'settings'
+         WHEN e.module='work_tasks' THEN 'tasks' WHEN e.module IN ('orders','order_items','order_events','order_attachments','order_fulfillments','branch_booking_slots','invoices') THEN 'orders'
+         ELSE e.module END,CASE WHEN p_request->>'action'='export' THEN 'export' ELSE 'view' END)
+     ORDER BY e.occurred_at DESC,e.id DESC LIMIT v_count
+   ) a;
+   RETURN jsonb_build_object('events',v_result,'has_more',jsonb_array_length(v_result)=v_count);
+ END IF;
+ PERFORM private.rpc_require(false,'unsupported_administrative_operation');RETURN NULL;
+END $$;
+
+CREATE FUNCTION private.business_rpc(p_operation text,p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE v_actor uuid;v_auth uuid;v_hash text;v_saved private.idempotency_requests%ROWTYPE;v_result jsonb;v_is_read boolean;
+ v_name text;v_phone text;v_email text;v_phone_verified timestamptz;v_email_verified timestamptz;v_banned timestamptz;v_deleted timestamptz;v_verified boolean;
+ v_module text;v_branch uuid;v_entity uuid;
+BEGIN
+ PERFORM private.rpc_require(jsonb_typeof(p_request)='object' AND octet_length(p_request::text)<=65536,'invalid_request');
+ v_is_read=p_operation IN ('quote_order','lookup_customer_for_order','list_audit_events');
+ PERFORM private.rpc_require(p_operation=ANY(ARRAY['quote_order','place_order','lookup_customer_for_order','assign_order_fulfillment','update_order_fulfillment','update_order_processing','finalize_order_invoice','record_order_payment','allocate_customer_wallet','submit_attendance_punch','review_leave_request','review_salary_advance','publish_salary_statement','record_salary_advance_repayment','submit_privacy_request','save_access_role','record_inventory_movement','update_expense_status','record_salary_payout','generate_franchise_royalty_statement','record_franchise_royalty_receipt','adjust_customer_wallet','settle_customer_wallet_dues','reconcile_rider_receipt','review_referral_reward','record_attendance_day','review_privacy_request','list_audit_events']),'unknown_operation');
+ v_auth=auth.uid();PERFORM private.rpc_require(v_auth IS NOT NULL AND auth.jwt()->>'role'='authenticated','authenticated_session_required','42501');
+ SELECT phone,email,phone_confirmed_at,email_confirmed_at,banned_until,deleted_at INTO v_phone,v_email,v_phone_verified,v_email_verified,v_banned,v_deleted FROM auth.users WHERE id=v_auth FOR SHARE;
+ PERFORM private.rpc_require(FOUND AND v_deleted IS NULL AND (v_banned IS NULL OR v_banned<=now()),'active_authentication_required','42501');
+ PERFORM private.rpc_require(auth.jwt()->>'session_id' ~ '^[0-9a-fA-F-]{36}$','auth_session_required','42501');
+ PERFORM 1 FROM auth.sessions WHERE id=(auth.jwt()->>'session_id')::uuid AND user_id=v_auth AND (not_after IS NULL OR not_after>now()) FOR SHARE;
+ PERFORM private.rpc_require(FOUND,'active_auth_session_required','42501');
+ v_actor=private.current_profile_id();
+ IF v_actor IS NULL AND p_operation='place_order' THEN
+   PERFORM private.rpc_require(NOT EXISTS(SELECT 1 FROM public.profiles WHERE auth_user_id=v_auth),'active_profile_required','42501');
+   v_name=btrim(p_request->'contact'->>'full_name');PERFORM private.rpc_require(length(v_name) BETWEEN 2 AND 160,'customer_contact_required');
+   PERFORM pg_advisory_xact_lock(hashtextextended('profile:'||v_auth::text,0));
+   v_verified=NOT coalesce((auth.jwt()->>'is_anonymous')::boolean,false) AND (v_phone_verified IS NOT NULL OR v_email_verified IS NOT NULL);
+   INSERT INTO public.profiles(auth_user_id,full_name,phone_e164,phone_verified_at,email,identity_status)
+     VALUES(v_auth,v_name,CASE WHEN v_phone_verified IS NOT NULL THEN '+'||ltrim(v_phone,'+') END,v_phone_verified,v_email,CASE WHEN v_verified THEN 'verified' ELSE 'unverified' END)
+     ON CONFLICT(auth_user_id) DO NOTHING;
+   v_actor=private.current_profile_id();
+ END IF;
+ PERFORM private.rpc_require(v_actor IS NOT NULL OR p_operation='quote_order','active_profile_required','42501');
+ PERFORM private.rpc_authorize(p_operation,p_request,v_actor);
+ IF NOT v_is_read THEN
+   PERFORM private.rpc_require(p_request_id IS NOT NULL,'request_id_required');
+   v_hash=encode(extensions.digest(convert_to(p_request::text,'UTF8'),'sha256'),'hex');
+   PERFORM pg_advisory_xact_lock(hashtextextended('idempotency:'||v_auth::text||':'||p_operation||':'||p_request_id::text,0));
+   SELECT * INTO v_saved FROM private.idempotency_requests WHERE actor_key=v_auth::text AND operation=p_operation AND request_key=p_request_id FOR UPDATE;
+   IF FOUND THEN
+     PERFORM private.rpc_require(v_saved.request_hash=v_hash,'idempotency_payload_mismatch','23514');
+     PERFORM private.rpc_require(v_saved.result_reference IS NOT NULL,'request_in_progress','40001');
+     RETURN v_saved.result_reference;
+   END IF;
+   INSERT INTO private.idempotency_requests(actor_key,operation,request_key,request_hash,expires_at)
+     VALUES(v_auth::text,p_operation,p_request_id,v_hash,'infinity');
+ END IF;
+ IF p_operation IN ('quote_order','place_order','lookup_customer_for_order','assign_order_fulfillment','update_order_fulfillment','update_order_processing','finalize_order_invoice') THEN
+   v_result=private.rpc_orders(p_operation,p_request,v_actor,p_request_id);
+ ELSIF p_operation IN ('record_order_payment','allocate_customer_wallet','adjust_customer_wallet','settle_customer_wallet_dues','reconcile_rider_receipt','review_referral_reward') THEN
+   v_result=private.rpc_finance(p_operation,p_request,v_actor,p_request_id);
+ ELSIF p_operation IN ('submit_attendance_punch','record_attendance_day','review_leave_request','review_salary_advance','publish_salary_statement','record_salary_payout','record_salary_advance_repayment') THEN
+   v_result=private.rpc_staff(p_operation,p_request,v_actor,p_request_id);
+ ELSE v_result=private.rpc_admin(p_operation,p_request,v_actor,p_request_id); END IF;
+ v_result=v_result||jsonb_build_object('operation',p_operation,'request_id',p_request_id);
+ IF NOT v_is_read THEN
+   UPDATE private.idempotency_requests SET result_reference=v_result WHERE actor_key=v_auth::text AND operation=p_operation AND request_key=p_request_id;
+ END IF;
+ IF p_operation<>'quote_order' THEN
+   v_branch=coalesce((v_result->>'branch_id')::uuid,(p_request->>'branch_id')::uuid);
+   v_entity=coalesce((v_result->>'order_id')::uuid,(v_result->>'payment_id')::uuid,(v_result->>'salary_statement_id')::uuid,(v_result->>'entry_id')::uuid,(v_result->>'statement_id')::uuid,(v_result->>'privacy_request_id')::uuid,(v_result->>'role_id')::uuid,(v_result->>'attendance_id')::uuid,(v_result->>'movement_id')::uuid,(v_result->>'referral_id')::uuid);
+   v_module=CASE
+    WHEN p_operation IN ('lookup_customer_for_order','place_order') THEN 'customers'
+    WHEN p_operation IN ('record_order_payment','reconcile_rider_receipt') THEN 'payments'
+    WHEN p_operation IN ('allocate_customer_wallet','adjust_customer_wallet','settle_customer_wallet_dues') THEN 'wallet'
+    WHEN p_operation IN ('assign_order_fulfillment','update_order_fulfillment') THEN 'delivery'
+    WHEN p_operation='finalize_order_invoice' THEN 'billing'
+    WHEN p_operation IN ('submit_attendance_punch','record_attendance_day','review_leave_request') THEN 'staff'
+    WHEN p_operation IN ('review_salary_advance','publish_salary_statement','record_salary_payout','record_salary_advance_repayment') THEN 'payroll'
+    WHEN p_operation IN ('submit_privacy_request','review_privacy_request') THEN 'privacy'
+    WHEN p_operation='save_access_role' THEN 'permissions'
+    WHEN p_operation='record_inventory_movement' THEN 'inventory'
+    WHEN p_operation='update_expense_status' THEN 'expenses'
+    WHEN p_operation IN ('generate_franchise_royalty_statement','record_franchise_royalty_receipt') THEN 'franchise'
+    WHEN p_operation='review_referral_reward' THEN 'offers'
+    WHEN p_operation='list_audit_events' THEN 'audit'
+    ELSE 'orders' END;
+   INSERT INTO private.audit_events(actor_id,action,entity_type,entity_id,branch_id,request_id,module,reason,redacted_details)
+     VALUES(v_actor,p_operation,'business_rpc',v_entity,v_branch,p_request_id,v_module,left(p_request->>'reason',1000),jsonb_build_object('operation',p_operation,'request_hash',v_hash));
+ END IF;
+ RETURN v_result;
+END $$;
+-- No internal implementation accepts a caller-supplied actor through an executable application grant.
+DO $private_grants$
+DECLARE fn_record record;
+BEGIN
+ FOR fn_record IN SELECT p.oid::regprocedure AS signature FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='private' AND (p.proname LIKE 'rpc_%' OR p.proname='business_rpc') LOOP
+   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC,anon,authenticated,service_role',fn_record.signature);
+ END LOOP;
+END;
+$private_grants$;
+GRANT EXECUTE ON FUNCTION private.business_rpc(text,jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.quote_order(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('quote_order',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.quote_order(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.quote_order(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.place_order(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('place_order',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.place_order(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.place_order(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.lookup_customer_for_order(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('lookup_customer_for_order',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.lookup_customer_for_order(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.lookup_customer_for_order(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.assign_order_fulfillment(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('assign_order_fulfillment',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.assign_order_fulfillment(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.assign_order_fulfillment(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.update_order_fulfillment(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('update_order_fulfillment',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.update_order_fulfillment(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.update_order_fulfillment(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.update_order_processing(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('update_order_processing',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.update_order_processing(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.update_order_processing(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.finalize_order_invoice(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('finalize_order_invoice',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.finalize_order_invoice(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.finalize_order_invoice(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.record_order_payment(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('record_order_payment',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.record_order_payment(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.record_order_payment(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.allocate_customer_wallet(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('allocate_customer_wallet',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.allocate_customer_wallet(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.allocate_customer_wallet(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.submit_attendance_punch(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('submit_attendance_punch',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.submit_attendance_punch(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.submit_attendance_punch(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.review_leave_request(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('review_leave_request',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.review_leave_request(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.review_leave_request(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.review_salary_advance(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('review_salary_advance',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.review_salary_advance(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.review_salary_advance(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.publish_salary_statement(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('publish_salary_statement',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.publish_salary_statement(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.publish_salary_statement(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.record_salary_advance_repayment(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('record_salary_advance_repayment',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.record_salary_advance_repayment(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.record_salary_advance_repayment(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.submit_privacy_request(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('submit_privacy_request',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.submit_privacy_request(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.submit_privacy_request(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.save_access_role(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('save_access_role',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.save_access_role(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.save_access_role(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.record_inventory_movement(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('record_inventory_movement',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.record_inventory_movement(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.record_inventory_movement(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.update_expense_status(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('update_expense_status',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.update_expense_status(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.update_expense_status(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.record_salary_payout(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('record_salary_payout',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.record_salary_payout(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.record_salary_payout(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.generate_franchise_royalty_statement(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('generate_franchise_royalty_statement',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.generate_franchise_royalty_statement(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.generate_franchise_royalty_statement(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.record_franchise_royalty_receipt(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('record_franchise_royalty_receipt',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.record_franchise_royalty_receipt(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.record_franchise_royalty_receipt(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.adjust_customer_wallet(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('adjust_customer_wallet',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.adjust_customer_wallet(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.adjust_customer_wallet(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.settle_customer_wallet_dues(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('settle_customer_wallet_dues',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.settle_customer_wallet_dues(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.settle_customer_wallet_dues(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.reconcile_rider_receipt(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('reconcile_rider_receipt',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.reconcile_rider_receipt(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.reconcile_rider_receipt(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.review_referral_reward(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('review_referral_reward',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.review_referral_reward(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.review_referral_reward(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.record_attendance_day(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('record_attendance_day',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.record_attendance_day(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.record_attendance_day(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.review_privacy_request(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('review_privacy_request',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.review_privacy_request(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.review_privacy_request(jsonb,uuid) TO authenticated;
+
+CREATE FUNCTION public.list_audit_events(p_request jsonb,p_request_id uuid DEFAULT NULL) RETURNS jsonb
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path='' AS $$ SELECT private.business_rpc('list_audit_events',p_request,p_request_id) $$;
+REVOKE ALL ON FUNCTION public.list_audit_events(jsonb,uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.list_audit_events(jsonb,uuid) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;

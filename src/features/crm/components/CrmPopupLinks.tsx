@@ -1,9 +1,10 @@
+import { CrmSkeleton } from '@/features/crm/components/CrmPrimitives'
 import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from 'react'
 import { useRoutes } from 'react-router-dom'
 import { Dialog } from '@/features/crm/components/CrmDialog'
 import { useCrmAccess } from '../access/CrmAccessContext'
 
-const Order = lazy(() => import('../orders/pages/CrmOrderDetailPage').then(m => ({ default: m.CrmOrderDetailPage })))
+const Order = lazy(() => import('../orders/pages/CrmOrdersDetailPage').then(m => ({ default: m.CrmOrdersDetailPage })))
 const Tracking = lazy(() => import('../tracking/pages/CrmTrackingPage').then(m => ({ default: m.CrmTrackingPage })))
 const Invoice = lazy(() => import('../billing/pages/CrmInvoicePage').then(m => ({ default: m.CrmInvoicePage })))
 const Customer = lazy(() => import('../customers/pages/CrmCustomerDetailPage').then(m => ({ default: m.CrmCustomerDetailPage })))
@@ -20,7 +21,7 @@ function PopupContent({ path }: { path: string }) {
     { path: 'delivery', element: <Delivery /> },
     { path: 'collections', element: <Collections /> },
   ], path)
-  return access.can(module) ? <Suspense fallback={<p className="crm-panel-body" role="status">Loading details…</p>}>{content}</Suspense> : <p className="crm-panel-body">This record is outside your workspace access.</p>
+  return access.can(module) ? <Suspense fallback={<CrmSkeleton variant="detail" rows={5} />}>{content}</Suspense> : <p className="crm-panel-body">This record is outside your workspace access.</p>
 }
 
 // Keep CRM detail links in the workspace; normal navigation and modified clicks stay native.

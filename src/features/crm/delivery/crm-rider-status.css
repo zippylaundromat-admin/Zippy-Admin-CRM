@@ -1,14 +1,22 @@
 .crm-rider-status { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:fit-content; max-width:100%; padding:6px 10px; border-radius:7px; background:#eef2f6; color:#52677d; font-size:11px; font-weight:750; white-space:nowrap; }
 .crm-rider-status:before { content:''; width:6px; height:6px; flex-shrink:0; border-radius:50%; background:currentColor; }
 .crm-rider-status.is-pending { color:#856000; background:#fff4c7; }
+.crm-rider-status.is-awaiting-ready { color:#856000; background:#fff4c7; }
 .crm-rider-status.is-accepted { color:#175bb2; background:#e8f1ff; }
 .crm-rider-status.is-arrived { color:#6a3bb0; background:#f0e9ff; }
 .crm-rider-status.is-in-progress { color:#a34608; background:#fff0df; }
+.crm-rider-status.is-customer-handover { color:#a34608; background:#fff0df; }
+.crm-rider-status.is-awaiting-branch-receipt { color:#856000; background:#fff4c7; }
 .crm-rider-status.is-completed { color:#157047; background:#e3f6eb; }
-.crm-rider-status.is-rejected,.crm-rider-status.is-failed { color:#b12c34; background:#ffe9eb; }
+.crm-rider-status.is-rejected,.crm-rider-status.is-failed,.crm-rider-status.is-cancelled { color:#b12c34; background:#ffe9eb; }
 .crm-rider-status.is-rescheduled { color:#8a5c0a; background:#fff2d9; }
 .crm-booking-slot { display:grid; gap:4px; padding:12px 15px; margin-bottom:16px; border:1px solid #dce7f2; border-radius:10px; background:#f5f9fd; color:#20354b; font-size:13px; }
 .crm-booking-slot small { color:#64758b; font-size:11px; }
+.crm-customer-picker { position:relative; display:grid; gap:8px; color:#34556e; font-size:12px; font-weight:650; min-width:0; }
+.crm-customer-options { position:absolute; z-index:8; left:0; right:0; top:calc(100% + 4px); display:grid; gap:2px; padding:6px; border:1px solid #d8e5ef; border-radius:10px; background:#fff; box-shadow:0 12px 28px #19324d1f; }
+.crm-customer-options button { display:grid; gap:2px; width:100%; padding:9px 10px; border:0; border-radius:7px; background:transparent; color:#17324a; text-align:left; cursor:pointer; }
+.crm-customer-options button:hover,.crm-customer-options button:focus-visible { background:#eef8fe; outline:none; }
+.crm-customer-options small { color:#667b90; font-size:11px; }
 .crm-route-history { display:grid; gap:10px; }
 .crm-route-history details { border:1px solid #e5ebf3; border-radius:10px; padding:12px 15px; }
 .crm-route-history summary { display:flex; flex-wrap:wrap; align-items:center; gap:10px; cursor:pointer; color:#20354b; font-size:13px; }

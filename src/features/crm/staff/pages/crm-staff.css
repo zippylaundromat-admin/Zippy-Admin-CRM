@@ -54,6 +54,8 @@
 :is(.crm-staff-page,.cs-dialog) .cs-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:190px; padding:25px 18px; color:var(--cs-muted); text-align:center; font-size:13px; }
 :is(.crm-staff-page,.cs-dialog) .cs-empty strong { font-size:15px; color:var(--cs-ink); }
 :is(.crm-staff-page,.cs-dialog) .cs-error { margin:0; padding:10px 14px; border:1px solid #efcfd8; border-radius:7px; color:#ae3450; background:#fff5f8; font-size:13px; }
+.crm-staff-page .cs-loading { margin:0; padding:10px 14px; color:var(--cs-muted); font-size:13px; }
+.crm-staff-page .cs-error,.crm-staff-page .cs-caption,.crm-staff-page .cs-identity,.crm-staff-page .cs-table td { min-width:0; overflow-wrap:anywhere; }
 .cs-dialog .cs-profile { display:grid; gap:17px; padding:18px; }
 .cs-dialog .cs-profile-heading { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; }
 .cs-dialog .cs-profile-heading p { margin:5px 0 0; color:var(--cs-muted); font-size:13px; }

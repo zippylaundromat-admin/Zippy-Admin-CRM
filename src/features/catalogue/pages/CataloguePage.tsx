@@ -1,5 +1,8 @@
+import { AdminSkeleton } from '@/components/admin/Primitives'
 import { catalogueCategories } from '../data/categories'
-import { getProductImage } from '../data/productImage'
+import { hasStartingPrice } from '../data/startingPrice'
+import { getProductImageSource } from '../data/productImage'
+import { useServices } from '../context/ServicesProvider'
 import { RecordActions } from '@/components/admin/RecordActions'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -20,8 +23,10 @@ import { Icon } from '@/components/ui/Icon'
 import { CatalogueForm } from '../components/CatalogueForm'
 import { money } from '@/utils/date'
 import { exportCsv } from '@/utils/exportCsv'
+import '../styles/services.css'
 export function CataloguePage() {
   const admin = useAdmin()
+  const services = useServices()
   const [query, setQuery] = useState(''),
     [category, setCategory] = useState(''),
     [unit, setUnit] = useState('All'),
@@ -48,7 +53,7 @@ export function CataloguePage() {
           <span
             className={`catalogue-item-icon ${row.category === 'Premium care' || row.category === 'Dry cleaning' ? 'catalogue-icon-pink' : ''}`}
           >
-            {getProductImage(row) ? <img className="admin-product-thumbnail" src={getProductImage(row)!.dataUrl} alt="" /> : <Icon
+            {getProductImageSource(row) ? <img className="admin-product-thumbnail" src={getProductImageSource(row)} alt="" /> : <Icon
               name={row.category === 'Premium care' ? 'sparkle' : 'shirt'}
               size={21}
             />}
@@ -81,6 +86,7 @@ export function CataloguePage() {
       render: (row) => (
         <strong className="catalogue-rate">
           {money(row.rate)}
+          {hasStartingPrice(row.description) ? '+' : ''}
           <small> / {row.unit}</small>
         </strong>
       ),
@@ -99,7 +105,7 @@ export function CataloguePage() {
     {
       key: 'status',
       label: 'Status',
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (row) => <span className="catalogue-status-badge"><StatusBadge status={row.status} /></span>,
     },
     {
       key: 'actions',
@@ -109,6 +115,7 @@ export function CataloguePage() {
           <IconButton
             label={`Edit ${row.name}`}
             icon="edit"
+            disabled={!services.permissions.canManage || services.saving}
             onClick={() => setEditing(row)}
           />
           <RecordActions kind="product" id={row.id} />
@@ -120,8 +127,8 @@ export function CataloguePage() {
     <>
       <PageHeading
         eyebrow="THOUGHTFUL CARE, CLEARLY DEFINED"
-        title="Products"
-        description="Manage services, products, pricing and availability."
+        title="Services & Pricing"
+        description="Manage services, pricing and availability."
         actions={
           <>
             <Button
@@ -144,7 +151,7 @@ export function CataloguePage() {
                     row.name,
                     row.category,
                     row.unit,
-                    row.rate,
+                    `${row.rate}${hasStartingPrice(row.description) ? '+' : ''}`,
                     row.turnaround,
                     row.minimum,
                     row.status,
@@ -155,17 +162,21 @@ export function CataloguePage() {
               <Icon name="download" size={17} />
               Export
             </Button>
-            <Button onClick={() => setEditing(null)}>
+            <Button disabled={!services.permissions.canManage || services.loading || services.saving} onClick={() => setEditing(null)}>
               <Icon name="plus" size={18} />
-              Add product
+              Add service
             </Button>
           </>
         }
       />
+      {services.error && <p className="admin-form-error" role="alert">{services.error}</p>}
+      {!services.loading && !services.permissions.canManage && <p className="admin-callout">
+        Services are read-only. Use an existing authorized Supabase staff session to manage services.
+      </p>}
       <div className="admin-metrics four-metrics">
         <MetricCard
           label="Active services"
-          value={
+          value={services.loading ? 'Loading…' :
             admin.state.catalogue.filter((row) => row.status === 'Active')
               .length
           }
@@ -175,7 +186,7 @@ export function CataloguePage() {
         />
         <MetricCard
           label="Priced per kg"
-          value={
+          value={services.loading ? 'Loading…' :
             admin.state.catalogue.filter((row) => row.unit === 'kg').length
           }
           note="Weight-based laundry care"
@@ -183,7 +194,7 @@ export function CataloguePage() {
         />
         <MetricCard
           label="Priced per piece"
-          value={
+          value={services.loading ? 'Loading…' :
             admin.state.catalogue.filter((row) => row.unit === 'piece').length
           }
           note="Individual garment services"
@@ -192,7 +203,7 @@ export function CataloguePage() {
         />
         <MetricCard
           label="Priced per item"
-          value={
+          value={services.loading ? 'Loading…' :
             admin.state.catalogue.filter((row) => row.unit === 'item').length
           }
           note="Specialist and premium items"
@@ -200,7 +211,7 @@ export function CataloguePage() {
         />
       </div>
       <Panel
-        title="Products"
+        title="Services & Pricing"
         description={`${rows.length} matching catalogue entries · Rates shown before any taxes.`}
       >
         <div className="admin-toolbar">
@@ -216,7 +227,7 @@ export function CataloguePage() {
             onChange={(event) => setCategory(event.target.value)}
           >
             <option value="">All categories</option>
-            {catalogueCategories(admin.state.catalogue).map(name => <option key={name} value={name}>{name}</option>)}
+            {catalogueCategories(admin.state.catalogue, false).map(name => <option key={name} value={name}>{name}</option>)}
           </select>
           <select
             aria-label="Filter pricing unit"
@@ -255,11 +266,14 @@ export function CataloguePage() {
             </button>
           )}
         </div>
-        <DataTable
-          rows={rows}
-          columns={columns}
-          label="Services and item catalogue"
-        />
+        <div className="catalogue-services-table">
+          {services.loading ? <AdminSkeleton variant="table" /> : <DataTable
+            key={`${query}-${category}-${unit}-${status}`}
+            rows={rows}
+            columns={columns}
+            label="Services and item catalogue"
+          />}
+        </div>
       </Panel>
       {editing !== undefined && (
         <CatalogueForm

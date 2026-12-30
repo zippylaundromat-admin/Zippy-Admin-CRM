@@ -1,0 +1,123 @@
+.admin-shell.admin-redesigned .admin-content:has(> .staff-leave-page) {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.admin-shell.admin-redesigned .staff-leave-page {
+  block-size: auto;
+  min-block-size: 100%;
+}
+
+.admin-leave-management {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding-bottom: 8px;
+}
+
+.admin-shell.admin-redesigned .admin-leave-management > .admin-panel {
+  min-width: 0;
+  margin: 0;
+}
+
+.admin-shell.admin-redesigned .admin-leave-management .admin-panel-heading {
+  gap: 12px 20px;
+  padding: 20px 24px;
+}
+
+.admin-leave-management .admin-panel-heading > div {
+  min-width: 0;
+}
+
+.admin-leave-management .admin-panel-heading > button {
+  flex: 0 0 auto;
+}
+
+.admin-leave-management .admin-table td {
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.admin-leave-management .admin-table td:first-child strong,
+.admin-leave-management .admin-table td:first-child small {
+  display: block;
+}
+
+.admin-leave-management .admin-table td:first-child small {
+  margin-top: 4px;
+  color: var(--aw-muted, #607688);
+}
+
+.admin-leave-management .admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.admin-leave-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 126px;
+  padding: 22px 24px 26px;
+  border-top: 1px solid var(--aw-border, #e1e8ef);
+  color: var(--aw-muted, #607688);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.admin-leave-state strong {
+  color: var(--aw-ink, #183448);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.admin-leave-state span:last-child {
+  font-size: 13px;
+}
+
+.admin-leave-state.is-error {
+  color: #a6324f;
+}
+
+.admin-leave-state.is-loading {
+  flex-direction: row;
+  gap: 12px;
+}
+
+.admin-leave-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #cce4f0;
+  border-top-color: var(--aw-blue, #008acb);
+  border-radius: 50%;
+  animation: admin-leave-spin 750ms linear infinite;
+}
+
+.admin-leave-notice {
+  margin: 0;
+  padding: 12px 24px;
+  border-top: 1px solid #cdebdc;
+  background: #f2fbf6;
+  color: #176b46;
+  font-size: 13px;
+}
+
+@keyframes admin-leave-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 600px) {
+  .admin-leave-management { gap: 14px; }
+  .admin-shell.admin-redesigned .admin-leave-management .admin-panel-heading { padding: 16px; }
+  .admin-leave-management .admin-panel-heading > button { width: 100%; }
+  .admin-leave-state { min-height: 112px; padding: 18px 16px 22px; }
+  .admin-leave-notice { padding-inline: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-leave-spinner { animation: none; }
+}

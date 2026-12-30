@@ -1,0 +1,350 @@
+.staff-workspace {
+  min-width: 0;
+  --staff-ink: var(--aw-ink, #183448);
+  --staff-muted: var(--aw-secondary, #50697b);
+  --staff-blue: var(--aw-blue-dark, #006390);
+  --staff-border: var(--aw-border, #e1e8ef);
+}
+
+.admin-shell .staff-order-access-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-shell .staff-order-access-toggle select {
+  min-width: 140px;
+  max-width: 100%;
+}
+
+.staff-hub-header {
+  padding: clamp(16px, 3vw, 28px);
+  margin-bottom: 16px;
+  border: 1px solid #cce5ef;
+  border-radius: 16px;
+  background: linear-gradient(112deg, #f9fcfe, #e9f6fb 70%, #e7f5f1);
+}
+
+.admin-shell .staff-hub-header .admin-page-heading {
+  margin: 0;
+}
+
+.staff-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-shell .staff-hub-card {
+  --card-accent: #00648e;
+  --card-tint: #e8f5fb;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 13px;
+  border: 1px solid var(--staff-border);
+  border-left: 3px solid var(--card-accent);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px #18344808;
+  color: var(--staff-ink);
+  text-decoration: none;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.admin-shell .staff-hub-card[data-section='riders'] { --card-accent: #087469; --card-tint: #e4f5ef; }
+.admin-shell .staff-hub-card[data-section='attendance'] { --card-accent: #5145a0; --card-tint: #efedff; }
+.admin-shell .staff-hub-card[data-section='leave'] { --card-accent: #925016; --card-tint: #fff2df; }
+.admin-shell .staff-hub-card[data-section='salary'] { --card-accent: #943963; --card-tint: #fbeaf2; }
+
+.admin-shell .staff-hub-card:hover {
+  background: var(--card-tint);
+  box-shadow: 0 4px 14px #18344813;
+}
+
+.staff-hub-icon, .staff-hub-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--card-accent);
+  background: var(--card-tint);
+}
+
+.staff-hub-icon { width: 42px; height: 42px; border-radius: 11px; }
+.staff-hub-arrow { width: 26px; height: 26px; border-radius: 50%; }
+
+.staff-hub-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.staff-hub-copy strong { font-size: 16px; font-weight: 700; }
+.staff-hub-copy small { color: var(--staff-muted); font-size: 13px; }
+
+.admin-shell .staff-workspace .staff-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-shell .staff-workspace .staff-table-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid #cae1ed;
+  border-radius: 8px;
+  background: #eef7fc;
+  color: var(--staff-blue);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.admin-shell .staff-workspace .staff-table-action:hover { background: #dceff9; }
+.admin-shell .staff-workspace .staff-table-action[data-tone='positive'] { background: #e6f7ee; border-color: #c5e8d6; color: #146347; }
+.admin-shell .staff-workspace .staff-table-action[data-tone='warning'] { background: #fff4e3; border-color: #f2dcb5; color: #805017; }
+.admin-shell .staff-workspace .staff-table-action[data-tone='danger'] { background: #fff0f1; border-color: #f4ccd2; color: #a12b42; }
+.admin-shell .staff-workspace .staff-table-action[data-tone]:hover { filter: brightness(.96); }
+
+/* Keep the rider actions distinct and aligned without changing other staff tables. */
+.admin-shell .staff-rider-directory .staff-row-actions {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  align-items: stretch;
+  justify-content: start;
+  gap: 10px;
+}
+
+.admin-shell .staff-rider-directory .staff-table-action {
+  min-width: 96px;
+  min-height: 42px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.admin-shell .staff-rider-directory .staff-order-access-action {
+  min-width: 154px;
+}
+
+@container admin-table (max-width: 1100px) {
+  .admin-shell .staff-rider-directory .staff-row-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 440px);
+  }
+
+  .admin-shell .staff-rider-directory .staff-table-action {
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .admin-shell .staff-rider-directory .staff-order-access-action {
+    min-width: 0;
+  }
+}
+
+@container admin-table (max-width: 440px) {
+  .admin-shell .staff-rider-directory .staff-row-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.admin-shell .admin-form-actions > .staff-confirm-action[data-action='delete'] {
+  background: #a12b42;
+  border-color: #a12b42;
+  color: #fff;
+}
+
+.admin-shell .admin-form-actions > .staff-confirm-action[data-action='delete']:hover:not(:disabled) {
+  background: #852138;
+  border-color: #852138;
+}
+
+.staff-directory-message {
+  margin: 0;
+  padding: 16px 24px;
+  color: var(--staff-muted);
+}
+
+/* Salary workspace uses local static rider data and stays within the Staff module. */
+.staff-salary-page { display: grid; gap: 16px; min-width: 0; }
+.staff-salary-page > .admin-page-heading { margin-bottom: 0; }
+.staff-salary-controls { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(180px, .7fr); gap: 14px; align-items: end; }
+.staff-salary-controls .admin-field { min-width: 0; }
+.staff-salary-controls select, .staff-salary-controls input { width: 100%; min-width: 0; }
+.staff-salary-rider { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin: 16px 0; padding: 14px; border: 1px solid var(--staff-border); border-radius: 11px; background: #fbfdff; }
+.staff-salary-rider > div { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.staff-salary-rider > div > span:last-child, .staff-salary-rider > span:last-child { display: grid; gap: 4px; }
+.staff-salary-rider strong { color: var(--staff-ink); }
+.staff-salary-rider small { color: var(--staff-muted); }
+.staff-salary-avatar { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 12px; background: #e8f5fb; color: var(--staff-blue); font-weight: 750; }
+.staff-salary-panel, .staff-salary-history { min-width: 0; }
+.staff-salary-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.staff-salary-summary article { display: grid; gap: 4px; min-width: 0; padding: 14px; border: 1px solid var(--staff-border); border-radius: 11px; background: #fbfdff; }
+.staff-salary-summary article > span, .staff-salary-current > div > span { color: var(--staff-muted); font-size: 13px; }
+.staff-salary-summary strong { color: var(--staff-ink); font-size: 18px; }
+.staff-salary-summary small, .staff-salary-current small { color: var(--staff-muted); font-size: 12px; }
+.staff-salary-breakdown { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.staff-salary-breakdown > span { display: grid; gap: 5px; min-width: 0; padding: 12px; border: 1px solid var(--staff-border); border-radius: 10px; background: #fff; }
+.staff-salary-breakdown small { color: var(--staff-muted); }
+.staff-salary-breakdown strong { color: var(--staff-ink); font-size: 14px; }
+.staff-salary-breakdown .staff-salary-net { background: #f1f9fc; border-color: #cce5ef; }
+.staff-salary-modal-rider { display: grid; gap: 3px; margin-bottom: 14px; }
+.staff-salary-modal-rider strong { color: var(--staff-ink); }
+.staff-salary-modal-rider span { color: var(--staff-muted); font-size: 13px; }
+.staff-salary-modal-total { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding: 13px; border-radius: 10px; background: #f1f9fc; color: var(--staff-muted); }
+.staff-salary-modal-total strong { color: var(--staff-ink); font-size: 20px; }
+.staff-salary-date-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.staff-salary-date-grid .admin-field, .staff-salary-date-grid input { min-width: 0; width: 100%; }
+.staff-salary-date-hint { margin: -8px 0 12px; color: var(--staff-muted); font-size: 13px; }
+.staff-salary-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.staff-salary-detail > .admin-page-heading { margin-bottom: 0; }
+.staff-salary-detail > .admin-back-button,
+.staff-salary-directory > .admin-back-button {
+  justify-self: start;
+  align-self: start;
+  width: max-content;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 10px;
+}
+
+@media (max-width: 760px) {
+  .staff-salary-controls { grid-template-columns: minmax(0, 1fr); }
+  .staff-salary-breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .staff-salary-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .staff-salary-date-grid { grid-template-columns: minmax(0, 1fr); }
+  .staff-salary-rider { align-items: flex-start; }
+  .staff-salary-summary { gap: 8px; }
+  .staff-salary-summary article { padding: 11px; }
+}
+
+@media (max-width: 1140px) {
+  .staff-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .staff-hub-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .admin-shell .staff-hub-card { min-height: 65px; padding: 9px 11px; }
+  .staff-hub-icon { width: 38px; height: 38px; }
+  .admin-shell .staff-workspace .staff-primary-action { width: 100%; }
+  .staff-directory-message { padding: 14px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell .staff-hub-card { transition: none; }
+}
+
+@media screen {
+  .admin-shell.admin-redesigned .admin-main:has(> .admin-content > .staff-list-page) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    block-size: 100dvh;
+  }
+
+  .admin-shell.admin-redesigned .admin-main:has(> .admin-content > .staff-list-page) > .admin-workspace-footer {
+    display: none;
+  }
+
+  .admin-shell.admin-redesigned .admin-content:has(> .staff-list-page) {
+    min-block-size: 0;
+  }
+
+  .staff-list-page {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  .staff-list-page > :is(.admin-back-button, .admin-page-heading, .staff-hub-header) {
+    flex: none;
+  }
+
+  .staff-list-page > .admin-back-button {
+    align-self: flex-start;
+  }
+
+  .admin-shell.admin-redesigned .staff-list-page > .admin-panel,
+  .staff-list-page .admin-table-wrap {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    margin-bottom: 0;
+  }
+
+  .staff-list-page :is(.admin-panel-heading, .admin-toolbar, .admin-table-sort, .admin-pagination) {
+    flex: none;
+  }
+
+  .admin-shell.admin-redesigned .staff-list-page .admin-table-wrap .admin-table-scroll,
+  .staff-list-page > .staff-hub-grid {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .staff-list-page > .staff-hub-grid {
+    align-content: start;
+    padding: 4px;
+    margin: -4px;
+  }
+}
+
+@media screen and (max-height: 720px) {
+  .admin-shell.admin-redesigned .admin-content:has(> .staff-list-page) {
+    padding-block: 12px;
+  }
+
+  .admin-shell.admin-redesigned .staff-list-page > .admin-page-heading {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .admin-shell.admin-redesigned .staff-list-page .admin-panel-heading {
+    padding-block: 10px;
+  }
+}
+
+/* Keep results reachable on short screens with wrapped search and paging controls. */
+@media screen and (max-height: 490px), screen and (max-width: 719px) and (max-height: 650px) {
+  .admin-shell.admin-redesigned .staff-list-page > .admin-panel {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .admin-shell.admin-redesigned .staff-list-page .admin-table-wrap,
+  .admin-shell.admin-redesigned .staff-list-page .admin-table-wrap .admin-table-scroll {
+    flex: none;
+  }
+
+  .staff-list-page > .admin-page-heading > div:first-child > p:not(.admin-eyebrow) {
+    display: none;
+  }
+}
+
+/* Salary directory and detail styles are scoped to this workspace. */
+.staff-salary-directory { display: grid; gap: 18px; min-width: 0; }
+.staff-salary-directory .admin-page-heading { margin-bottom: 0; }
+.staff-salary-detail .staff-salary-summary { margin-top: 0; }
+.staff-salary-history-scroll { max-width: 100%; overflow-x: auto; }
+.staff-salary-history-table { width: 100%; border-collapse: collapse; text-align: left; }
+.staff-salary-history-table th, .staff-salary-history-table td { padding: 14px 12px; border-bottom: 1px solid var(--staff-border); white-space: nowrap; }
+.staff-salary-history-table th { font-size: 12px; color: var(--staff-muted); }
+.staff-salary-history-table td { font-size: 14px; color: var(--staff-ink); }
+.staff-salary-detail > *, .staff-salary-directory > * { min-width: 0; }

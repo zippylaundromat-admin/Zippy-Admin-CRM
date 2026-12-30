@@ -71,18 +71,19 @@ export function DataTable<T extends { id: string }>({
                     </option>
                   ))}
               </select>
-              <button
-                type="button"
-                className="admin-text-button"
-                disabled={!sort}
-                onClick={() => {
-                  if (sort) setSort({ ...sort, asc: !sort.asc })
-                  setPage(1)
-                }}
-                aria-label={sort?.asc ? 'Sort descending' : 'Sort ascending'}
-              >
-                {sort?.asc ? 'Ascending' : 'Descending'}
-              </button>
+              {sort && (
+                <button
+                  type="button"
+                  className="admin-text-button"
+                  onClick={() => {
+                    setSort({ ...sort, asc: !sort.asc })
+                    setPage(1)
+                  }}
+                  aria-label={sort.asc ? 'Sort descending' : 'Sort ascending'}
+                >
+                  {sort.asc ? 'Ascending' : 'Descending'}
+                </button>
+              )}
             </div>
           )}
           <div
