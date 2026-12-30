@@ -46,7 +46,7 @@ export function CrmWalletPage() {
     return Math.max(0, credits + legacyDebits - reserved)
   }
   const accounts = admin.state.customers.filter(row => (admin.branchId === 'all' || row.branchId === admin.branchId) && access.canBranch(row.branchId) && access.can('wallet', 'view', row.branchId) && matchesSearch(crm.search, row.name, row.phone, row.email))
-  const movements = visibleEntries.filter(row => (!customer || row.customerId === customer.id && row.branchId === customer.branchId) && inPeriod(row.createdAt, crm.from, crm.date) && (kind === 'all' || kind === 'credits' && row.amount > 0 || kind === 'debits' && row.amount < 0) && matchesSearch(crm.search, row.id, row.kind, row.note, row.reason, admin.state.customers.find(person => person.id === row.customerId && person.branchId === row.branchId)?.name ?? '')).map(row => ({ ...row, id: readableReference(row.id, 'WL') }))
+  const movements = visibleEntries.filter(row => (!customer || row.customerId === customer.id && row.branchId === customer.branchId) && inPeriod(row.createdAt, crm.from, crm.date) && (kind === 'all' || kind === 'credits' && row.amount > 0 || kind === 'debits' && row.amount < 0) && matchesSearch(crm.search, row.id, row.orderId ?? '', row.kind, row.note, row.reason, admin.state.customers.find(person => person.id === row.customerId && person.branchId === row.branchId)?.name ?? '')).map(row => ({ ...row, id: readableReference(row.id, 'WL') }))
   const open = (person: AdminCustomer, next: 'topup' | 'credit' | 'debit') => { setCustomer(person); setAction(next) }
 
   return <>
@@ -61,7 +61,7 @@ export function CrmWalletPage() {
       { key: 'kind', label: 'Movement', render: row => row.kind },
       { key: 'customer', label: 'Customer', render: row => admin.state.customers.find(person => person.id === row.customerId && person.branchId === row.branchId)?.name ?? 'Customer' },
       { key: 'amount', label: 'Signed amount', render: row => <strong className="crm-amount">{money(row.amount)}</strong> },
-      { key: 'note', label: 'Description / reason', render: row => `${readableReference(row.note, 'REF')} · ${readableReference(row.reason, 'REF')}` },
+      { key: 'note', label: 'Description / reason', render: row => `${row.orderId ? `Order ${admin.state.orders.find(order => order.id === row.orderId)?.orderNumber ?? readableReference(row.orderId, 'ZP')} · ` : ''}${row.note || row.reason || 'Wallet movement'}` },
     ]} /></CrmPanel>}
     {action && customer && <WalletChangeDialog key={`${customer.id}-${action}`} customer={customer} action={action} balance={balance(customer)} onClose={() => setAction(null)} onSaved={async () => { const refreshed = await refresh(); await admin.refreshOrders({ silent: true }); return refreshed }} />}
   </>

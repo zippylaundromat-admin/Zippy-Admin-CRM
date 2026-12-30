@@ -1,4 +1,5 @@
 import { Webhook } from 'npm:standardwebhooks@1.0.0'
+import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const MAX_BODY_BYTES = 16 * 1024
 const WABRIDGE_URL = 'https://web.wabridge.com/bsp/api/send_sms'
@@ -6,7 +7,7 @@ const APPROVED_OTP_TEMPLATE_ID = '200320'
 const APPROVED_OTP_TEMPLATE = 'Dear Customer, your OTP to log in to Zippy Laundromat is {#num#}. Please do not share this OTP with anyone.\n\n-Team Zippy Laundromat'
 
 function reply(status: number, message?: string) {
-  return new Response(message ? JSON.stringify({ error: message }) : null, {
+  return new Response(JSON.stringify(message ? { error: message } : {}), {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   })
@@ -38,10 +39,13 @@ Deno.serve(async request => {
       user?: { phone?: unknown }
       sms?: { otp?: unknown }
     }
-    phone = typeof event.user?.phone === 'string' ? event.user.phone : ''
+    const signedPhone = typeof event.user?.phone === 'string' ? event.user.phone : ''
+    phone = signedPhone.startsWith('+') ? signedPhone : `+${signedPhone}`
     otp = typeof event.sms?.otp === 'string' ? event.sms.otp : ''
-    if (!/^\+[1-9]\d{7,14}$/.test(phone) || !/^\d{4,8}$/.test(otp)) {
-      console.error('customer-auth-sms-hook: invalid_signed_payload')
+    const phoneValid = /^\+[1-9]\d{7,14}$/.test(phone)
+    const otpValid = /^\d{4,8}$/.test(otp)
+    if (!phoneValid || !otpValid) {
+      console.error('customer-auth-sms-hook: invalid_signed_payload', { phoneValid, otpValid })
       return reply(400, 'Invalid authentication message.')
     }
   } catch {
@@ -51,6 +55,40 @@ Deno.serve(async request => {
 
   const number = phone.slice(1)
   if (!/^[1-9]\d{7,14}$/.test(number)) return reply(400, 'Invalid recipient number.')
+
+  // The signed Auth hook is the final pre-dispatch gate, including callers
+  // that skip the Customer App's eligibility check.
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!supabaseUrl || !serviceKey) {
+    console.error('customer-auth-sms-hook: eligibility_configuration_missing')
+    return reply(503, 'Customer OTP delivery is not configured.')
+  }
+  try {
+    const db = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const { data: profiles, error: profilesError } = await db
+      .from('profiles').select('id').eq('phone_e164', phone)
+    if (profilesError) throw profilesError
+    if (profiles && profiles.length > 0) {
+      const { data: riderRole, error: roleError } = await db
+        .from('roles').select('id').eq('code', 'rider').single()
+      if (roleError || !riderRole) throw roleError ?? Error('Rider role unavailable')
+      const { data: assignments, error: assignmentError } = await db
+        .from('role_assignments').select('profile_id')
+        .eq('role_id', riderRole.id).in('profile_id', profiles.map(profile => profile.id))
+        .limit(1)
+      if (assignmentError) throw assignmentError
+      if (assignments && assignments.length > 0) {
+        console.warn('customer-auth-sms-hook: rider_number_denied')
+        return reply(403, 'This mobile number is registered as a Rider and cannot log in to the Customer App')
+      }
+    }
+  } catch {
+    console.error('customer-auth-sms-hook: eligibility_lookup_failed')
+    return reply(503, 'Customer OTP delivery is temporarily unavailable.')
+  }
 
   const appKey = Deno.env.get('WABRIDGE_APP_KEY')
   const authKey = Deno.env.get('WABRIDGE_AUTH_KEY')

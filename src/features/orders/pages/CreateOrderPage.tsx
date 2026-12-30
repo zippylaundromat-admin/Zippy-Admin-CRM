@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { NewOrderInput } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
+import { LinkVerifiedCustomer } from '@/features/customers/components/LinkVerifiedCustomer'
 import { Panel, Field, Badge } from '@/components/admin/Primitives'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
@@ -220,6 +221,11 @@ export function CreateOrderPage() {
                   {branchCustomers.map(row => <option key={row.id} value={row.id}>{row.name} · {row.phone}</option>)}
                 </select>
               </Field>
+              {draft.branchId && <div className="admin-full-field"><LinkVerifiedCustomer key={draft.branchId} admin branches={activeBranches.filter(branch => branch.id === draft.branchId)} onLinked={async id => {
+                await admin.refreshOrders({ silent: true })
+                setDraft(current => ({ ...current, customerId: id, address: '' }))
+                setAddressId('')
+              }} /></div>}
               <Field label="Handover mode">
                 <select value={draft.mode} onChange={event => { update('mode', event.target.value as NewOrderInput['mode']); setSlotId('') }}>
                   <option>Pickup &amp; delivery</option>

@@ -3,6 +3,7 @@ import { bookingWindows } from '../../delivery/CrmRiderProvider'
 import { useCrmAccess } from '../../access/CrmAccessContext'
 import { loadServices } from '@/features/catalogue/data/servicesRepository'
 import { readWorkspaceCustomers } from '@/features/customers/data/customersRepository'
+import { LinkVerifiedCustomer } from '@/features/customers/components/LinkVerifiedCustomer'
 import { bookingAttemptKey, bookingRequest, createBooking, quoteBooking, readAvailableBookingSlots, readBookingAddresses, type BookingQuote, type BookingAddress, type CrmBookingSlot } from '../data/crmBookingRepository'
 import '../../delivery/crm-rider-status.css'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -269,6 +270,15 @@ export function CrmCreateOrderPage() {
                 <input id="crm-customer-search" required type="search" role="combobox" aria-expanded={customerPickerOpen} value={customer ? customer.name + ' · ' + customer.phone : query} onFocus={event => { setCustomerPickerOpen(true); if (customer) event.currentTarget.select() }} onBlur={() => window.setTimeout(() => { if (!customerPickerRef.current?.matches(':focus-within')) setCustomerPickerOpen(false) }, 180)} onChange={event => { setQuery(event.target.value); setCustomerPickerOpen(true); if (draft.customerId) setDraft(current => ({ ...current, customerId: '', address: '' })); setAddressId('') }} placeholder="Search name, mobile or email" />
                 {customerPickerOpen && <span className="crm-customer-options" role="listbox">{matchingCustomers.length ? matchingCustomers.slice(0, 8).map(row => <button type="button" key={row.id} role="option" onMouseDown={event => event.preventDefault()} onClick={event => { event.preventDefault(); selectCustomer(row) }}><strong>{row.name}</strong><small>{row.phone}{row.email ? ' · ' + row.email : ''}</small></button>) : <small>No active customer in this branch.</small>}</span>}
               </div>
+              {draft.branchId && access.can('customers', 'manage', draft.branchId) && <div style={{ gridColumn: '1 / -1' }}>
+                <LinkVerifiedCustomer key={draft.branchId} branches={processingBranch ? [processingBranch] : []} onLinked={async id => {
+                  const rows = await readWorkspaceCustomers('crm')
+                  setCustomers(rows.filter(row => row.profileActive))
+                  const linked = rows.find(row => row.id === id)
+                  if (linked) selectCustomer(linked)
+                  await admin.refreshOrders({ silent: true })
+                }} />
+              </div>}
               <label>Processing branch<select required value={draft.branchId} onChange={event => changeBranch(event.target.value)}><option value="">Select a branch</option>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label>
               <label>Handover mode<select value={draft.mode} onChange={event => update('mode', event.target.value as NewOrderInput['mode'])}><option>Pickup & delivery</option><option>Branch drop-off</option></select></label>
             </div>

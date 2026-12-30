@@ -3,6 +3,7 @@ import { getSupabaseClient } from '@/lib/supabase/client'
 export interface WalletEntry {
   id: string; customerId: string; branchId: string; createdAt: string
   amount: number; kind: string; note: string; reason: string; sourceEntryId: string | null; expiresAt: string | null
+  orderId: string | null; paymentId: string | null
 }
 export interface WalletHold { customerId: string; branchId: string; amount: number }
 
@@ -14,14 +15,15 @@ export async function readCrmWalletEntries(): Promise<{ entries: WalletEntry[]; 
   const entries: WalletEntry[] = []
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await client.from('customer_balance_entries')
-      .select('id,customer_id,branch_id,created_at,amount_paise,entry_type,description,reason,source_entry_id,expires_at')
+      .select('id,customer_id,branch_id,order_id,payment_id,created_at,amount_paise,entry_type,description,reason,source_entry_id,expires_at')
       .eq('balance_type', 'wallet').order('created_at', { ascending: false }).order('id', { ascending: false })
       .range(offset, offset + 499)
     if (error) throw error
     const page = data ?? []
     entries.push(...page.map(row => ({ id: row.id, customerId: row.customer_id, branchId: row.branch_id,
       createdAt: row.created_at, amount: Number(row.amount_paise) / 100, kind: row.entry_type,
-      note: row.description, reason: row.reason, sourceEntryId: row.source_entry_id, expiresAt: row.expires_at })))
+      note: row.description, reason: row.reason, sourceEntryId: row.source_entry_id, expiresAt: row.expires_at,
+      orderId: row.order_id, paymentId: row.payment_id })))
     if (page.length < 500) break
   }
   const holds: WalletHold[] = []

@@ -55,6 +55,17 @@ export async function saveAdminCustomer(input: {
   if (typeof data !== 'string') throw new Error('Customer save returned an invalid response.')
   return data
 }
+export async function linkVerifiedCustomer(branchId: string, phone: string): Promise<string> {
+  const digits = phone.replace(/\D/g, '')
+  const mobile = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits
+  if (!/^[6-9]\d{9}$/.test(mobile)) throw new Error('Enter a valid 10-digit mobile number.')
+  const { data, error } = await getSupabaseClient().rpc('workspace_link_verified_customer', {
+    p_branch: branchId, p_phone: `+91${mobile}`,
+  })
+  if (error) throw error
+  if (typeof data !== 'string') throw new Error('Customer link was not confirmed. Refresh and retry.')
+  return data
+}
 export async function softDeleteAdminCustomer(customerId: string, confirmation: string): Promise<void> {
   const { error } = await getSupabaseClient().rpc('admin_soft_delete_customer', {
     p_customer_id: customerId, p_confirmation: confirmation,

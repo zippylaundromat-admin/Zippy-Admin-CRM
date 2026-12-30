@@ -24,13 +24,13 @@ export function WalletDetailPage() {
   const account = accounts.find(row => row.branchId === selectedBranch) ?? accounts[0]
   if (!customer || !account) return admin.ordersLoading ? <AdminSkeleton variant="detail" /> : <EmptyState as="h1" title="This wallet isn’t available in the current branch scope." action={<AdminBackButton to="/wallet">Back to wallets</AdminBackButton>} />
   const entries = wallet.entries.filter(row => row.customerId === customer.id && row.branchId === account.branchId)
-  const rows = entries.filter(row => `${row.id} ${row.note} ${row.reason} ${row.kind}`.toLowerCase().includes(query.trim().toLowerCase()) && (kind === 'All' || row.kind === kind) && (!from || dayKey(new Date(row.createdAt)) >= from) && (!to || dayKey(new Date(row.createdAt)) <= to))
+  const rows = entries.filter(row => `${row.id} ${row.orderId ?? ''} ${row.note} ${row.reason} ${row.kind}`.toLowerCase().includes(query.trim().toLowerCase()) && (kind === 'All' || row.kind === kind) && (!from || dayKey(new Date(row.createdAt)) >= from) && (!to || dayKey(new Date(row.createdAt)) <= to))
   const kinds = [...new Set(entries.map(row => row.kind))]
   const holds = wallet.holds.filter(row => row.customerId === customer.id && row.branchId === account.branchId).reduce((sum, row) => sum + row.amount, 0)
   const columns: Column<WalletEntry>[] = [
     { key: 'date', label: 'Date', sortValue: row => row.createdAt, render: row => displayDate(row.createdAt) },
     { key: 'type', label: 'Movement', render: row => <StatusBadge status={row.kind} /> },
-    { key: 'reference', label: 'Reference / note', render: row => <span className="admin-cell-stack"><strong>{readableReference(row.id, 'WL')}</strong><small>{row.note || row.reason || 'Wallet movement'}</small></span> },
+    { key: 'reference', label: 'Reference / note', render: row => <span className="admin-cell-stack"><strong>{readableReference(row.id, 'WL')}</strong><small>{row.orderId ? `Order ${admin.state.orders.find(order => order.id === row.orderId)?.orderNumber ?? readableReference(row.orderId, 'ZP')} · ` : ''}{row.note || row.reason || 'Wallet movement'}</small></span> },
     { key: 'amount', label: 'Credit / debit', sortValue: row => row.amount, render: row => <strong className={row.amount >= 0 ? 'ops-credit' : 'admin-amount-due'}>{row.amount >= 0 ? '+' : '−'}{money(Math.abs(row.amount))}</strong> },
   ]
   return <>
