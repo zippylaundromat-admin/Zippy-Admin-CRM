@@ -11,7 +11,7 @@ export function ForgotPasswordDialog({ initialIdentity, workspace, onClose }: { 
   if (workspace === 'crm') return <Dialog title="Password help" onClose={onClose}><div className="auth-dialog-copy"><p>Contact your workspace administrator to reset your sign-in password. No email is sent from this screen.</p><Button onClick={onClose}>Back to sign in</Button></div></Dialog>
   async function submit(event: FormEvent) {
     event.preventDefault()
-    const configured = import.meta.env.VITE_ADMIN_RESET_URL as string | undefined
+    const configured = import.meta.env['VITE_ADMIN_RESET_URL'] as string | undefined
     const redirectTo = configured || (window.location.hostname === 'localhost' ? 'http://localhost:3000/reset-password' : '')
     if (!redirectTo) { setError('Admin reset URL is not configured for this deployment.'); return }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Enter a valid email address.'); return }

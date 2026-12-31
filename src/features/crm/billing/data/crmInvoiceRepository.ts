@@ -29,15 +29,15 @@ export async function readCrmIssuedInvoice(orderId: string): Promise<CrmIssuedIn
   return {
     documentNumber: data.document_number ?? '', issuedAt: data.issued_at ?? '', subtotal: Number(data.subtotal_paise) / 100,
     currency: data.currency ?? 'INR',
-    seller: { name: String(seller.name ?? ''), address: String(seller.address ?? ''), phone: String(seller.phone_e164 ?? ''), gstin: String(seller.gstin ?? '') },
-    buyer: { name: String(buyer.full_name ?? ''), phone: String(buyer.phone_e164 ?? ''), email: String(buyer.email ?? '') },
+    seller: { name: String(seller['name'] ?? ''), address: String(seller['address'] ?? ''), phone: String(seller['phone_e164'] ?? ''), gstin: String(seller['gstin'] ?? '') },
+    buyer: { name: String(buyer['full_name'] ?? ''), phone: String(buyer['phone_e164'] ?? ''), email: String(buyer['email'] ?? '') },
     footerNote: data.document_footer_snapshot ?? '',
     discount: Number(data.discount_paise) / 100, tax: Number(data.tax_paise) / 100,
     total: Number(data.total_paise) / 100,
     lines: lines.map((line: Record<string, unknown>, index: number) => ({
-      id: String(line.order_item_id ?? index), description: String(line.description ?? 'Service'), code: String(line.code ?? ''),
-      quantity: Number(line.quantity ?? 0), unit: String(line.unit ?? ''), rate: Number(line.unit_price_paise ?? 0) / 100,
-      amount: Number(line.amount_paise ?? 0) / 100,
+      id: String(line['order_item_id'] ?? index), description: String(line['description'] ?? 'Service'), code: String(line['code'] ?? ''),
+      quantity: Number(line['quantity'] ?? 0), unit: String(line['unit'] ?? ''), rate: Number(line['unit_price_paise'] ?? 0) / 100,
+      amount: Number(line['amount_paise'] ?? 0) / 100,
     })),
   }
 }

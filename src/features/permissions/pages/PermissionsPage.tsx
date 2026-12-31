@@ -33,6 +33,6 @@ export function PermissionsPage() {
     {access.error && <p role="alert">Unable to load roles: {access.error} <button type="button" onClick={() => void access.refresh()}>Retry</button></p>}
     {staff.error && <p role="alert">Assigned staff unavailable: {staff.error}</p>}
     <p className="admin-callout">Assign Admin roles to eligible roster staff from a role’s details or use Staff Management. Existing linked accounts and CRM or Partner roles remain read only here.</p>
-    {editing && <RoleEditor key={`${editing.role?.id ?? 'new'}-${editing.initialStatus ?? 'edit'}`} role={editing.role} initialStatus={editing.initialStatus} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void access.refresh(); admin.notify('Role saved successfully.') }} />}
+    {editing && <RoleEditor key={`${editing.role?.id ?? 'new'}-${editing.initialStatus ?? 'edit'}`} role={editing.role} {...(editing.initialStatus ? { initialStatus: editing.initialStatus } : {})} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void access.refresh(); admin.notify('Role saved successfully.') }} />}
   </>
 }

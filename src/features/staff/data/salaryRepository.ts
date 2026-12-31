@@ -30,10 +30,10 @@ export function useSalaryWorkspace() {
   }, [])
   useEffect(() => {
     let active = true
-    void load().catch(error => { if (active) setState(previous => ({ ...previous, loading: false, error: error.message || 'Unable to load salary records.' })) })
+    void load().catch(error => { if (active) setState(previous => ({ ...previous, loading: false, error: error instanceof Error ? error.message : 'Unable to load salary records.' })) })
     const unregister = registerAdminRefresh(async () => {
       try { await load(); return true }
-      catch (error) { if (active) setState(previous => ({ ...previous, loading: false, error: error.message || 'Unable to load salary records.' })); return false }
+      catch (error) { if (active) setState(previous => ({ ...previous, loading: false, error: error instanceof Error ? error.message : 'Unable to load salary records.' })); return false }
     })
     const client = getSupabaseClient()
     const channel = client.channel('admin-salary-live').on('postgres_changes', { event: '*', schema: 'public', table: 'salary_statements' }, () => { void load().catch(() => {}) }).subscribe()

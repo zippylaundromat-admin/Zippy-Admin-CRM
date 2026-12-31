@@ -2,7 +2,6 @@ import { branchSlots, closureReason, orderWorkflow, saveOrderWorkflow } from '..
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AdminContext, useAdmin, type AdminStore } from '@/features/admin/context/AdminContext'
 import type { AdminOrder, DeliveryTask, NewOrderInput, OrderEvent } from '@/types/admin'
-import type { Operation } from '@/features/operations/utils/commands'
 import { dayKey, makeId, shiftDay } from '@/utils/date'
 import { useCrmAccess } from '../access/CrmAccessContext'
 import { getSupabaseClient } from '@/lib/supabase/client'
@@ -96,8 +95,8 @@ export function CrmRiderProvider({ children }: { children: ReactNode }) {
     }
     const channel = client.channel(`crm-assignment-updates:${access.profile}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_order_live_updates' }, payload => {
-        if ('order_id' in payload.new && typeof payload.new.order_id === 'string') {
-          orderIds.add(payload.new.order_id)
+        if ('order_id' in payload.new && typeof payload.new['order_id'] === 'string') {
+          orderIds.add(payload.new['order_id'])
           refresh()
         }
       })

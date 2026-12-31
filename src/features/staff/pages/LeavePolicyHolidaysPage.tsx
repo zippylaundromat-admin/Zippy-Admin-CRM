@@ -134,7 +134,7 @@ export function LeavePolicyHolidaysPage() {
     if (busy) return
     setBusy(true); setError(''); setNotice('')
     try {
-      await manageCompanyHoliday({ action: editing ? 'update' : 'create', row: editing ?? undefined,
+      await manageCompanyHoliday({ action: editing ? 'update' : 'create', ...(editing ? { row: editing } : {}),
         branchId: holidayBranch || null, date: holidayDate, name: holidayName.trim(), paid: holidayPaid })
       setNotice(editing ? 'Holiday updated.' : 'Holiday added.'); clearHoliday(); await reload()
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Holiday could not be saved.') }

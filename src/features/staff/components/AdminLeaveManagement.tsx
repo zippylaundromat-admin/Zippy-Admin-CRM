@@ -82,7 +82,7 @@ export function AdminLeaveManagement() {
       {['pending', 'approved'].includes(row.status) && <button type="button" className="admin-text-button" onClick={() => { setSelected({ row, action: 'cancel' }); setReason('') }}>Cancel</button>}
     </div> },
   ]
-  const entitlementColumns: Column<AdminLeaveEntitlement>[] = [
+  const entitlementColumns: Column<AdminLeaveEntitlement & { id: string }>[] = [
     { key: 'person', label: 'Staff', render: row => name(row.staff_id) },
     { key: 'type', label: 'Leave type', render: row => titleCase(row.leave_type) },
     { key: 'year', label: 'Year', render: row => row.year },
@@ -115,7 +115,7 @@ export function AdminLeaveManagement() {
       {notice && <p className="admin-leave-notice" role="status">{notice}</p>}
     </Panel>
     <Panel title="Leave balances" description="Recorded entitlements for reference; balances do not limit requests or approval.">
-      {loading || riderLoading ? <LeaveState loading message="Loading leave balances…" /> : (error || riderError) && !selected ? <LeaveState message="Leave balances could not be loaded." error /> : workspace.entitlements.length ? <DataTable rows={workspace.entitlements} columns={entitlementColumns} label="Leave balances" /> : <LeaveState title="No historical entitlement records" message="Leave requests and approvals do not require a balance." />}
+      {loading || riderLoading ? <LeaveState loading message="Loading leave balances…" /> : (error || riderError) && !selected ? <LeaveState message="Leave balances could not be loaded." error /> : workspace.entitlements.length ? <DataTable rows={workspace.entitlements.map(row => ({ ...row, id: `${row.staff_id}:${row.branch_id}:${row.leave_type}:${row.year}` }))} columns={entitlementColumns} label="Leave balances" /> : <LeaveState title="No historical entitlement records" message="Leave requests and approvals do not require a balance." />}
     </Panel>
     <Panel title="Company holidays" description="Upcoming branch and company-wide holidays.">
       {loading ? <LeaveState loading message="Loading company holidays…" /> : error && !selected ? <LeaveState message="Company holidays could not be loaded." error /> : upcomingHolidays.length ? <DataTable rows={upcomingHolidays} columns={holidayColumns} label="Company holidays" /> : <LeaveState title="No upcoming holidays" message="Published branch and company holidays will appear here." />}

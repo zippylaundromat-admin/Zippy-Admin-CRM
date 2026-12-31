@@ -39,17 +39,17 @@ export async function readOffers(): Promise<RecordRow[]> {
   }))
 }
 export async function saveOffer(input: RecordRow) {
-  const fixed = String(input.kind) === 'Fixed INR'
+  const fixed = String(input['kind']) === 'Fixed INR'
   const date = (value: unknown, end = false) => `${String(value)}T${end ? '23:59:59.999' : '00:00:00'}+05:30`
   const request = {
-    id: input.id, title: String(input.name).trim(), code: String(input.code).trim().toUpperCase(),
-    branch_id: String(input.branchId || 'all'), discount_type: fixed ? 'fixed' : 'percentage',
-    discount_value: Number(input.value), minimum_subtotal_paise: Math.round(Number(input.minimum) * 100),
-    maximum_discount_paise: fixed || Number(input.cap) === 0 ? null : Math.round(Number(input.cap) * 100),
-    starts_at: input.startsAt && istDate(String(input.startsAt)) === input.starts ? input.startsAt : date(input.starts),
-    expires_at: input.expiresAt && istDate(new Date(new Date(String(input.expiresAt)).getTime() - 1).toISOString()) === input.ends ? input.expiresAt : date(input.ends, true),
-    total_use_limit: Number(input.limit) > 0 ? Number(input.limit) : null,
-    is_active: String(input.status) === 'Active',
+    id: input.id, title: String(input['name']).trim(), code: String(input['code']).trim().toUpperCase(),
+    branch_id: String(input['branchId'] || 'all'), discount_type: fixed ? 'fixed' : 'percentage',
+    discount_value: Number(input['value']), minimum_subtotal_paise: Math.round(Number(input['minimum']) * 100),
+    maximum_discount_paise: fixed || Number(input['cap']) === 0 ? null : Math.round(Number(input['cap']) * 100),
+    starts_at: input['startsAt'] && istDate(String(input['startsAt'])) === input['starts'] ? input['startsAt'] : date(input['starts']),
+    expires_at: input['expiresAt'] && istDate(new Date(new Date(String(input['expiresAt'])).getTime() - 1).toISOString()) === input['ends'] ? input['expiresAt'] : date(input['ends'], true),
+    total_use_limit: Number(input['limit']) > 0 ? Number(input['limit']) : null,
+    is_active: String(input['status']) === 'Active',
   }
   const { error } = await getSupabaseClient().rpc('save_admin_coupon', { p_input: request })
   if (error) throw error
@@ -59,12 +59,12 @@ export async function deleteOffer(id: string) {
   if (error) throw error
 }
 export function offerStatus(row: RecordRow) {
-  if (row.status !== 'Active') return 'Inactive'
+  if (row['status'] !== 'Active') return 'Inactive'
   const now = Date.now()
-  const starts = new Date(String(row.startsAt || `${row.starts}T00:00:00+05:30`)).getTime()
-  const ends = new Date(String(row.expiresAt || `${row.ends}T23:59:59.999+05:30`)).getTime()
+  const starts = new Date(String(row['startsAt'] || `${row['starts']}T00:00:00+05:30`)).getTime()
+  const ends = new Date(String(row['expiresAt'] || `${row['ends']}T23:59:59.999+05:30`)).getTime()
   if (ends <= now) return 'Expired'
   if (starts > now) return 'Scheduled'
-  if (Number(row.limit) > 0 && Number(row.used) >= Number(row.limit)) return 'Exhausted'
+  if (Number(row['limit']) > 0 && Number(row['used']) >= Number(row['limit'])) return 'Exhausted'
   return 'Active'
 }

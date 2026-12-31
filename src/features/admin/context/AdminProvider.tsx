@@ -224,7 +224,7 @@ export function AdminProvider({ children, cleanLabels = false, allowedBranchIds 
         notices: cleanLabels && orders.status === 'fulfilled'
           ? orders.value.flatMap(order => order.history.map(event => ({
               id: event.id,
-              title: event.title || event.eventType.replace(/_/g, ' '),
+              title: event.title || (event.eventType ?? 'Activity').replace(/_/g, ' '),
               detail: `${order.orderNumber || order.id} · ${order.snapshot.customer || 'Customer'}`,
               branchId: order.branchId,
               orderId: order.id,

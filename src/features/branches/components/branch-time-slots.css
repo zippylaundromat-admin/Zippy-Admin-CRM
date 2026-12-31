@@ -1,0 +1,9 @@
+.branch-time-slots-dialog { width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.branch-time-slots-dialog .admin-dialog-body { display: grid; gap: 16px; min-width: 0; }
+.branch-time-slots-list { display: grid; gap: 8px; max-height: 280px; overflow-y: auto; }
+.branch-time-slot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; border: 1px solid #e2e5ec; border-radius: 12px; min-width: 0; }
+.branch-time-slot > div:first-child { display: grid; gap: 3px; min-width: 0; }
+.branch-time-slot small { color: #64748b; }
+.branch-time-slot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.branch-time-slot-form { display: grid; gap: 14px; border-top: 1px solid #e2e5ec; padding-top: 18px; }
+@media (max-width: 560px) { .branch-time-slot { align-items: flex-start; flex-direction: column; } }

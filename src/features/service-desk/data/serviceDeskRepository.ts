@@ -24,32 +24,32 @@ export async function readServiceDeskRecords(orders: AdminOrder[], customers: Ad
   const byOrder = new Map(orders.filter(row => row.backendId).map(row => [row.backendId, row]))
   const byCustomer = new Map(customers.map(row => [row.id, row]))
   const ticketMessages = new Map<string, Row[]>()
-  for (const message of messages) ticketMessages.set(message.ticket_id, [...(ticketMessages.get(message.ticket_id) ?? []), message])
+  for (const message of messages) ticketMessages.set(message['ticket_id'], [...(ticketMessages.get(message['ticket_id']) ?? []), message])
   const result: DeskRecord[] = tickets.map(row => {
-    const order = byOrder.get(row.order_id), customer = byCustomer.get(row.requester_id)
-    const linked = ticketMessages.get(row.id) ?? []
-    return { id: row.id, queue: 'support', branchId: row.branch_id, personId: row.requester_id, person: customer?.name ?? 'Customer', orderId: order?.id ?? '',
-      subject: row.subject, detail: row.description, status: ({ open: 'Open', in_progress: 'In progress', resolved: 'Resolved', closed: 'Resolved' } as Record<string, string>)[row.status] ?? row.status,
-      amount: 0, facts: [['Reference', row.reference], ['Category', row.category], ['Priority', row.priority], ['Resolution', row.resolution_note ?? 'Pending']],
-      messages: linked.filter(message => !message.is_internal).map(message => ({ id: message.id, body: message.body, channel: 'In-app', status: 'Delivered' as const, at: message.created_at, actor: message.author_id })),
-      history: [{ at: row.created_at, actor: 'Customer', status: 'Open', note: row.description }, ...linked.map(message => ({ at: message.created_at, actor: message.author_id, status: message.is_internal ? 'Internal note' : 'Response', note: message.body }))],
+    const order = byOrder.get(row['order_id']), customer = byCustomer.get(row['requester_id'])
+    const linked = ticketMessages.get(row['id']) ?? []
+    return { id: row['id'], queue: 'support', branchId: row['branch_id'], personId: row['requester_id'], person: customer?.name ?? 'Customer', orderId: order?.id ?? '',
+      subject: row['subject'], detail: row['description'], status: ({ open: 'Open', in_progress: 'In progress', resolved: 'Resolved', closed: 'Resolved' } as Record<string, string>)[row['status']] ?? row['status'],
+      amount: 0, facts: [['Reference', row['reference']], ['Category', row['category']], ['Priority', row['priority']], ['Resolution', row['resolution_note'] ?? 'Pending']],
+      messages: linked.filter(message => !message['is_internal']).map(message => ({ id: message['id'], body: message['body'], channel: 'In-app', status: 'Delivered' as const, at: message['created_at'], actor: message['author_id'] })),
+      history: [{ at: row['created_at'], actor: 'Customer', status: 'Open', note: row['description'] }, ...linked.map(message => ({ at: message['created_at'], actor: message['author_id'], status: message['is_internal'] ? 'Internal note' : 'Response', note: message['body'] }))],
     }
   })
   for (const row of reviews) {
-    const order = byOrder.get(row.order_id)
+    const order = byOrder.get(row['order_id'])
     if (!order) continue
-    result.push({ id: row.id, queue: 'reviews', branchId: order.branchId, personId: row.customer_id, person: byCustomer.get(row.customer_id)?.name ?? order.snapshot.customer,
-      orderId: order.id, subject: 'Order service review', detail: row.feedback, status: row.response_text ? 'Responded' : 'Unread', amount: 0,
-      facts: [['Service rating', `${row.service_rating}/5`], ['Delivery rating', row.delivery_rating == null ? 'Not applicable' : `${row.delivery_rating}/5`], ['Overall rating', `${row.overall_rating}/5`], ['Moderation', row.moderation_status]],
-      history: [{ at: row.created_at, actor: 'Customer', status: 'Submitted', note: row.feedback }, ...(row.responded_at ? [{ at: row.responded_at, actor: 'Service desk', status: 'Responded', note: row.response_text }] : [])],
+    result.push({ id: row['id'], queue: 'reviews', branchId: order.branchId, personId: row['customer_id'], person: byCustomer.get(row['customer_id'])?.name ?? order.snapshot.customer,
+      orderId: order.id, subject: 'Order service review', detail: row['feedback'], status: row['response_text'] ? 'Responded' : 'Unread', amount: 0,
+      facts: [['Service rating', `${row['service_rating']}/5`], ['Delivery rating', row['delivery_rating'] == null ? 'Not applicable' : `${row['delivery_rating']}/5`], ['Overall rating', `${row['overall_rating']}/5`], ['Moderation', row['moderation_status']]],
+      history: [{ at: row['created_at'], actor: 'Customer', status: 'Submitted', note: row['feedback'] }, ...(row['responded_at'] ? [{ at: row['responded_at'], actor: 'Service desk', status: 'Responded', note: row['response_text'] }] : [])],
     })
   }
   for (const row of privacy) {
-    const customer = byCustomer.get(row.profile_id)
+    const customer = byCustomer.get(row['profile_id'])
     if (!customer) continue
-    result.push({ id: row.id, queue: 'privacy', branchId: customer.branchId, personId: row.profile_id, person: customer.name, orderId: '', subject: 'Account deletion request', updatedAt: row.updated_at,
-      detail: row.decision_note ?? 'Identity-verified customer privacy request.', status: row.status.replace(/^./, (letter: string) => letter.toUpperCase()), amount: 0,
-      facts: [['Requested', row.requested_at], ['Decision', row.decision_reason ?? 'Pending']], history: [{ at: row.created_at, actor: 'Customer', status: 'Requested', note: 'Deletion requested.' }],
+    result.push({ id: row['id'], queue: 'privacy', branchId: customer.branchId, personId: row['profile_id'], person: customer.name, orderId: '', subject: 'Account deletion request', updatedAt: row['updated_at'],
+      detail: row['decision_note'] ?? 'Identity-verified customer privacy request.', status: row['status'].replace(/^./, (letter: string) => letter.toUpperCase()), amount: 0,
+      facts: [['Requested', row['requested_at']], ['Decision', row['decision_reason'] ?? 'Pending']], history: [{ at: row['created_at'], actor: 'Customer', status: 'Requested', note: 'Deletion requested.' }],
     })
   }
   return result

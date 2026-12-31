@@ -44,14 +44,14 @@ export async function saveMembershipPlan(input: RecordRow) {
     ? `${String(value)}T${end ? '23:59:59.999' : '00:00:00'}+05:30`
     : null
   const request = {
-    id: input.id, code: String(input.code).trim().toUpperCase(),
-    program_name: String(input.programName).trim(), name: String(input.name).trim(),
-    benefit: String(input.benefit).trim(), description: String(input.description).trim(),
-    action_label: String(input.actionLabel).trim(), price_paise: Math.round(Number(input.price) * 100),
-    billing_period_months: Math.round(Number(input.months) || 1),
-    branch_id: String(input.branchId || 'all'), starts_at: input.startsAt || date(input.starts),
-    expires_at: input.expiresAt || date(input.ends, true), sort_order: Math.round(Number(input.sortOrder) || 0),
-    is_featured: Boolean(input.featured), is_active: String(input.status) === 'Active',
+    id: input.id, code: String(input['code']).trim().toUpperCase(),
+    program_name: String(input['programName']).trim(), name: String(input['name']).trim(),
+    benefit: String(input['benefit']).trim(), description: String(input['description']).trim(),
+    action_label: String(input['actionLabel']).trim(), price_paise: Math.round(Number(input['price']) * 100),
+    billing_period_months: Math.round(Number(input['months']) || 1),
+    branch_id: String(input['branchId'] || 'all'), starts_at: input['startsAt'] || date(input['starts']),
+    expires_at: input['expiresAt'] || date(input['ends'], true), sort_order: Math.round(Number(input['sortOrder']) || 0),
+    is_featured: Boolean(input['featured']), is_active: String(input['status']) === 'Active',
   }
   const { error } = await getSupabaseClient().rpc('save_admin_membership_plan', { p_input: request })
   if (error) throw error
@@ -63,10 +63,10 @@ export async function deleteMembershipPlan(id: string) {
 }
 
 export function membershipPlanStatus(row: RecordRow) {
-  if (row.status !== 'Active') return 'Inactive'
+  if (row['status'] !== 'Active') return 'Inactive'
   const now = Date.now()
-  const starts = new Date(String(row.startsAt || `${row.starts}T00:00:00+05:30`)).getTime()
-  const ends = row.expiresAt ? new Date(String(row.expiresAt)).getTime() : row.ends ? new Date(`${row.ends}T23:59:59.999+05:30`).getTime() : Infinity
+  const starts = new Date(String(row['startsAt'] || `${row['starts']}T00:00:00+05:30`)).getTime()
+  const ends = row['expiresAt'] ? new Date(String(row['expiresAt'])).getTime() : row['ends'] ? new Date(`${row['ends']}T23:59:59.999+05:30`).getTime() : Infinity
   if (ends <= now) return 'Expired'
   if (starts > now) return 'Scheduled'
   return 'Active'

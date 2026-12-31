@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/admin/Primitives'
 export function HandoverDialog({ taskId, onClose }: { taskId: string; onClose: () => void }) {
   const task = useAdmin().state.deliveries.find(row => row.id === taskId)
-  const [otp, setOtp] = useState(''), [bags, setBags] = useState('1'), [garments, setGarments] = useState('1'), [photo, setPhoto] = useState(''), [notes, setNotes] = useState(''), [confirmed, setConfirmed] = useState(false), [error, setError] = useState('')
+  const [otp, setOtp] = useState(''), [bags, setBags] = useState('1'), [garments, setGarments] = useState('1'), [, setPhoto] = useState(''), [notes, setNotes] = useState(''), [confirmed, setConfirmed] = useState(false), [error, setError] = useState('')
   if (!task) return null
   function submit(event: FormEvent) {
     event.preventDefault()

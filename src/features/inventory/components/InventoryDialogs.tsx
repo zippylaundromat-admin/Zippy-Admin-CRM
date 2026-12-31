@@ -6,7 +6,7 @@ import { recordInventoryMovement, saveInventoryItem, type InventoryItem } from '
 import '../inventory-live.css'
 
 type Branch = { id: string; name: string }
-type Base = { admin: boolean; onClose: () => void; onSaved: () => Promise<void> }
+type Base = { admin: boolean; onClose: () => void; onSaved: () => Promise<void | boolean> }
 
 function Actions({ admin, busy, onClose, label }: { admin: boolean; busy: boolean; onClose: () => void; label: string }) {
   return <div className={admin ? 'admin-form-actions' : 'crm-dialog-actions'}>

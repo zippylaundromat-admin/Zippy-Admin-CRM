@@ -108,14 +108,14 @@ export function CrmAssignRiderDialog({ order, task, onClose, onAssigned }: { ord
     setSlotsLoading(true)
     setSlotsError('')
     const fulfillmentType = mode === 'Drop' ? 'delivery' : 'pickup'
-    void getSupabaseClient().from('branch_booking_slots')
+    void Promise.resolve(getSupabaseClient().from('branch_booking_slots')
       .select('starts_at,ends_at')
       .eq('branch_id', order.branchId)
       .eq('fulfillment_type', fulfillmentType)
       .eq('is_active', true)
       .gt('cutoff_at', new Date().toISOString())
       .gt('starts_at', new Date().toISOString())
-      .order('starts_at', { ascending: true })
+      .order('starts_at', { ascending: true }))
       .then(({ data, error: queryError }) => {
         if (!current) return
         if (queryError) {
@@ -129,8 +129,9 @@ export function CrmAssignRiderDialog({ order, task, onClose, onAssigned }: { ord
     return () => { current = false }
   }, [mode, order.branchId])
   useEffect(() => {
-    if (!bookingSlots.length || matchingBookingSlot) return
-    setSlot(slotStart(bookingSlots[0].startsAt))
+    const firstSlot = bookingSlots[0]
+    if (!firstSlot || matchingBookingSlot) return
+    setSlot(slotStart(firstSlot.startsAt))
   }, [bookingSlots])
   const routeHelpId = useId()
   const routeError = mode === 'Pickup'

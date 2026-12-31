@@ -58,7 +58,7 @@ export async function readCrmCollectionReceipts(from: string, to: string): Promi
       if (!method || !row.order_id || !sources.has(row.collection_source)) return []
       return [{
         id: row.id, orderId: row.order_id, customerId: row.customer_id, branchId: row.branch_id,
-        purpose: 'Order', amount: Number(row.amount_paise) / 100, method, status: 'Succeeded',
+        purpose: 'Order' as const, amount: Number(row.amount_paise) / 100, method, status: 'Succeeded' as const,
         reference: row.external_reference ?? '', createdAt: row.created_at,
         collectionSource: row.collection_source as CrmCollectionReceipt['collectionSource'],
         fulfillmentId: row.fulfillment_id, collectedBy: row.collected_by,

@@ -49,7 +49,6 @@ export function CrmOperationsProvider({ children }: { children: ReactNode }) {
 
       let module = '', branch = '', allowed = true
       if (action.type === 'branchPaymentPolicy') allowed = false
-      else if (action.type === 'createOrder') { module = 'orders'; branch = action.input.branchId; allowed = current.customers.some(row => row.id === action.input.customerId) }
       else if (['advance', 'cancelOrder', 'issueInvoice'].includes(action.type)) { module = action.type === 'issueInvoice' ? 'billing' : 'orders'; branch = current.orders.find(row => row.id === action.id)?.branchId ?? '' }
       else if (action.type === 'payment') { module = 'payments'; const order = current.orders.find(row => row.id === action.orderId); branch = order?.branchId ?? ''; if (action.method === 'Wallet') allowed = action.amount <= (current.customers.find(row => row.id === order?.customerId)?.wallet ?? -1) }
       else if (action.type === 'refund') { module = 'payments'; const payment = current.payments.find(row => row.id === action.paymentId); branch = payment?.branchId ?? ''; allowed = action.destination !== 'Wallet' || current.customers.some(row => row.id === payment?.customerId) }

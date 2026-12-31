@@ -9,6 +9,7 @@ import { branchCollections } from '../data/branchCollections'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAdmin } from '@/features/admin/context/AdminContext'
+import { useAdminAccess } from '@/features/auth/utils/AdminAccessContext'
 import {
   PageHeading,
   Panel,
@@ -22,12 +23,15 @@ import { DataTable, type Column } from '@/components/admin/DataTable'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { BranchForm } from '../components/BranchForm'
+import { BranchTimeSlotsDialog } from '../components/BranchTimeSlotsDialog'
 import { displayDate, money } from '@/utils/date'
 import type { AdminCustomer } from '@/types/admin'
 export function BranchDetailPage() {
   const { id } = useParams<'id'>(),
     admin = useAdmin()
   const [editing, setEditing] = useState(false)
+  const [slotsOpen, setSlotsOpen] = useState(false)
+  const access = useAdminAccess()
   const finance = useCrmFinance()
   const branch = admin.state.branches.find((row) => row.id === id)
   if (admin.branchesLoading) return <AdminSkeleton variant="detail" />
@@ -80,6 +84,7 @@ export function BranchDetailPage() {
         actions={
           <>
             <RecordActions kind="branch" id={branch.id} detail />
+            {(access.superAdmin || access.grants.some(grant => grant.module === 'branches' && grant.action === 'manage' && (grant.branchId === null || grant.branchId === branch.id))) && <Button variant="secondary" onClick={() => setSlotsOpen(true)}>Manage Time Slots</Button>}
             <Button onClick={() => setEditing(true)}>
               <Icon name="edit" size={17} />
               Edit branch
@@ -180,6 +185,7 @@ export function BranchDetailPage() {
       {editing && (
         <BranchForm initial={branch} onClose={() => setEditing(false)} />
       )}
+      {slotsOpen && <BranchTimeSlotsDialog branch={branch} onClose={() => setSlotsOpen(false)} />}
     </>
   )
 }

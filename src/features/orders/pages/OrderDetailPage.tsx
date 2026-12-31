@@ -64,10 +64,11 @@ export function OrderDetailPage() {
     (row) => row.orderId === order.id,
   )
   const nextAction = nextAdminOrderAction(order)
+  const currentOrder = order
 
   async function saveNextAction(event: FormEvent) {
     event.preventDefault()
-    if (advanceSaving || !nextAction || !order.backendId) return
+    if (advanceSaving || !nextAction || !currentOrder.backendId) return
     if (nextAction.action === 'complete_counter' && !handoverConfirmed) {
       setAdvanceError('Confirm the customer handover before completing this order.')
       return
@@ -76,8 +77,8 @@ export function OrderDetailPage() {
     setAdvanceError('')
     try {
       await updateCrmOrderProcessing({
-        orderId: order.backendId,
-        expectedVersion: order.version ?? 1,
+        orderId: currentOrder.backendId,
+        expectedVersion: currentOrder.version ?? 1,
         action: nextAction.action,
         ...(nextAction.action === 'complete_counter' ? { counterHandoverConfirmed: true } : {}),
       })
@@ -99,7 +100,7 @@ export function OrderDetailPage() {
       <PageHeading
         eyebrow={`${order.snapshot.branch} · ${displayDate(order.createdAt)}`}
         title={`Order ${order.id}`}
-        description={`${order.snapshot.customer} · ${order.mode}${order.sourceApplication === 'partner' ? ` · Rider Booking${order.creatorName ? ` – Created by ${order.creatorName}` : ''}` : ''}`}
+        description={`${order.snapshot.recipient || order.snapshot.customer} · ${order.mode}${order.sourceApplication === 'partner' ? ` · Rider Booking${order.creatorName ? ` – Created by ${order.creatorName}` : ''}` : ''}`}
         actions={
           <>
             <StatusBadge status={order.processingStatus === 'confirmed' ? 'Accepted' : order.status} />
@@ -120,7 +121,15 @@ export function OrderDetailPage() {
           <strong>{money(order.paid)}</strong>
         </span>
         <span>
-          <small>Balance due</small>
+          <small>Wallet used</small>
+          <strong>{money(order.walletUsed ?? 0)}</strong>
+        </span>
+        <span>
+          <small>Wallet balance</small>
+          <strong>{money(order.walletBalance ?? 0)}</strong>
+        </span>
+        <span>
+          <small>Payable amount</small>
           <strong className="admin-amount-due">{money(orderDue(order))}</strong>
         </span>
         <span>
@@ -208,9 +217,9 @@ export function OrderDetailPage() {
           <DetailList
             items={[
               [
-                'Customer',
+                'Booking recipient',
                 <Link key="customer" to={`/customers/${order.customerId}`}>
-                  {order.snapshot.customer}
+                  {order.snapshot.recipient || order.snapshot.customer}
                 </Link>,
               ],
               ['Mobile', order.snapshot.phone],

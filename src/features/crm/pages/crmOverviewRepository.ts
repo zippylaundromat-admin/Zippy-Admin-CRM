@@ -27,12 +27,12 @@ export async function readCrmOverviewPayments(from: string, to: string): Promise
     if (error) throw error
     const rows = Array.isArray(data) ? data : []
     result.push(...rows.flatMap(value => {
-      const row = object(value), method = methods[string(row.method)]
-      if (!method || !string(row.order_id)) return []
+      const row = object(value), method = methods[string(row['method'])]
+      if (!method || !string(row['order_id'])) return []
       return [{
-        id: string(row.id), orderId: string(row.order_id), customerId: string(row.customer_id),
-        branchId: string(row.branch_id), purpose: 'Order', amount: amount(row.amount_paise),
-        method, status: 'Succeeded', reference: string(row.external_reference), createdAt: string(row.created_at),
+        id: string(row['id']), orderId: string(row['order_id']), customerId: string(row['customer_id']),
+        branchId: string(row['branch_id']), purpose: 'Order', amount: amount(row['amount_paise']),
+        method, status: 'Succeeded', reference: string(row['external_reference']), createdAt: string(row['created_at']),
       } satisfies Payment]
     }))
     if (rows.length < pageSize) break

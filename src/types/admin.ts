@@ -111,6 +111,8 @@ export interface AdminOrder extends AdminOrderCore {
   creatorName?: string
   version?: number
   balanceDue?: number
+  walletUsed?: number
+  walletBalance?: number
   lines: OrderLine[]
   subtotal: number
   discount: number
@@ -126,6 +128,7 @@ export interface AdminOrder extends AdminOrderCore {
   rejectionReason: string
   snapshot: {
     customer: string
+    recipient?: string
     phone: string
     address: string
     pickupAddress?: string

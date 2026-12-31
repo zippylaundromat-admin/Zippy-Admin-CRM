@@ -21,6 +21,7 @@ export function CrmInvoicePage() {
   }, [order?.backendId, order?.invoiceIssued])
   if (!order && admin.ordersLoading) return <CrmPanel title="Invoice details"><CrmSkeleton variant="detail" rows={6} /></CrmPanel>
   if (!order) return <CrmMissing label="invoice" back="/crm/billing" />
+  const currentOrder = order
   const payments = finance.payments.filter(payment => payment.orderId === (order.backendId ?? order.id)), refunds = finance.refunds.filter(refund => refund.orderId === (order.backendId ?? order.id))
   const documentNumber = invoice?.documentNumber ?? order.invoiceNumber
   const seller = invoice?.seller
@@ -33,14 +34,14 @@ export function CrmInvoicePage() {
     setError(''); setIssuing(true)
     let issued = false
     try {
-      await issueCrmInvoice(order, issueRequestId)
+      await issueCrmInvoice(currentOrder, issueRequestId)
       issued = true
       setIssuedByRpc(true)
-      if (order.backendId) {
+      if (currentOrder.backendId) {
         // Issuance is complete once the RPC returns. Refresh the order first so
         // a delayed invoice read cannot leave an enabled Issue action behind.
-        await admin.refreshOrders({ silent: true, orderIds: [order.backendId] })
-        const issued = await readCrmIssuedInvoice(order.backendId)
+        await admin.refreshOrders({ silent: true, orderIds: [currentOrder.backendId] })
+        const issued = await readCrmIssuedInvoice(currentOrder.backendId)
         if (issued) setInvoice(issued)
         else setError('The invoice was issued, but its document is not available yet. Refresh to load it.')
       }
@@ -51,7 +52,7 @@ export function CrmInvoicePage() {
   async function download() {
     if (!invoice || downloading) return
     setError(''); setDownloading(true)
-    try { await downloadCrmInvoicePdf(order, invoice) }
+    try { await downloadCrmInvoicePdf(currentOrder, invoice) }
     catch (problem) { setError(problem instanceof Error ? problem.message : 'Unable to download the invoice PDF.') }
     finally { setDownloading(false) }
   }

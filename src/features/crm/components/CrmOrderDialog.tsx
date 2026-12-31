@@ -12,7 +12,7 @@ import { CrmRiderBadge } from '../delivery/CrmRiderBadge'
 import { CrmAssignRiderDialog } from '../delivery/CrmAssignRiderDialog'
 import { CrmBadge } from './CrmPrimitives'
 
-export function CrmOrderDialog({ order, onClose, onCollect }: { order: AdminOrder; onClose: () => void; onCollect: () => void }) {
+export function CrmOrderDialog({ order, onClose, onCollect }: { order: AdminOrder; onClose: () => void; onCollect?: () => void }) {
   const access = useCrmAccess(), admin = useAdmin(), riders = useCrmRiders()
   const [error, setError] = useState(''), [tab, setTab] = useState('overview'), [assign, setAssign] = useState(false)
   const route = admin.state.deliveries.find(task => task.orderId === order.id && ['Scheduled', 'On route'].includes(task.status))
@@ -31,6 +31,6 @@ export function CrmOrderDialog({ order, onClose, onCollect }: { order: AdminOrde
     {tab === 'items' && <ul className="crm-service-lines">{order.lines.map(line => <li key={line.itemId}><span>{line.name}<small>{line.quantity} {line.unit} × {money(line.rate)}</small></span><strong>{money(line.amount)}</strong></li>)}</ul>}
     {tab === 'activity' && <ol className="crm-timeline">{[...order.history].reverse().map(event => <li key={event.id}><strong>{event.title}</strong><p>{event.detail}</p><small>{displayDate(event.at)} · {event.actor}</small></li>)}</ol>}
     <div className="crm-quick-links"><Link to={`/crm/tracking/${order.id}`}>Tracking</Link><Link to={`/crm/billing/${order.id}`}>Invoice</Link></div>
-    {error && <p className="crm-error" role="alert">{error}</p>}<div className="crm-dialog-actions"><button type="button" className="crm-button crm-button-light" onClick={onClose}>Close</button>{canAssign && access.can('delivery', 'manage') && <button type="button" className="crm-button crm-button-blue" onClick={() => setAssign(true)}>Assign rider</button>}{next && <button type="button" className="crm-button crm-button-blue" disabled={!access.can('orders', 'manage')} onClick={advance}>{next}</button>}{orderDue(order) > 0 && order.status !== 'Cancelled' && access.can('payments', 'manage') && <button type="button" className="crm-button" onClick={onCollect}>Record collection</button>}</div>
+    {error && <p className="crm-error" role="alert">{error}</p>}<div className="crm-dialog-actions"><button type="button" className="crm-button crm-button-light" onClick={onClose}>Close</button>{canAssign && access.can('delivery', 'manage') && <button type="button" className="crm-button crm-button-blue" onClick={() => setAssign(true)}>Assign rider</button>}{next && <button type="button" className="crm-button crm-button-blue" disabled={!access.can('orders', 'manage')} onClick={advance}>{next}</button>}{onCollect && orderDue(order) > 0 && order.status !== 'Cancelled' && access.can('payments', 'manage') && <button type="button" className="crm-button" onClick={onCollect}>Record collection</button>}</div>
   </div></Dialog>{assign && <CrmAssignRiderDialog order={order} onClose={() => setAssign(false)} />}</>
 }

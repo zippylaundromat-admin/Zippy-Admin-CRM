@@ -26,12 +26,12 @@ function developmentAdminAutofill(env: Record<string, string>): Plugin {
           response.end(JSON.stringify({ error: 'Local development access only.' }))
           return
         }
-        if (env.DEV_ADMIN_EMAIL !== 'admin@gmail.com' || !env.DEV_ADMIN_PASSWORD) {
+        if (env['DEV_ADMIN_EMAIL'] !== 'admin@gmail.com' || !env['DEV_ADMIN_PASSWORD']) {
           response.statusCode = 503
           response.end(JSON.stringify({ error: 'Local development credentials are not configured.' }))
           return
         }
-        response.end(JSON.stringify({ email: env.DEV_ADMIN_EMAIL, password: env.DEV_ADMIN_PASSWORD }))
+        response.end(JSON.stringify({ email: env['DEV_ADMIN_EMAIL'], password: env['DEV_ADMIN_PASSWORD'] }))
       })
     },
   }

@@ -8,24 +8,20 @@ const text = (key: string, label: string): SettingField => ({ key, label, requir
 const time = (key: string, label: string): SettingField => ({ key, label, type: 'time', required: true })
 const options = (items: string[]) => items.map(value => ({ value, label: value }))
 export function BranchBookingSettings({ id }: { id: string }) {
-  return <OperationalSettings storageKey={`branch:${id}`} title="Booking & coverage" summary={value => `${value['opens']}–${value['closes']} IST · ${(value['days'] as string[]).length} days/week · ${(value['areas'] as Rows).length} service areas · ${(value['slots'] as Rows).length} slots${value['express'] ? ' · Express enabled' : ''}`}  defaults={{ opens: '09:00', closes: '19:00', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], express: false, expressMinutes: 60, areas: [], holidays: [], slots: [{ start: '09:00', end: '12:00', capacity: 12 }] }} fields={[
+  return <OperationalSettings storageKey={`branch:${id}`} title="Booking & coverage" summary={value => `${value['opens']}–${value['closes']} IST · ${(value['days'] as string[]).length} days/week · ${(value['areas'] as Rows).length} service areas${value['express'] ? ' · Express enabled' : ''}`}  defaults={{ opens: '09:00', closes: '19:00', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], express: false, expressMinutes: 60, areas: [], holidays: [] }} fields={[
     time('opens', 'Opening time · IST'), time('closes', 'Closing time · IST'),
     { key: 'days', label: 'Operating days', type: 'choices', options: options(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) },
     { key: 'express', label: 'Allow express bookings', type: 'toggle' }, { ...number('expressMinutes', 'Express target · minutes', 240), min: 30, step: 1 },
   ]} groups={[
     { key: 'areas', title: 'Service areas', fields: [text('area', 'Area / locality'), text('postcode', '6-digit postcode')], empty: { area: '', postcode: '' } },
     { key: 'holidays', title: 'Closures', fields: [{ key: 'date', label: 'Closed on', type: 'date', required: true }, text('reason', 'Closure reason')], empty: { date: '', reason: '' } },
-    { key: 'slots', title: 'Booking slots', fields: [time('start', 'Starts · IST'), time('end', 'Ends · IST'), { ...number('capacity', 'Order capacity', 500), min: 1, step: 1 }], empty: { start: '09:00', end: '12:00', capacity: 12 } },
   ]} validate={value => {
     if (String(value['opens']) >= String(value['closes'])) return 'Closing time must be later than opening time.'
     if (!(value['days'] as string[]).length) return 'Choose at least one operating day.'
-    const areas = value['areas'] as Rows, holidays = value['holidays'] as Rows, slots = value['slots'] as Rows
+    const areas = value['areas'] as Rows, holidays = value['holidays'] as Rows
     if (areas.some(area => !/^\d{6}$/.test(String(area['postcode'])))) return 'Every service area needs a valid 6-digit postcode.'
     if (new Set(areas.map(area => `${String(area['area']).trim().toLowerCase()}:${area['postcode']}`)).size !== areas.length) return 'Remove duplicate service areas.'
     if (new Set(holidays.map(row => row['date'])).size !== holidays.length) return 'Only one closure is allowed per date.'
-    if (!slots.length) return 'Add at least one booking slot.'
-    const sorted = [...slots].sort((a, b) => String(a['start']).localeCompare(String(b['start'])))
-    if (sorted.some((slot, index) => String(slot['start']) >= String(slot['end']) || String(slot['start']) < String(value['opens']) || String(slot['end']) > String(value['closes']) || (index > 0 && String(slot['start']) < String(sorted[index - 1]!['end'])))) return 'Slots must fit opening hours and must not overlap.'
     return null
   }} />
 }

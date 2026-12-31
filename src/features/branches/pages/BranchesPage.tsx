@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AdminBranch } from '@/types/admin'
 import { useAdmin } from '@/features/admin/context/AdminContext'
+import { useAdminAccess } from '@/features/auth/utils/AdminAccessContext'
 import {
   PageHeading,
   Panel,
@@ -21,10 +22,13 @@ import { DataTable, type Column } from '@/components/admin/DataTable'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { BranchForm } from '../components/BranchForm'
+import { BranchTimeSlotsDialog } from '../components/BranchTimeSlotsDialog'
 import { money } from '@/utils/date'
 import { exportCsv } from '@/utils/exportCsv'
+import './branch-directory.css'
 export function BranchesPage() {
   const admin = useAdmin()
+  const access = useAdminAccess()
   const finance = useCrmFinance()
   const [query, setQuery] = useState(''),
     [status, setStatus] = useState('All'),
@@ -33,6 +37,8 @@ export function BranchesPage() {
   const [editing, setEditing] = useState<AdminBranch | null | undefined>(
     undefined,
   )
+  const [slotsBranch, setSlotsBranch] = useState<AdminBranch | null>(null)
+  const canManageSlots = (id: string) => access.superAdmin || access.grants.some(grant => grant.module === 'branches' && grant.action === 'manage' && (grant.branchId === null || grant.branchId === id))
   const scoped = admin.state.branches.filter(
     (branch) => admin.branchId === 'all' || branch.id === admin.branchId,
   )
@@ -97,13 +103,14 @@ export function BranchesPage() {
     {
       key: 'status',
       label: 'Status',
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (row) => <span className="branch-directory-status"><StatusBadge status={row.status} /></span>,
     },
     {
       key: 'actions',
       label: 'Actions',
       render: (row) => (
         <div className="admin-row-actions">
+          {canManageSlots(row.id) && <button type="button" className="admin-text-button" onClick={() => setSlotsBranch(row)}>Manage Time Slots</button>}
           {' '}
           <IconButton
             label={`Edit ${row.name}`}
@@ -304,6 +311,7 @@ export function BranchesPage() {
                   </div>
                 </div>
                 <RecordActions kind="branch" id={branch.id} />
+                {canManageSlots(branch.id) && <button type="button" className="admin-text-button" onClick={() => setSlotsBranch(branch)}>Manage Time Slots</button>}
                 <Link
                   to={`/branches/${branch.id}`}
                   className="branch-card-link"
@@ -321,6 +329,7 @@ export function BranchesPage() {
       {editing !== undefined && (
         <BranchForm initial={editing} onClose={() => setEditing(undefined)} />
       )}
+      {slotsBranch && <BranchTimeSlotsDialog branch={slotsBranch} onClose={() => setSlotsBranch(null)} />}
     </>
   )
 }

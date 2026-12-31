@@ -24,18 +24,19 @@ export function DeliveryActionDialog({
     [branchReceived, setBranchReceived] = useState(false),
     [error, setError] = useState('')
   if (!task || !order) return null
+  const currentTask = task, currentOrder = order
   async function submit(event: FormEvent) {
     event.preventDefault()
     try {
       if (action === 'cancel') {
-        await cancelDeliveryOrder(order, reason)
+        await cancelDeliveryOrder(currentOrder, reason)
         await admin.refreshOrders()
         onClose()
         return
       }
-      const backendAction = action === 'complete' && task.kind === 'Pickup' ? 'branch_receive' : action
+      const backendAction = action === 'complete' && currentTask.kind === 'Pickup' ? 'branch_receive' : action
       const backendReason = allowDue ? 'Admin approved completion with outstanding balance.' : reason
-      await updateDeliveryTask(task, backendAction, backendReason)
+      await updateDeliveryTask(currentTask, backendAction, backendReason)
       await admin.refreshOrders()
       onClose()
     } catch (problem) {

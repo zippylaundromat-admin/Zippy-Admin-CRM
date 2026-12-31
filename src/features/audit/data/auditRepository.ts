@@ -53,21 +53,21 @@ const asSnapshot = (value: unknown): Record<string, unknown> | null =>
 function mapEvent(value: unknown): AuditEvent {
   const row = value && typeof value === 'object' ? value as Record<string, unknown> : {}
   return {
-    id: String(row.id ?? ''),
-    occurred_at: String(row.occurred_at ?? ''),
-    actor_id: typeof row.actor_id === 'string' ? row.actor_id : null,
-    actor_name: String(row.actor_name ?? 'Unavailable actor'),
-    branch_id: typeof row.branch_id === 'string' ? row.branch_id : null,
-    branch_name: String(row.branch_name ?? 'Global'),
-    module: String(row.module ?? 'unknown'),
-    action: String(row.action ?? 'changed'),
-    entity_type: String(row.entity_type ?? 'record'),
-    entity_id: typeof row.entity_id === 'string' ? row.entity_id : null,
-    changed_fields: Array.isArray(row.changed_fields)
-      ? row.changed_fields.filter((field): field is string => typeof field === 'string')
+    id: String(row['id'] ?? ''),
+    occurred_at: String(row['occurred_at'] ?? ''),
+    actor_id: typeof row['actor_id'] === 'string' ? row['actor_id'] : null,
+    actor_name: String(row['actor_name'] ?? 'Unavailable actor'),
+    branch_id: typeof row['branch_id'] === 'string' ? row['branch_id'] : null,
+    branch_name: String(row['branch_name'] ?? 'Global'),
+    module: String(row['module'] ?? 'unknown'),
+    action: String(row['action'] ?? 'changed'),
+    entity_type: String(row['entity_type'] ?? 'record'),
+    entity_id: typeof row['entity_id'] === 'string' ? row['entity_id'] : null,
+    changed_fields: Array.isArray(row['changed_fields'])
+      ? row['changed_fields'].filter((field): field is string => typeof field === 'string')
       : [],
-    before_snapshot: asSnapshot(row.before_snapshot),
-    after_snapshot: asSnapshot(row.after_snapshot),
+    before_snapshot: asSnapshot(row['before_snapshot']),
+    after_snapshot: asSnapshot(row['after_snapshot']),
   }
 }
 
@@ -76,19 +76,19 @@ function buildRequest(filters: AuditFilters, permissionAction: 'view' | 'export'
     action: permissionAction,
     limit: filters.limit,
   }
-  if (filters.branchId !== 'all') request.branch_id = filters.branchId
-  if (filters.module !== 'All') request.module = filters.module
-  if (filters.search.trim()) request.search = filters.search.trim()
+  if (filters.branchId !== 'all') request['branch_id'] = filters.branchId
+  if (filters.module !== 'All') request['module'] = filters.module
+  if (filters.search.trim()) request['search'] = filters.search.trim()
   if (filters.before) {
-    request.before_at = filters.before.occurred_at
-    request.before_id = filters.before.id
+    request['before_at'] = filters.before.occurred_at
+    request['before_id'] = filters.before.id
   }
-  if (filters.eventId) request.event_id = filters.eventId
+  if (filters.eventId) request['event_id'] = filters.eventId
   if (filters.date) {
     const start = new Date(`${filters.date}T00:00:00+05:30`)
     const end = new Date(start.getTime() + 24 * 60 * 60 * 1000)
-    request.from_at = start.toISOString()
-    request.to_at = end.toISOString()
+    request['from_at'] = start.toISOString()
+    request['to_at'] = end.toISOString()
   }
   return request
 }

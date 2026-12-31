@@ -37,7 +37,7 @@ export function OrderTable({
       render: (row) => (
         <span className="admin-cell-stack">
           <Link to={`/customers/${row.customerId}`}>
-            <strong>{row.snapshot.customer}</strong>
+            <strong>{row.snapshot.recipient || row.snapshot.customer}</strong>
           </Link>
           <small>{row.serviceName} · {orderQuantityLabel(row)}</small>
           <small>{row.mode}</small>

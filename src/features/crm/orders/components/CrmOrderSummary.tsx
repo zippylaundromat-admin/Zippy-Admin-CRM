@@ -36,7 +36,7 @@ function paymentStatus(order: AdminOrder) {
   return order.paid > 0 ? 'Partially paid' : 'Unpaid'
 }
 
-function Timestamp({ label, value }: { label: string; value?: string | null }) {
+function Timestamp({ label, value }: { label: string; value?: string | null | undefined }) {
   return value ? <div><dt>{label}</dt><dd>{assignmentTime(value)}</dd></div> : null
 }
 
@@ -94,7 +94,7 @@ export function CrmOrderSummary({ order, tracking = false, showFinancials = fals
     <div className="crm-order-popup-heading">
       <div className="crm-customer-summary">
         <span aria-hidden="true">{order.snapshot.customer.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('')}</span>
-        <div><h3>{order.snapshot.customer}</h3>{order.snapshot.phone && <a href={phoneLink(order.snapshot.phone)}>{order.snapshot.phone}</a>}</div>
+        <div><h3>{order.snapshot.recipient || order.snapshot.customer}</h3>{order.snapshot.phone && <a href={phoneLink(order.snapshot.phone)}>{order.snapshot.phone}</a>}</div>
       </div>
       <CrmBadge status={stageLabel} />
     </div>
@@ -124,8 +124,10 @@ export function CrmOrderSummary({ order, tracking = false, showFinancials = fals
         <div><dt>Extra charges</dt><dd>{money(order.extraCharge)}</dd></div>
         <div><dt>Order total</dt><dd><strong>{money(order.total)}</strong></dd></div>
         <div><dt>Payments recorded</dt><dd>{money(order.paid)}</dd></div>
+        <div><dt>Wallet used</dt><dd>{money(order.walletUsed ?? 0)}</dd></div>
+        <div><dt>Remaining wallet balance</dt><dd>{money(order.walletBalance ?? 0)}</dd></div>
         <div><dt>Refunded</dt><dd>{money(order.refunded)}</dd></div>
-        <div><dt>Balance due</dt><dd><strong>{money(orderDue(order))}</strong></dd></div>
+        <div><dt>Payable amount</dt><dd><strong>{money(orderDue(order))}</strong></dd></div>
       </dl>
       {access.can('billing', 'view', order.branchId) && <Link className="crm-text-button" to={`/crm/billing/${encodeURIComponent(order.id)}`}>View invoice &amp; payment records</Link>}
       {onCollect && orderDue(order) > 0 && order.status !== 'Cancelled' && access.can('payments', 'manage', order.branchId) && <button type="button" className="crm-button" onClick={onCollect}>Record collection</button>}

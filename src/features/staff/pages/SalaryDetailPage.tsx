@@ -38,6 +38,7 @@ export function SalaryDetailPage() {
   }, [record?.id, record?.period_start, record?.period_end, record?.staff_id])
   if (loading) return <div className="staff-workspace staff-salary-detail"><AdminBackButton to="/staff/salary">Back to Salary</AdminBackButton><AdminSkeleton variant="detail" rows={5} /></div>
   if (error || !record || !rider) return <div className="staff-workspace staff-salary-detail"><AdminBackButton to="/staff/salary">Back to Salary</AdminBackButton><EmptyState title={error || 'Salary statement unavailable'} description="" /></div>
+  const currentRecord = record
   const gross = record.base_pay_paise + record.incentives_paise + record.attendance_bonus_paise + record.allowance_paise
   const history = statements.filter(item => item.staff_id === rider.profile_id)
   const leaveDays = (treatment: string) => leaves.filter(leave => leave.pay_treatment === treatment).reduce((total, leave) => {
@@ -49,14 +50,14 @@ export function SalaryDetailPage() {
   const branch = admin.state.branches.find(item => item.id === record.branch_id)?.name ?? 'Branch'
   async function publish() {
     setBusy(true); setActionError('')
-    try { await publishSalary(record); await reload() }
+    try { await publishSalary(currentRecord); await reload() }
     catch (cause) { setActionError(cause instanceof Error ? cause.message : 'Unable to publish salary.') }
     finally { setBusy(false) }
   }
   async function submitPayout(event: FormEvent) {
     event.preventDefault(); setBusy(true); setActionError('')
-    if (paise(amount) !== record.net_pay_paise) { setActionError('Payment amount must equal the net salary.'); setBusy(false); return }
-    try { await markSalaryPaid(record, method, paymentDate, paise(amount)); setPayout(false); await reload() }
+    if (paise(amount) !== currentRecord.net_pay_paise) { setActionError('Payment amount must equal the net salary.'); setBusy(false); return }
+    try { await markSalaryPaid(currentRecord, method, paymentDate, paise(amount)); setPayout(false); await reload() }
     catch (cause) { setActionError(cause instanceof Error ? cause.message : 'Unable to mark salary paid.') }
     finally { setBusy(false) }
   }

@@ -45,6 +45,7 @@ export function CrmAddressBook({ customerId, branchId }: { customerId: string; b
   }, [customer?.id, customer?.remote, selectedBranchId])
 
   if (!customer) return null
+  const currentCustomer = customer
   const remote = customer.remote === true
   const canEdit = !!selectedBranchId && customer.status === 'Active' && access.can('customers', 'manage', selectedBranchId)
   const fallbackRows: BookingAddress[] = (customer.addresses?.length ? customer.addresses : customer.address ? [legacyAddress(customer)] : [])
@@ -54,7 +55,7 @@ export function CrmAddressBook({ customerId, branchId }: { customerId: string; b
   const rows = [...addresses].sort((a, b) => Number(b.id === defaultId) - Number(a.id === defaultId))
 
   function saveLocalAddress(address: CrmAddress, makeDefault: boolean) {
-    const problem = operations.saveAddress(customer.id, address, makeDefault)
+    const problem = operations.saveAddress(currentCustomer.id, address, makeDefault)
     if (problem) setError(problem)
     else setEdit(undefined)
   }

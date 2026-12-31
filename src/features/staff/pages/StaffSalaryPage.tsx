@@ -14,7 +14,10 @@ export function StaffSalaryPage() {
   const [creating, setCreating] = useState(false)
   const admin = useAdmin()
   const { riders, statements, loading, error, reload } = useSalaryWorkspace()
-  const rows = riders.map(rider => ({ ...rider, salaryRecord: statements.find(row => row.staff_id === rider.profile_id) }))
+  const rows = riders.map(rider => {
+    const salaryRecord = statements.find(row => row.staff_id === rider.profile_id)
+    return { ...rider, ...(salaryRecord ? { salaryRecord } : {}) }
+  })
   const columns: Column<SalaryRider & { salaryRecord?: typeof statements[number] }>[] = [
     { key: 'name', label: 'Name', render: row => <strong>{row.name}</strong> },
     { key: 'branch', label: 'Branch', render: row => admin.state.branches.find(branch => branch.id === row.branch_id)?.name ?? '—' },

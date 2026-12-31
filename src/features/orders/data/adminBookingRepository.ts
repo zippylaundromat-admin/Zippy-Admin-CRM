@@ -75,7 +75,7 @@ export async function quoteAdminBooking(request: ReturnType<typeof buildAdminBoo
   const { data, error } = await getSupabaseClient().rpc('quote_order', { p_request: request })
   if (error) throw bookingError(error.message)
   const quote = object(data)
-  if (!Array.isArray(quote.items) || !Number.isFinite(Number(quote.total_paise))) {
+  if (!Array.isArray(quote['items']) || !Number.isFinite(Number(quote['total_paise']))) {
     throw new Error('Supabase did not return an authoritative order quote. Refresh and try again.')
   }
   return quote as unknown as AdminBookingQuote
@@ -88,7 +88,7 @@ export async function adminBookingAttemptKey(request: ReturnType<typeof buildAdm
 
 export async function placeAdminBooking(key: string, request: ReturnType<typeof buildAdminBookingRequest>) {
   const pending = sessionStorage.getItem(key)
-  const requestId = pending ? (object(JSON.parse(pending)).id as string | undefined) : crypto.randomUUID()
+  const requestId = pending ? (object(JSON.parse(pending))['id'] as string | undefined) : crypto.randomUUID()
   if (!requestId) throw new Error('Could not prepare a safe order retry. Refresh and submit again.')
   if (!pending) sessionStorage.setItem(key, JSON.stringify({ id: requestId }))
 
@@ -98,10 +98,10 @@ export async function placeAdminBooking(key: string, request: ReturnType<typeof 
   })
   if (error) throw bookingError(error.message)
   const result = object(data)
-  if (typeof result.order_id !== 'string' || typeof result.order_number !== 'string') {
+  if (typeof result['order_id'] !== 'string' || typeof result['order_number'] !== 'string') {
     throw new Error('Supabase did not confirm the created order. Retry with the same details to safely recover it.')
   }
-  return { orderId: result.order_id, reference: result.order_number }
+  return { orderId: result['order_id'], reference: result['order_number'] }
 }
 
 export function clearAdminBookingAttempt(key: string) {

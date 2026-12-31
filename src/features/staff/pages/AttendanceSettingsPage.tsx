@@ -98,7 +98,7 @@ export function AttendanceSettingsPage() {
           branch.id, Number(branch.radius) * (branch.unit === 'km' ? 1000 : 1),
         ])),
         riderWorkingHours: {
-          ...savedRiderHours,
+          ...Object.fromEntries(Object.entries(savedRiderHours).map(([id, hours]) => [id, Number(hours)])),
           ...Object.fromEntries(riders.map(rider => [rider.id, Number(rider.hours)])),
         },
         autoPunchOut,

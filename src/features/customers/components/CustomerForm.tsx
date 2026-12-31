@@ -35,10 +35,10 @@ export function CustomerForm({ initial, onClose }: { initial: AdminCustomer | nu
     setSaving(true)
     try {
       await saveAdminCustomer({
-        id: initial?.id, name: draft.name.trim(), phone: draft.phone, email: draft.email.trim().toLowerCase(),
+        ...(initial ? { id: initial.id } : {}), name: draft.name.trim(), phone: draft.phone, email: draft.email.trim().toLowerCase(),
         branch_id: draft.branchId, segment: draft.segment, status: draft.status, notes: draft.notes.trim(),
         address_changed: !initial || addressChanged,
-        address: { id: currentAddress?.id, street: draft.street.trim(), locality: draft.locality.trim(),
+        address: { ...(currentAddress ? { id: currentAddress.id } : {}), street: draft.street.trim(), locality: draft.locality.trim(),
           city: draft.city.trim(), state: draft.state.trim(), pincode: draft.pincode.trim() },
       })
       await admin.refreshOrders({ silent: true })

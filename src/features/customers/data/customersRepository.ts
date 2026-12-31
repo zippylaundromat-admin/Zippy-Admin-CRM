@@ -6,23 +6,23 @@ const text = (value: unknown) => typeof value === 'string' ? value : ''
 const records = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : []
 const segment = (value: unknown): AdminCustomer['segment'] => value === 'vip' ? 'VIP' : value === 'corporate' ? 'Corporate' : 'Regular'
 function mapCustomer(row: Row): AdminCustomer {
-  const branchAccounts = records(row.branches).map(account => ({
-    branchId: text(account.branch_id), segment: segment(account.segment),
-    status: (account.status === 'active' ? 'Active' : 'Inactive') as AdminCustomer['status'],
-    joinedOn: text(account.joined_on), notes: text(account.notes), wallet: Number(account.wallet_paise ?? 0) / 100,
-    orderCount: Number(account.order_count ?? 0), outstanding: Number(account.outstanding_paise ?? 0) / 100,
+  const branchAccounts = records(row['branches']).map(account => ({
+    branchId: text(account['branch_id']), segment: segment(account['segment']),
+    status: (account['status'] === 'active' ? 'Active' : 'Inactive') as AdminCustomer['status'],
+    joinedOn: text(account['joined_on']), notes: text(account['notes']), wallet: Number(account['wallet_paise'] ?? 0) / 100,
+    orderCount: Number(account['order_count'] ?? 0), outstanding: Number(account['outstanding_paise'] ?? 0) / 100,
   }))
-  const addresses = records(row.addresses).map(address => ({
-    id: text(address.id), label: text(address.label), recipient: text(address.recipient), phone: text(address.phone).replace(/^\+91/, ''),
-    street: text(address.street), locality: text(address.locality), city: text(address.city), state: text(address.state),
-    pincode: text(address.pincode), landmark: text(address.landmark), isDefault: address.is_default === true,
+  const addresses = records(row['addresses']).map(address => ({
+    id: text(address['id']), label: text(address['label']), recipient: text(address['recipient']), phone: text(address['phone']).replace(/^\+91/, ''),
+    street: text(address['street']), locality: text(address['locality']), city: text(address['city']), state: text(address['state']),
+    pincode: text(address['pincode']), landmark: text(address['landmark']), isDefault: address['is_default'] === true,
   }))
   const primary = branchAccounts[0], address = addresses.find(row => row.isDefault) ?? addresses[0]
-  return { id: text(row.id), remote: true, branchAccounts, addresses,
-    name: text(row.full_name), email: text(row.email), phone: text(row.phone_e164).replace(/^\+91/, ''), phoneE164: text(row.phone_e164),
+  return { id: text(row['id']), remote: true, branchAccounts, addresses,
+    name: text(row['full_name']), email: text(row['email']), phone: text(row['phone_e164']).replace(/^\+91/, ''), phoneE164: text(row['phone_e164']),
     branchId: primary?.branchId ?? '', segment: primary?.segment ?? 'Regular',
-    status: row.status === 'active' && (!primary || primary.status === 'Active') ? 'Active' : 'Inactive',
-    profileActive: row.status === 'active', joinedOn: primary?.joinedOn ?? text(row.created_at).slice(0, 10), notes: primary?.notes ?? '',
+    status: row['status'] === 'active' && (!primary || primary.status === 'Active') ? 'Active' : 'Inactive',
+    profileActive: row['status'] === 'active', joinedOn: primary?.joinedOn ?? text(row['created_at']).slice(0, 10), notes: primary?.notes ?? '',
     address: address ? [address.street, address.locality, address.city, address.state, address.pincode].filter(Boolean).join(', ') : '',
     wallet: branchAccounts.reduce((sum, account) => sum + account.wallet, 0),
     orderCount: branchAccounts.reduce((sum, account) => sum + account.orderCount, 0),
@@ -85,7 +85,7 @@ export async function readWorkspaceCustomers(workspace: 'admin' | 'crm'): Promis
     const page = records(data)
     for (const row of page) { const customer = mapCustomer(row); customers.set(customer.id, customer) }
     if (page.length < 200) break
-    const last = page[page.length - 1]!, nextAt = text(last.created_at), nextId = text(last.id)
+    const last = page[page.length - 1]!, nextAt = text(last['created_at']), nextId = text(last['id'])
     if (!nextAt || !nextId || (nextAt === beforeAt && nextId === beforeId)) throw new Error('Invalid customer pagination cursor.')
     beforeAt = nextAt; beforeId = nextId
   }
